@@ -9,7 +9,7 @@ def hoehe(X, Y):
     wand = glattstufe(2.0, 3.4, np.abs(X) - 9.2 + rauh(X, Y, .35, 31) * .7) * 5.0 * offen
     hinten = glattstufe(3.6, 5.2, Y - 16.5 + rauh(X, Y, .35, 32) * .7) * 4.6
     abgrund = -9. * glattstufe(3.6, 4.6, -Y - 16. + rauh(X, Y, .4, 33) * .8)
-    return np.maximum(wand * (Y > -19), hinten) + abgrund + rauh(X, Y, .6, 5) * (.03 + .25 * np.clip(draussen(X, Y) - .8, 0, 1)) + flussbett(X, Y, .8, 11)
+    return np.maximum(wand * glattstufe(-19., -18.2, Y), hinten) + abgrund + rauh(X, Y, .6, 5) * (.03 + .25 * np.clip(draussen(X, Y) - .8, 0, 1)) + flussbett(X, Y, .8, 11)
 
 
 def zonen(X, Y):
@@ -112,6 +112,8 @@ def bau(sc):
         ding(sc, [(klippe(12.5, 5.6, i + 8, .40, .8, 130, 60, .10, .3, .25), st)], (x, 19.3, -.35), -6 * (1 if x > 0 else -1))
     for i, x in enumerate((-9., 7.5)):      # vorn bricht der Boden in die Tiefe
         ding(sc, [(klippe(19, 9.4, i + 12, .42, .9, 170, 90, .16, .04, .02), st)], (x, -21.6 - i * .4, -9.7), i * 5 - 2)
+    for i, x in enumerate((-13.6, 13.8)):
+        ding(sc, [(klippe(7.5, 5.8, i + 15, .40, .7, 90, 60, .08, .2, .2), st)], (x, -19.2, -.5), -8 + i * 16)
     ding(sc, zwergentor(), (0, 18.9, .0))
     streue(sc, schieferstapel(), orte(110, z, lambda X, Y: (draussen(X, Y) > .55) * (np.abs(hoehe(X, Y)) < 1.2) * (np.abs(X) > np.where(Y > 16, 3.6, 0)), 2, .8), (.45, 1.15), 10)
     streue(sc, schieferstapel(), orte(80, z, lambda X, Y: hoehe(X, Y) > 3.6, 3, 1.1), (.7, 1.6), 8)
