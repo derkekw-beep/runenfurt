@@ -39,19 +39,25 @@ def koerper(z):
         s = stamm(fuss, fuss + v3(0, 0, h) + neig, r, .07 if bruch else .20, i)
         (schwarz if z == 'truemmer' and i % 2 or kaputt and 9 <= i <= 14 else ganz).append(s)
     T += [(summe(l), s) for l, s in ((ganz, HOLZ()), (schwarz, KOHLE())) if l]
-    liegend = lambda n, x0, x1, y0, y1, saat: summe([stamm((g.uniform(x0, x1), g.uniform(y0, y1), .10 + .05 * i), (g.uniform(x0, x1), g.uniform(y0, y1), .12 + .05 * i), .066, .2, saat + i) for g in (np.random.default_rng(saat),) for i in range(n)])
+    liegend = lambda n, x0, x1, y0, y1, saat: summe([stamm((g.uniform(x0, x1), g.uniform(y0, y1), .10 + .05 * i),
+            (g.uniform(x0, x1), g.uniform(y0, y1), .12 + .05 * i), .066, .2, saat + i) for g in (np.random.default_rng(saat),) for i in range(n)])
     if z == 'truemmer':
-        T += [(summe([stamm((-.86, -.30, .10), (-.10, .10, .20), .068, .2, 1), stamm((-.55, .36, .16), (.22, -.22, .24), .068, .2, 2), stamm((.95, -.24, .08), (.30, .34, .22), .068, .2, 3)]), HOLZ()), (summe([stamm((.10, -.42, .08), (.88, -.02, .24), .066, .2, 4), stamm((-1.08, .02, .10), (-.62, -.46, .08), .066, .2, 5)]), KOHLE())]
-        T += [(plane(.36, .12, 3, streck=(1.2, .7)).verschoben(-.30, -.18, .18), TEAM())] + an(schild('rund', .95), (.46, -.42, .12), 10, 1., (-76, 8))
+        T += [(summe([stamm((-.86, -.30, .10), (-.10, .10, .20), .068, .2, 1), stamm((-.55, .36, .16), (.22, -.22, .24), .068, .2, 2),
+                stamm((.95, -.24, .08), (.30, .34, .22), .068, .2, 3)]), HOLZ()),
+                (summe([stamm((.10, -.42, .08), (.88, -.02, .24), .066, .2, 4), stamm((-1.08, .02, .10), (-.62, -.46, .08), .066, .2, 5)]), KOHLE())]
+        T += [(plane(.36, .12, 3, streck=(1.2, .7)).verschoben(-.30, -.18, .18), TEAM())] + an(schild('rund', .95), (.46, -.42, .12), 10, 1.,
+                (-76, 8))
         return T + [(steine((0, 0), 1.0, 26, (.03, .07), 4, .06).skaliert(1, .70, 1), S.fels('#5a544a', '#24201c'))]
     # Querhölzer, Verschnürung und Streben auf der eigenen Seite
     bis = .16 if kaputt else .98
     quer = [rohr([bogen(t, -.085) + (0, .03 * h, h) for t in np.linspace(-.98, bis, 9)], .042, 8) for h in (.42, .92)]
     streben = [balken(bogen(t, -.52) + (0, 0, .02), bogen(t, -.09) + (0, 0, .98), .085) for t in ((-.80, -.27) if kaputt else (-.80, -.27, .27, .80))]
     T += [(summe(quer + streben).genarbt(.006, 9), HOLZ())]
-    T.append((summe([wicklung(bogen(t, -.05) + (0, .03 * h, h), .095, (1, 0, 0), 3, .013) for t in np.linspace(-.90, bis - .10, 5 if kaputt else 8) for h in (.42, .92)]), STRICK()))
+    T.append((summe([wicklung(bogen(t, -.05) + (0, .03 * h, h), .095, (1, 0, 0), 3, .013)
+            for t in np.linspace(-.90, bis - .10, 5 if kaputt else 8) for h in (.42, .92)]), STRICK()))
     # Spieße nach vorn, zum Feind, und über die Enden
-    sp = [stamm(bogen(t, .16) + (0, 0, .02), bogen(t, .56) + (t * .14, 0, .52), .034, .16, i) for i, t in enumerate(np.linspace(-.92, .92, 9)) if not (kaputt and i in (5, 6))]
+    sp = [stamm(bogen(t, .16) + (0, 0, .02), bogen(t, .56) + (t * .14, 0, .52), .034, .16, i)
+            for i, t in enumerate(np.linspace(-.92, .92, 9)) if not (kaputt and i in (5, 6))]
     sp += [stamm((s * 1.10, -.10, .02), (s * 1.46, -.02, .46), .036, .16, 20 + s) for s in (-1, 1)]
     T.append((summe(sp), ALTHOLZ()))
     # Schilde innen angelehnt und aufgehängt, Tuchbahn über die Spitzen geworfen
@@ -63,11 +69,17 @@ def koerper(z):
     for u in np.linspace(-.20, .20, 22):
         o = bogen(u)
         zacke = .05 * abs(np.sin(u * 27))
-        bahn.append([o + v3(.015 * np.sin(q * 9), y, h) for q, (y, h) in enumerate(kurve([(.24, .92), (.24, 1.20 - zacke), (.16, 1.46 - zacke), (.04, 1.38 - zacke), (-.12, 1.14), (-.155, .82), (-.17, .50), (-.20, .24)], 22))])
+        bahn.append([o + v3(.015 * np.sin(q * 9), y, h)
+                for q, (y, h) in enumerate(kurve([(.24, .92), (.24, 1.20 - zacke), (.16, 1.46 - zacke), (.04, 1.38 - zacke), (-.12, 1.14),
+                (-.155, .82), (-.17, .50), (-.20, .24)], 22))])
     if not kaputt: T.append((gitterlappen(bahn, 8, .20, .014, .02), TEAM()))
     else: T.append((gitterlappen(bahn, 8, .5, .014, .12), TEAM()))
     # Vorräte am Wall: Eimer, Pfeilbündel, Beil
-    T += an([(summe([zylinder((x, y, 0), (x * 2.2, y * 2.2, .50), .009, .009, 5) for x, y in np.random.default_rng(3).normal(size=(9, 2)) * .022]), HOLZ()), (summe([klinge(.09, .035, .008, .5, 4).matrix(np.eye(3), (x * 2.2, y * 2.2, .49)) for x, y in np.random.default_rng(3).normal(size=(9, 2)) * .022]), S.eisen(rost=.6)), (wicklung((0, 0, .22), .05, n=3, d=.010), STRICK())], bogen(-.03, -.22) + (.02, 0, 0), 0, 1., (8, 5))
+    T += an([(summe([zylinder((x, y, 0), (x * 2.2, y * 2.2, .50), .009, .009, 5)
+            for x, y in np.random.default_rng(3).normal(size=(9, 2)) * .022]), HOLZ()),
+            (summe([klinge(.09, .035, .008, .5, 4).matrix(np.eye(3), (x * 2.2, y * 2.2, .49))
+            for x, y in np.random.default_rng(3).normal(size=(9, 2)) * .022]), S.eisen(rost=.6)),
+            (wicklung((0, 0, .22), .05, n=3, d=.010), STRICK())], bogen(-.03, -.22) + (.02, 0, 0), 0, 1., (8, 5))
     T += an(ohne_namen(R.axt(.62)), (.34, -.40, .05), 40, 1., (-64, 0))
     T.append((steine((0, -.05), 1.2, 30, (.025, .06), 4, .02).skaliert(1, .62, 1), S.fels('#5a544a', '#24201c')))
     return T

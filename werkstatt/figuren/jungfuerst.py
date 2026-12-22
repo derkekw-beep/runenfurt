@@ -82,7 +82,7 @@ def bau():
     gekaemmt(fig, haar, 240, .52, .012, ziel=(0, 1.0, -.6), schritte=7, haengen=5)
     haare(fig, haar, .19, .0055, 250, 'unten', 'bart', krause=.14, schwer=.5)
     haare(fig, haar, .055, .0045, 110, 'unten', 'schnauz', krause=.15)
-    haare(fig, haar, .018, .0035, 70, 'unten', 'braue', krause=.2)
+    haare(fig, haar, .009, .0030, 60, 'unten', 'braue', krause=.2)
     m, h = kopfmass(fig)
     trage(fig, 'kopf', krone(), m + (0, 0, .10) * h, h * 1.13)
     haut_weg(fig, fuesse(fig) | (fig.g('kopf', 'kiefer', 'hals') < .3))

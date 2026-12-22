@@ -89,7 +89,7 @@ def bau():
     k, h = fig.koerper, fig.h
     nh = lambda *a: fig.g(*a)
     laeufe = nh('uschenkel.L', 'uschenkel.R') * 1.3 + nh('oschenkel.L', 'oschenkel.R') * .8 + nh('fuss.L', 'fuss.R') * .9
-    fig.teil('lauffell', zotteln(k, lambda v: .11 + .07 * (v[:, 2] < .16 * h), .014, 1050, (0, .35, -1), lambda v: laeufe, 1, .25, .24, 3), dunkel, kante=0)
+    fig.teil('lauffell', zotteln(k, lambda v: np.minimum(.11 + .07 * (v[:, 2] < .16 * h), .95 * v[:, 2]), .014, 1050, (0, .35, -1), lambda v: laeufe, 1, .25, .24, 3), dunkel, kante=0)
     fig.teil('maehne', zotteln(wulst, .22, .017, 330, (0, .8, -.7), None, 2, .25, .7, 4), hell, kante=0)
     ruecken = nh('brust', 'schluessel.L', 'schluessel.R', 'hals') * (.10 + 1. * (k.v[:, 1] > .0)) * glattstufe(.70 * h, .84 * h, k.v[:, 2])
     fig.teil('nackenfell', zotteln(k, lambda v: .10 + .10 * glattstufe(.76 * h, .84 * h, v[:, 2]), .015, 620, (0, .7, -1), lambda v: ruecken, 3, .25, .35, 3), hell, kante=0)
@@ -181,4 +181,4 @@ class MitKetten:
         r = s.fig.punkte(h, phase)
         for k in s.ketten:
             r += k.punkte(s.fig, h, phase)
-        return r
+        return [np.maximum(v, (-9, -9, 0)) for v in r]   # Schurz und Ketten bleiben auf dem Boden liegen

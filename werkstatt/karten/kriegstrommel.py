@@ -3,25 +3,34 @@ from karten import *
 from figuren.teile_zauber1 import *
 
 
+def trommelfell(r):
+    """Gespannte Rohhaut: Rand speckig dunkel, Mitte blank geschlagen, darüber angetrocknetes Blut in Spritzern und Läufern."""
+    b = S.Bau('trommelfell')
+    p = b.ort()
+    q = b.n('ShaderNodeSeparateXYZ', {0: p})
+    weit = b.math('DIVIDE', b.math('SQRT', b.math('ADD', b.math('POWER', q.outputs[0], 2.), b.math('POWER', q.outputs[2], 2.))), r)
+    fleck, fein = b.rausch(4, 6, .62, .8), b.rausch(30, 5, .65)
+    c = b.misch(b.stufe(fleck, .32, .70), '#b89a70', '#7c5e3e')
+    c = b.misch(b.math('MULTIPLY', b.stufe(weit, .45, .0), b.stufe(fein, .25, .60, .3, .8)), c, '#d4bc92')
+    c = b.misch(b.stufe(b.math('ADD', weit, b.math('MULTIPLY', b.math('SUBTRACT', fleck, .5), .7)), .72, 1.05), c, '#3a2517')
+    laeufer = b.rausch(1., 5, .6, .5, b.n('ShaderNodeMapping', {0: p, 1: (2.4, 0, 1.3), 3: (11., 11., 2.6)}).outputs[0])
+    lache = b.rausch(1., 5, .66, 1.1, b.n('ShaderNodeMapping', {0: p, 1: (.7, 0, 3.1), 3: (4.6, 4.6, 4.6)}).outputs[0])
+    tropfen = b.stufe(b.zellen(15., p=p), .22, .12)
+    blut = b.math('MAXIMUM', b.stufe(b.math('ADD', b.math('MULTIPLY', lache, .62), b.math('MULTIPLY', laeufer, .46)), .575, .615), b.math('MULTIPLY', tropfen, b.stufe(lache, .46, .54)))
+    c = b.misch(b.math('MULTIPLY', blut, .94), c, b.misch(b.stufe(fein, .35, .7), '#6a0d06', '#2c0503'))
+    return b.fertig(c, b.math('SUBTRACT', .72, b.math('MULTIPLY', blut, .30)), relief=b.math('ADD', fleck, b.math('MULTIPLY', fein, .4)), relief_staerke=.35, relief_weit=.008)
+
+
 def trommel(r=.56, l=.60):
-    """Große Kriegstrommel, Fell nach −y: bemalt mit Blut, mit Seilen verspannt, Eisenreifen."""
-    rg = np.random.default_rng(3)
+    """Große Kriegstrommel, Fell nach −y, mit Seilen verspannt, Eisenreifen."""
     dreh = lambda n: n.gedreht('x', 90)
     kessel = dreh(drehteil([(r * .97, 0), (r * 1.06, l * .3), (r * 1.06, l * .7), (r * .97, l)], 48, deckel=False)).verschoben(0, l, 0)
-    fell_ = dreh(drehteil([(0, .035)] + [(r * q, .035 - .02 * q ** 6 + .004 * np.sin(q * 40)) for q in np.linspace(.08, 1, 16)] + [(r * 1.035, -.02), (r * 1.04, -.12)], 64, deckel=False)).genarbt(.006, 5, 2)
+    fell_ = dreh(drehteil([(0, .035)] + [(r * q, .035 - .02 * q ** 6 + .0015 * np.sin(q * 40)) for q in np.linspace(.08, 1, 16)] + [(r * 1.035, -.02), (r * 1.04, -.12)], 64, deckel=False)).genarbt(.006, 5, 2)
     reifen = summe(dreh(ring(r * 1.055, .022, 60, 8, 2.)).verschoben(0, y, 0) for y in (.13, l - .08))
     a = np.radians(np.arange(0, 360, 20))
     seil = summe(rohr([(np.cos(t) * r * 1.09, .13, np.sin(t) * r * 1.09), (np.cos(t + s * .175) * r * 1.13, l / 2, np.sin(t + s * .175) * r * 1.13), (np.cos(t + s * .35) * r * 1.09, l - .08, np.sin(t + s * .35) * r * 1.09)], .012, 6, 10) for t in a for s in (1,))
     naegel = summe(kugel((.022, .016, .022), 9, 6, (np.cos(t) * r * 1.05, .05, np.sin(t) * r * 1.05)) for t in np.radians(np.arange(0, 360, 12)))
-    # Blut: Handabdrücke und Spritzer, flach auf dem Fell
-    tropfen = [(rg.normal() * .26, rg.normal() * .26, k, k * rg.uniform(.6, 1.3)) for k in rg.uniform(.008, .034, 46)]
-    for x, z, g, w in ((-.15, .10, 1, 14), (.20, -.10, -1, -22)):
-        R_ = rot('y', w)
-        for u, v, k, m in [(0, 0, .072, .078), (-.066, .12, .017, .055), (-.024, .145, .018, .064), (.022, .143, .018, .062), (.062, .115, .016, .050), (.105 * g, .005, .042, .018)]:
-            o = R_ @ v3(u, 0, v)
-            tropfen.append((x + o[0], z + o[2], k, m))
-    blut = summe(kugel((k, .006, m), 14, 7, (x, -.040, z)) for x, z, k, m in tropfen if np.hypot(x, z) < r * .9)
-    return [(kessel, S.holz('#4a3020', '#1c1009')), (fell_, S.leder('#a88a64', '#6a4c30', '#c8ae86', .7)), (reifen, S.eisen(rost=.8)), (seil, S.tuch('#8a7452', '#4a3a26')), (naegel, S.eisen(rost=.6)), (blut, S.glatt('#5a0a06', .35))]
+    return [(kessel, S.holz('#4a3020', '#1c1009')), (fell_, trommelfell(r)), (reifen, S.eisen(rost=.8)), (seil, S.tuch('#8a7452', '#4a3a26')), (naegel, S.eisen(rost=.6))]
 
 
 def schlegel(a, d, l=.62):

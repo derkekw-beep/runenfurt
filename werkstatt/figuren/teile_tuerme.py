@@ -7,9 +7,9 @@ HAUT = ('kopf', 'kiefer', 'hals', 'hand.L', 'hand.R') + tuple(f'{k}.{q}' for k i
 
 
 # ------------------------------------------------------------ Werkstoffe
-def bruchstein(moos=.10): return S.fels('#8b8576', '#454037', moos, 1.5, .25, '#4b5230')
-def eckstein(moos=.06): return S.fels('#a09885', '#5a5344', moos, 1.8, .2, '#4b5230')
-def moertel(): return S.fels('#3a352d', '#1c1915', 0., 2.2, .1)
+def bruchstein(moos=.10): return S.fels('#8b8576', '#565044', moos, .9, .15, '#4b5230')
+def eckstein(moos=.06): return S.fels('#aaa28f', '#6d6555', moos, .9, .12, '#4b5230')
+def moertel(): return S.fels('#2a2620', '#14110e', 0., 1.2, .1)
 def verbrannt(): return S.fels('#37322d', '#12100e', 0., 1.8, .5)
 def eiche(achse=2): return S.holz('#59412b', '#23160d', 1., achse, .55)
 def altholz(achse=2): return S.holz('#6a5842', '#2c2118', 1., achse, .75)
@@ -18,6 +18,14 @@ def finster(): return S.glatt('#060505', .95)
 
 
 # ------------------------------------------------------------ Mauerwerk
+def gemischt(netz, farben=('#8b8576', '#756e60', '#9d9583'), saat=0, moos=.10, moosfarbe='#4b5230'):
+    """Quadermauer Stein für Stein in mehreren Tönen, damit die Fugen auch in Spielgröße zu lesen sind. → [(Netz, Stoff)]"""
+    je = 32                                              # Punkte eines Quaders mit gebrochenen Kanten
+    ton = np.random.default_rng(saat + 77).choice(len(farben), len(netz.v) // je + 1, p=(.50, .30, .20))
+    dunkel = lambda f: '#' + ''.join(f'{int(int(f[i:i + 2], 16) * .62):02x}' for i in (1, 3, 5))
+    return [(Netz(netz.v, [t for t in netz.f if ton[t[0] // je] == i]), S.fels(f, dunkel(f), moos, .9, .15, moosfarbe)) for i, f in enumerate(farben)]
+
+
 def verzogen(netz, profil):
     """Böschung: profil(z) → Faktor, um den Grundrisse in dieser Höhe größer oder kleiner sind."""
     def fn(v):
@@ -27,10 +35,11 @@ def verzogen(netz, profil):
     return netz.verformt(fn)
 
 
-def viereck(hx, hy, h, z0=0., lage=.20, block=.34, dicke=.18, saat=0, fehlt=None, tor=None, ecke=(.42, .25), rauh=.010):
+def viereck(hx, hy, h, z0=0., lage=.23, block=.40, dicke=.18, saat=0, fehlt=None, tor=None, ecke=(.46, .27), rauh=.010):
     """Vierecksturm aus Quadern mit den Halbmaßen hx, hy → (Mauer, Eckquader, Kern).
     fehlt(seite, x, z) → True lässt Steine weg (Seite 0 vorn, 1 rechts, 2 hinten, 3 links; x läuft auf der Seite nach rechts), tor: (breite, hoehe) in der Mitte der Vorderseite."""
     rg = np.random.default_rng(saat)
+    lage = h / round(h / lage)
     waende, quader = [], []
     for s in range(4):
         a, b = (hx, hy) if s % 2 == 0 else (hy, hx)
@@ -46,12 +55,15 @@ def viereck(hx, hy, h, z0=0., lage=.20, block=.34, dicke=.18, saat=0, fehlt=None
             k = kasten(lx * rg.uniform(.92, 1.06), ly * rg.uniform(.92, 1.06), h / n * .97, .030)
             k.v += rg.normal(size=k.v.shape) * rauh * .7
             quader.append(k.verschoben(gx * (hx - lx / 2 + .022), gy * (hy - ly / 2 + .022), z))
-    return summe(waende), summe(quader), kasten(2 * hx - .10, 2 * hy - .10, h - .02, 0, (0, 0, z0 + h / 2 - .01))
+    x, y = hx - .05, hy - .05
+    kern = gitter(np.array([[(a * x, b * y, z) for z in np.linspace(z0, z0 + h - .02, 16)] for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]), True, False, True)
+    return summe(waende), summe(quader), kern
 
 
-def rundturm(r, h, z0=0., lage=.19, block=.30, dicke=.18, saat=0, fehlt=None, tuer=None, rauh=.010):
+def rundturm(r, h, z0=0., lage=.225, block=.38, dicke=.18, saat=0, fehlt=None, tuer=None, rauh=.010):
     """Runde Mauer mit dunklem Kern dahinter → (Mauer, Kern)."""
-    return rundmauer(r, h, lage, block, dicke, saat, z0, 0., fehlt, tuer, rauh), drehteil([(r - .045, z0), (r - .045, z0 + h - .02)], 40)
+    lage = h / round(h / lage)
+    return rundmauer(r, h, lage, block, dicke, saat, z0, 0., fehlt, tuer, rauh), drehteil([(r - .045, z) for z in np.linspace(z0, z0 + h - .02, 16)], 40)
 
 
 def bresche(netz, orte, r=.35, saat=0):
@@ -230,14 +242,14 @@ def kegeldach(ort, r, hoch, saat=0, loch=None):
 
 # ------------------------------------------------------------ Feuer
 def flamme(ort, k=1., saat=0, zungen=9):
-    """Loderndes Feuer aus einzelnen Zungen, gut .3 k hoch."""
+    """Loderndes Feuer aus einzelnen Zungen, gut .35 k hoch."""
     rg = np.random.default_rng(saat)
     T = []
     for i in range(zungen):
-        a, q, h, w = rg.uniform(0, TAU), .055 * np.sqrt(rg.uniform(0, 1)), rg.uniform(.13, .30), rg.uniform(0, TAU)
+        a, q, h, w = rg.uniform(0, TAU), .055 * np.sqrt(rg.uniform(0, 1)), rg.uniform(.15, .36), rg.uniform(0, TAU)
         P = [(np.cos(a) * q, np.sin(a) * q, 0), (np.cos(a) * q * 1.3 + .02 * np.cos(w), np.sin(a) * q * 1.3, h * .35), (np.cos(a) * q * .6 + .03 * np.cos(w + 1), np.sin(a) * q * .6, h * .70), (np.cos(w) * .04, np.sin(w) * .02, h)]
         T.append(rohr(P, [.020, .034, .020, .002], 7, 12))
-    return summe(T).skaliert(k).verschoben(*ort), S.glut('#ff5a12', '#ffb648', 3.2, 9.)
+    return summe(T).skaliert(k).verschoben(*ort), S.glut('#e8400a', '#ffa93c', 1.5, 7.)
 
 
 def wandfackel(ort, k=1., saat=0):

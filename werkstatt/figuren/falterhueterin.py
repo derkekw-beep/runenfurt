@@ -18,10 +18,10 @@ def rapier(eis, griff_):
 
 
 def bau():
-    zuege = Gesicht().wangen(.85, .95).braue(.2, .75).nase(.12, -.25, .15).kinn(.15, -.35, .15).mund(.05, -.3, 1.5)
+    zuege = ernst(Gesicht().wangen(.6, .9).nase(.10, -.30, .10).zug((.62, -.45, -.62), (.40, .7, .34), (-.15, 0, 0)).zug((.20, -.95, -.86), (.2, .3, .2), (-.07, 0, -.05)))
     fig = Mensch('frau', hoehe=1.80, haut=S.haut('#c9bfb6', '#a08a90', '#6d6068', .22, .30, falten=.05, adern=.35), formen=zuege, masse={'kopf': (1.12, 1.10), 'hals': (1.10, .92), 'hand': (1.35, 1.12), 'oarm': (1., .95), 'uarm': (1., .95), 'brust': (1., .98), 'bauch': (1.03, .90), 'fuss': 1.05})
     f = fig.h / 1.8
-    bemalen(fig, [((.36, -.90, -.12), (.32, .5, .22), '#3a2630', .85), ((.70, -.55, -.62), (.26, .5, .34), '#6a5560', .55), ((0, -1., -.74), (.24, .4, .065), '#3c0c10', .95), ((.24, -.95, -.80), (.06, .4, .07), '#2a0a10', .7)])
+    bemalen(fig, [((.46, -.90, .07), (.27, .5, .17), '#38222c', .85), ((.70, -.55, -.42), (.24, .5, .34), '#6a5560', .55), ((0, -1.1, -.54), (.21, .4, .085), '#4a0c12', .95), ((.24, -1., -.60), (.05, .4, .07), '#2a0a10', .7)])
     fig.teil('augen', fig.augen, S.auge('#c02a18', '#c0b0a8', 1.8))
     samt = S.tuch('#1f1a20', '#0b090c', dreck=.3, faden=900.)
     wein = S.tuch('#3a1218', '#16060a', dreck=.4, faden=900.)
@@ -83,16 +83,11 @@ def bau():
     kragen_a.f = [q[::-1] for q in kragen_a.f]
     fig.starr('kragen_aussen', kragen_a.verdickt(.004 * f), 'brust', samt)
     fig.starr('kragendraht', rohr(np.vstack([K[0], K[1:-1, -1], K[-1][::-1]]), .0065 * f, 6), 'brust', silber)
-    # Haar: streng zurückgenommen, hoher Knoten, eine lose Strähne; Spitzenreif
+    # Haar: oben streng zum Knoten gesteckt, zu beiden Seiten glatt über die Brust fallend
     haar = S.haar('#1a1112', '#4a2a26')
+    haarkappe(fig, haar, .46)
+    langhaar(fig, haar, 170, .655, .0062, 52, 4, .12, vorn=1.)
     m, h = kopfmass(fig)
-    w = (fig.g('kopf') > .5)
-    y, z = (v[:, 1] - m[1]) / h[1], (v[:, 2] - m[2]) / h[2]
-    x = np.abs(v[:, 0]) / h[0]
-    ansatz = w & ((z > .50 - .12 * x) | (y > .02) & (z > -.55)) & ~((x > .82) & (z < .02) & (y < .35))
-    kappe = fig.huelle(ansatz, .014, .010, 3)
-    fig.teil('haar', kappe, haar, fein=1)
-    pelz(fig, kappe, haar, .080, .0030, 1300, (0, 1., .35), .03, .04, 3, 'haarlinien', anliegend=True)
     knoten = LEER
     for i in range(5):
         a = np.linspace(0, TAU * 1.5, 40)
@@ -100,7 +95,6 @@ def bau():
         knoten = knoten + rohr(np.stack([np.cos(a + i) * r, np.sin(a + i) * r, np.linspace(-.02, .04, 40) + .012 * np.sin(a * 2 + i)], 1), .016, 7)
     fig.starr('knoten', knoten.skaliert(1.15 * f).gedreht('x', -38).verschoben(*(m + h * (0, .82, .72))), 'kopf', haar)
     fig.starr('nadeln', sum((zylinder(m + h * (g * .75, 1.25, 1.35), m + h * (-g * .30, .55, .35), .0030, .0022, 6) + kugel(.0085, 8, 6, m + h * (g * .75, 1.25, 1.35)) for g in (1, -1)), LEER), 'kopf', silber)
-    fig.starr('straehne', R.straehnen(np.tile(m + h * (.78, -.45, .32), (26, 1)) + rg.normal(size=(26, 3)) * .004, np.tile([.25, -.35, -.8], (26, 1)), .26 * f, .0038, 9, 3, .10, .9, 4), 'kopf', haar)
     # Klauen über den Fingern, Rapier
     handschuh(fig, S.leder('#171112', '#080606', '#4a3a38'), .55, .007)
     vorher = len(fig.teile)
@@ -123,5 +117,5 @@ def bau():
     stoss.greif('R', (-.16, -.98, .10), (.0, -1, .02), pol=(.9, .2, -.4)).greif('L', (.50, .62, .10), (.4, .5, .7), pol=(.6, .6, -.6)).faust('L', .1, .05)
     stoss.extra.update(wind=.16, stoss=.55, schwarm=.8)
     nur_sichtbar(fig)
-    bodenhaftung(fig)
+    bodenhaftung(fig, schlaff=('rock', 'bahn', 'mantel'))
     return Einheit(fig, 2.25, satz(ruhe, schreiten, (A.folge((0, ruhe), (1, hut)), A.folge((0, hut), (.36, stoss), (.55, stoss), (1, misch(stoss, ruhe, .7)))), A.fallen(ruhe, 'hinten')), schritt=.45)

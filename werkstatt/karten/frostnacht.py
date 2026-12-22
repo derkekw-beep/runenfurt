@@ -25,7 +25,7 @@ def szene():
     e, s, k = fig('eisenwaechter'), fig('speerwache'), fig('kiesel')
     a = e.anims
     h = Haltung(a['windup'][1](1.)).rumpf(-6, dreh=-22).kopf(-8, dreh=22, neig=6).bein('L', vor=22, knie=20, seit=12).bein('R', vor=-16, knie=18, seit=10)
-    h.greif('R', (.40, .02, .84), (.45, .10, 1), pol=(1, .3, .1)).greif('L', (.42, -.56, -.16), (0, 0, 1), pol=(1, .3, -.8))
+    h.greif('R', (.40, .02, .84), (.45, .10, 1), pol=(1, .3, .1)).greif('L', (.46, -.46, -.42), (0, 0, 1), pol=(1, .3, -.8))
     gruppe = [(e.fig, h, (.0, .0), -14), (s.fig, s.anims['walk'][1](.2), (1.22, 2.0), -34), (k.fig, k.anims['windup'][1](1.), (-1.20, 1.9), 22), (s.fig, s.anims['idle'][1](0), (-.30, 3.6), 10)]
     for f, menge in ((e.fig, .52), (s.fig, .75), (k.fig, .60)):
         bereift(f, menge)

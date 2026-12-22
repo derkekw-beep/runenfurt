@@ -5,7 +5,7 @@ from kit.bauwerk import quaderschutt, rundmauer
 BELICHTUNG = 1.38
 
 
-def stein_(): return marmor('#8d8c88', '#3c3c40', '#2f2d2c')
+def stein_(): return marmor('#8d8c88', '#3c3c40', '#2f2d2c', .75)
 def messing(): return S.eisen('#8a7040', '#332a1a', .9, .5, 1., .4)
 def kupfer(): return S.eisen('#5f786f', '#2b3734', .55, .62, .6, .5)
 
@@ -94,10 +94,10 @@ def bau(sc):
     zonen = lambda X, Y: np.stack([np.maximum(wege(X, Y, 1.3), .85 * terrasse(X, Y)) * glattstufe(-.42, -.15, rauh(X, Y, .5, 12)), ufer(X, Y, .8), plaetze(X, Y)], -1)
     z = gelaende(sc, hoehe, zonen, [
         lage('withered_grass', 5., '#9ba0a2', .62, .34, .8),
-        lage('stone_pathway', 4.2, '#c8cad0', .98, .16, .7, rauheit=.6),
+        lage('stone_pathway', 4.2, '#c8cad0', .98, .16, .7, rauheit=.92),
         lage('rock_ground_02', 4., '#98a0ae', .85, .20, 1.),
-        lage('monastery_stone_floor', 3.6, '#cdd0d8', 1.6, .14, .5, rauheit=.5)])
-    wasser(sc, '#060a14', '#1c2840', welle=.7)
+        lage('monastery_stone_floor', 3.6, '#cdd0d8', 1.5, .14, .5, rauheit=.85)])
+    wasser(sc, '#080b12', '#1d2431', welle=.7)
     for i, x in enumerate((-5.5, 5.5)):
         bruecke(sc, x, i + 3)
     ding(sc, [(einlagen(), messing())])

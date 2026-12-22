@@ -56,14 +56,14 @@ def bau():
     # Mündungsfeuer vorn, Rückstrahl hinten
     feuer = flamme(1.9, 3).verschoben(0, 0, .50) + flamme(1.3, 5).gedreht('x', 22).verschoben(0, .02, .52) + flamme(1.3, 7).gedreht('y', -24).verschoben(0, 0, .52)
     strahl = (flamme(1.5, 4) + flamme(1.1, 6).gedreht('y', 20)).gedreht('x', 180).verschoben(0, 0, -.42)
-    trage(fig, 'brust', [('feuer', feuer + strahl, S.glut('#f06010', '#ffc060', 4.5), dict(schwung=nur_wenn('schuss')))], mitte, f, vorn)
+    trage(fig, 'brust', [('feuer', feuer + strahl, S.glut('#e04808', '#ffa040', 2.2), dict(schwung=nur_wenn('schuss')))], mitte, f, vorn)
     # Tragkorb mit Raketen
     ruecken = fig.koerper.v[fig.g('brust') > .5][:, 1].max()
     ort, neigung = np.array([.045 * f, ruecken + .085 * f, S0[2] - .17 * f]), rot('y', 10) @ rot('x', 8)
     korb = kasten(.24, .15, .26, .02)
     latten = sum((kasten(.030, .165, .30, .006).verschoben(x, 0, .01) for x in (-.105, 0, .105)), LEER) + sum((kasten(.262, .172, .026, .006).verschoben(0, 0, z) for z in (-.10, .11)), LEER)
     trage(fig, 'brust', [('korb', korb, S.leder('#4a3422')), ('latten', latten, S.holz('#5a4028'))], ort, f, neigung)
-    for i, (x, y, z) in enumerate(((-.075, .035, .10), (.0, .04, .16), (.078, .035, .08), (-.045, -.035, .19), (.045, -.035, .22))):
+    for x, y, z in ((-.075, .035, .10), (.0, .04, .16), (.078, .035, .08), (-.045, -.035, .19), (.045, -.035, .22)):
         lage = [(n, t.gedreht('y', x * 150).gedreht('x', -y * 120).verschoben(x, y, z), st) for n, t, st in rakete(.24, .040, .22)]
         trage(fig, 'brust', lage, ort, f, neigung)
     greifen = [mitte + f * vorn @ v3(0, -.150, z) for z in (.06, .30)]

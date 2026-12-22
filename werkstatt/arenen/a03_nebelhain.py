@@ -1,12 +1,11 @@
 """Nebelhain: abgestorbener Hain über einem alten Totenacker. Schiefe Grabmale, rostige Gitter, Schwarzwasser und fahles Licht, das keinen Schatten wirft."""
 from figuren.teile_arenen1 import *
-from kit.bauwerk import quaderschutt
 
 BELICHTUNG = 1.1
 RINDE = ('#8d8778', '#37322b')
 
 
-def grabstein_(): return S.fels('#9a9d94', '#444840', .14, 1.6, .5, '#565e44')
+def grabstein_(): return S.fels('#93968d', '#62665d', .08, 1.1, .6, '#5d6549')
 def rost(): return S.eisen('#5a4d44', '#2a2320', 1., .6, 1., .3)
 
 
@@ -134,7 +133,7 @@ def nebelwetter(r, x, y):
     r = nebelband(r, x, y, .345, .030, '#a9b9ac', .70, 1)
     r = nebelband(r, x, y, .425, .020, '#a5b5a8', .75, 4)
     r = nebelband(r, x, y, .575, .030, '#87978c', .60, 7)
-    return kraeftiger(tonung(r, '#14231f', '#cfdcba', .55), 1.5, 1.05)
+    return kraeftiger(tonung(r, '#16231f', '#d2dcc2', .42), 1.22, 1.08)
 
 
 GEMAELDE = dict(auge=(7.5, -11.5, 2.8), blick=(-.6, 12., -2.7), brenn=28, belichtung=1.05,

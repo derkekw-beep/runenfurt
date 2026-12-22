@@ -11,4 +11,4 @@ def szene():
     f.stell(h)
     fass_an(f, h, 'R', (-.33, -.30, 1.86), (0, -.7, .7), pol=(1, -.2, -.3))
     fass_an(f, h, 'L', (.33, -.30, 1.86), (0, -.7, .7), pol=(1, -.2, -.3))
-    return dict(gruppe=[(f, h, (0, 0), -18)], stimmung='wald', el=-5, hoehe=2.10, mitte=1.36, fuell=1.3)
+    return dict(gruppe=[(f, h, (0, 0), -18)], stimmung='wald', el=-5, hoehe=2.10, mitte=1.36, fuell=1.7, belichtung=1.3, team=(.26, .13, .07))

@@ -1,6 +1,6 @@
 """Graufurt: ausgebrannte Ruinenstadt an der Furt. Zerbrochene Steinbrücken, Straßenpflaster unter Asche, verkohlte Balken, bleiernes Licht."""
 from figuren.teile_arenen1 import *
-from kit.bauwerk import bretter, mauer, quaderschutt, steine
+from kit.bauwerk import bretter, mauer, quaderschutt
 
 BELICHTUNG = 1.12
 

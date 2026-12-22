@@ -35,7 +35,7 @@ def bau():
     f, v = fig.h / 1.8, fig.koerper.v / fig.h
     fig.teil('augen', fig.augen, S.auge('#7f93a0', '#c0b8a8'))
     wolle, leder, dunkel = S.tuch('#4a4038', '#211b17', boden=.2), S.leder('#5a4029', '#24170d'), S.leder('#2c2019', '#120c08')
-    team, licht = S.tuch(team='haupt'), S.glut('#7f6fc8', '#c9bdf4', 2.2, 4.)
+    team, licht = S.tuch(team='haupt'), S.glut('#6a5ca8', '#a99fd0', 1.0, 4.)
     # Kleid, Mieder, Überrock in Teamfarbe, Fellkragen
     hose(fig, S.tuch('#38302a', '#191410'), .014, 1.8)
     hemd(fig, wolle, .022, .30, .47, .02, 12)

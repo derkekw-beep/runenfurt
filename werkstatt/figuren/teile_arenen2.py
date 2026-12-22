@@ -74,18 +74,14 @@ def kupfer(farbe='#8a5433', gruen='#4f7a6a', blank='#c07c4c', patina=.6):
 
 
 @S._merk
-def kohle(farbe='#25211e', asche='#6d665f', glimmen=0.):
-    """Verkohltes Holz mit Aschekruste; glimmen > 0: rote Risse."""
+def kohle(farbe='#25211e', asche='#6d665f'):
+    """Verkohltes Holz mit Aschekruste."""
     b = S.Bau('kohle')
     v = b.zellen(9, 'DISTANCE_TO_EDGE', 0, b.n('ShaderNodeMapping', {0: b.ort(), 3: (1.6, 1.6, .7)}).outputs[0])
     n = b.rausch(6, 5, .62)
     c = b.misch(b.stufe(n, .46, .70, 0, .75), farbe, asche)
     c = b.misch(b.stufe(v, .05, 0, 0, .9), c, '#070605')
-    r = b.math('ADD', b.stufe(v, 0, .12), b.math('MULTIPLY', n, .6))
-    if not glimmen:
-        return b.fertig(c, .92, relief=r, relief_staerke=.7, relief_weit=.02)
-    g = b.math('MULTIPLY', b.math('MULTIPLY', b.stufe(v, .045, 0), b.stufe(b.rausch(1.7, 3), .52, .66)), glimmen)
-    return b.fertig(c, .92, relief=r, relief_staerke=.7, relief_weit=.02, glut=g, glutfarbe='#ff5a1c')
+    return b.fertig(c, .92, relief=b.math('ADD', b.stufe(v, 0, .12), b.math('MULTIPLY', n, .6)), relief_staerke=.7, relief_weit=.02)
 
 
 @S._merk

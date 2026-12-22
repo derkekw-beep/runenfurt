@@ -194,6 +194,14 @@ def gelenk_im_bild(eintrag, knochen, ende=False):
     return welt(eintrag, eintrag[0].ende(knochen) if ende else eintrag[0].P[knochen])
 
 
+def aufliegen(f, h, sink=.015):
+    """Haltung so heben oder senken, dass der tiefste Punkt der Figur den Boden berührt (kniend, kriechend, liegend)."""
+    h.boden = False
+    tief = min(v[:, 2].min() for v in f.punkte(h))
+    h.ort = h.ort - (0, 0, (tief + sink) * 1.8 / f.h)
+    return h
+
+
 def ohne(f, *namen):
     """Teile einer Figur weglassen (Waffe, Schild …)."""
     f.teile = [t for t in f.teile if t.name not in namen]
@@ -226,4 +234,4 @@ def summe(netze):
     return sum(netze, Netz(np.zeros((0, 3)), []))
 
 
-FEUER = [(.0, '#2a0802', 0.), (.20, '#b02404', .5), (.42, '#ff5a0c', 1.2), (.70, '#ff8a20', 2.1), (1., '#ffc468', 3.4)]
+FEUER = [(.0, '#2a0802', .02), (.16, '#961c04', .45), (.40, '#f24a08', 1.0), (.72, '#ff8016', 1.7), (1., '#ffbc54', 2.8)]

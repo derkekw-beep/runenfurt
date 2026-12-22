@@ -44,7 +44,8 @@ def richtaxt():
     n.v[:, 1] *= np.clip(1.05 - n.v[:, 0] / .34, .08, 1)
     auge = zylinder((0, 0, -.075), (0, 0, .075), .036, .034, 14, .008) + kasten(.075, .050, .085, .012).verschoben(-.050, 0, 0)
     ringe = summe(ring(.027, .007, 16, 6, 1.5).verschoben(0, 0, a) for a in (.12, .52, -.50))
-    return [('blatt', n.verschoben(0, 0, z), eis), ('auge', auge.verschoben(0, 0, z), S.schwarzstahl(rost=.6)), ('ringe', ringe, S.schwarzstahl(rost=.6)),
+    dunkel = S.schwarzstahl(rost=.6)
+    return [('blatt', n.verschoben(0, 0, z), eis), ('auge', auge.verschoben(0, 0, z), dunkel), ('ringe', ringe, dunkel),
             ('stiel', stiel_(), hz), ('wickel', R.wickel(-.40, -.14, .024, 14) + R.wickel(-.06, .10, .025, 9), S.leder('#2a1a10'))]
 
 

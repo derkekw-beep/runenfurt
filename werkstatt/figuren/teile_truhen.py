@@ -50,8 +50,8 @@ def eiche(farbe='#6f4d30', dunkel='#2b1a0e', grau=.25, achse=0, ringe=34., mitte
     spalt = b.rausch(1., 2, .5, .4, b.n('ShaderNodeMapping', {0: p, 3: tuple(streck)}).outputs[0])
     riss = b.math('MULTIPLY', b.stufe(b.math('ABSOLUTE', b.math('SUBTRACT', spalt, .5)), .022, .004), b.stufe(b.rausch(3.3, 3), .50, .60))
     if mitte is not None:   # Trockenrisse, die vom Mark nach außen laufen
-        kluft = b.rausch(1., 2, .5, 0., b.n('ShaderNodeCombineXYZ', {0: b.math('MULTIPLY', b.math('ARCTAN2', u, v), 3.1), 1: b.math('MULTIPLY', xyz[achse], .9)}).outputs[0])
-        spalt_ = b.math('MULTIPLY', b.stufe(b.math('ABSOLUTE', b.math('SUBTRACT', kluft, .5)), .030, .010), b.stufe(radius, .06, .20))
+        kluft = b.rausch(1., 2, .5, 0., b.n('ShaderNodeCombineXYZ', {0: b.math('MULTIPLY', b.math('ARCTAN2', u, v), 1.7), 1: b.math('MULTIPLY', xyz[achse], .8)}).outputs[0])
+        spalt_ = b.math('MULTIPLY', b.stufe(b.math('ABSOLUTE', b.math('SUBTRACT', kluft, .5)), .012, .004), b.math('MULTIPLY', b.stufe(radius, .08, .24), b.stufe(b.rausch(2.2, 3, .6), .44, .54)))
         riss = b.math('MAXIMUM', riss, spalt_)
     c = b.misch(b.math('MULTIPLY', spaet, .62), farbe, dunkel)
     c = b.misch(b.math('MULTIPLY', b.stufe(faser, .44, .72), .50), c, dunkel)
@@ -64,9 +64,9 @@ def eiche(farbe='#6f4d30', dunkel='#2b1a0e', grau=.25, achse=0, ringe=34., mitte
     if borke:
         ax = _achsen(b, _vektor(b, 'SUBTRACT', b.ort(), (0, borke[0], borke[1])))
         weit = b.math('SQRT', b.math('ADD', b.math('MULTIPLY', ax[1], ax[1]), b.math('MULTIPLY', ax[2], ax[2])))
-        rinde = b.math('MULTIPLY', b.stufe(weit, borke[2] - .012, borke[2] - .004), b.stufe(b.rausch(2.7, 7, .66), .49, .53))
+        rinde = b.math('MULTIPLY', b.stufe(weit, borke[2] - .012, borke[2] - .004), b.stufe(b.rausch(2.7, 7, .66), .46, .50))
         grat = b.stufe(b.zellen(1., 'DISTANCE_TO_EDGE', 0, b.n('ShaderNodeMapping', {0: q, 3: (7., 21., 21.)}).outputs[0]), .0, .22)
-        c = b.misch(rinde, c, b.misch(grat, '#120d09', b.misch(b.rausch(30, 5), '#3a2d22', '#6e6353')))
+        c = b.misch(rinde, c, b.misch(grat, '#120d09', b.misch(b.rausch(30, 5), '#33271d', '#7a7060')))
         hoehe = b.math('ADD', hoehe, b.math('MULTIPLY', rinde, b.math('ADD', .8, b.math('MULTIPLY', grat, 2.6))))
     c = S._schmutz(b, c, '#0e0805', dreck, .07, schlamm)
     return b.fertig(c, b.math('SUBTRACT', .84, b.math('MULTIPLY', spaet, .12)), relief=hoehe, relief_staerke=.55, relief_weit=.007, glanz=glanz or None)
@@ -109,7 +109,7 @@ def bezug(farbe='#434632', dunkel='#1d1e14', roh='#7b6142'):
 
 
 @S._merk
-def altgold(farbe='#b0803a', dunkel='#4a2f12', rauh=.36, dreck=1., insel=0., relief=None, relief_staerke=.3):
+def altgold(farbe='#b0803a', dunkel='#4a2f12', rauh=.36, dreck=1., insel=0.):
     """Goldblech oder Messing mit Alter: nachgedunkelt in den Tiefen, an den Kanten blank. insel: Tonstreuung je Stück (Münzen)."""
     b = S.Bau('altgold')
     n = b.rausch(8, 6, .66)
@@ -122,9 +122,7 @@ def altgold(farbe='#b0803a', dunkel='#4a2f12', rauh=.36, dreck=1., insel=0., rel
     c = b.misch(b.math('MULTIPLY', _abrieb(b, .007, 20., .35, .55), .75), c, '#e0bd78')
     c = b.misch(b.stufe(b.hoehlung(.045), .72, .14, 0, .92 * dreck), c, '#120a04')
     hoehe = b.math('ADD', b.math('MULTIPLY', b.zellen(26, 'SMOOTH_F1'), .5), b.math('MULTIPLY', fein, .3))
-    if relief is not None:
-        hoehe = b.math('ADD', hoehe, b.math('MULTIPLY', _bildwert(b, *relief), 3.))
-    return b.fertig(c, b.math('ADD', rauh - .08, b.math('MULTIPLY', n, .30)), .92, relief=hoehe, relief_staerke=relief_staerke, relief_weit=.008)
+    return b.fertig(c, b.math('ADD', rauh - .08, b.math('MULTIPLY', n, .30)), .92, relief=hoehe, relief_staerke=.3, relief_weit=.008)
 
 
 @S._merk
@@ -223,17 +221,17 @@ def schnitzwerk(muster, farbe='#6a3f26', dunkel='#22110a'):
 
 
 # ---------------------------------------------------------------- Zeichnungen für Gravur, Email und Schnitzwerk
-RUNEN = [   # Striche im Kästchen 0…1 (x nach rechts, y nach oben)
+RUNEN = [   # Striche im Kästchen 0…1 (x nach rechts, y nach oben); bewusst ohne die politisch belasteten Zeichen (Sig-, Odal-, Tyr-, Lebensrune)
     [(.3, 0, .3, 1), (.3, 1, .78, .70), (.3, .62, .78, .32)],
     [(.2, 0, .2, 1), (.8, 0, .8, 1), (.2, .66, .8, .34)],
-    [(.5, 0, .5, 1), (.5, .62, .12, 1), (.5, .62, .88, 1)],
+    [(.5, 0, .5, 1), (.5, .82, .14, .56), (.5, .46, .86, .20)],
     [(.25, 0, .25, 1), (.25, 1, .75, .75), (.75, .75, .25, .5), (.25, .5, .78, 0)],
-    [(.5, 1, .9, .55), (.9, .55, .5, .1), (.5, .1, .1, .55), (.1, .55, .5, 1), (.32, .30, .12, 0), (.68, .30, .88, 0)],
+    [(.5, 1, .84, .72), (.84, .72, .5, .44), (.5, .44, .16, .72), (.16, .72, .5, 1), (.5, .44, .5, 0), (.24, .20, .76, .20)],
     [(.5, 0, .5, 1), (.18, .38, .82, .62)],
-    [(.5, 0, .5, 1), (.5, 1, .15, .66), (.5, 1, .85, .66)],
+    [(.18, 0, .18, 1), (.82, 0, .82, 1), (.18, 1, .5, .60), (.82, 1, .5, .60)],
     [(.2, 0, .2, 1), (.2, 1, .62, .75), (.62, .75, .2, .5), (.2, .5, .62, .25), (.62, .25, .2, 0)],
     [(.22, 0, .22, 1), (.78, 0, .78, 1), (.22, 1, .78, .5), (.78, 1, .22, .5)],
-    [(.7, 1, .28, .66), (.28, .66, .72, .34), (.72, .34, .3, 0)],
+    [(.52, 1, .16, .68), (.16, .68, .52, .36), (.48, .64, .84, .32), (.84, .32, .48, 0)],
 ]
 
 
@@ -444,11 +442,11 @@ def giebel(linie, dicke, x):
 
 
 # ---------------------------------------------------------------- Seil, Kette, Griffe, Schlösser
-def seil(punkte, r=.016, gang=46., laengs=None, saat=0):
+def seil(punkte, r=.016, gang=46.):
     """Gedrehtes Seil aus drei Litzen."""
     P = np.asarray(punkte, float)
     s = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
-    m = laengs or max(12, int(s / r * 3.2))
+    m = max(12, int(s / r * 3.2))
     Q = kurve(P, m)
     N = rohr(Q, r, 15, deckel=True)
     ring_ = N.v[:15 * m].reshape(15, m, 3)
@@ -497,29 +495,25 @@ def seilgriff(ort, richtung, b=.20, hang=.10, r=.017):
     return summe([seil(P, r)] + knoten).gedreht('z', w).verschoben(*ort)
 
 
-def schloss(ort, k=1., offen=False, eisen=None, blech=None, dreh=0.):
+def schloss(ort, k=1., eisen=None, blech=None):
     """Schweres Vorhängeschloss vor einer Wand (Außenrichtung -Y); ort = Scheitel des Bügels."""
     eisen = eisen or schmiede('#6a6c6e', rost=.45)
     blech = blech or schmiede('#7a6a4c', '#3a2c18', rost=.35)
     leib = umriss([(-.062, .0), (-.074, -.045), (-.060, -.100), (0, -.128), (.060, -.100), (.074, -.045), (.062, .0), (.030, .012), (-.030, .012)][::-1], .052, .010)
     buegel = rohr([(-.042, 0, -.05), (-.042, 0, .030), (-.028, 0, .062), (0, 0, .074), (.028, 0, .062), (.042, 0, .030), (.042, 0, -.05)], .0115, 9, 26)
-    if offen:
-        buegel = buegel.verschoben(.042, 0, 0).gedreht('z', 62).verschoben(-.042, 0, .030)
     schild = umriss([(-.026, .010), (0, -.052), (.026, .010), (0, .030)], .010, .003).verschoben(0, -.030, -.048)
     loch = summe([kugel((.009, .006, .009), 10, 6, (0, -.036, -.042)), kasten(.008, .008, .026, 0., (0, -.035, -.058))])
     band_ = summe([kasten(.150, .060, .012, .003, (0, 0, z)) for z in (-.012, -.088)]).skaliert(.92, 1, 1)
     T = [(leib + buegel, eisen), (nach_aussen(schild) + band_, blech), (loch, S.glatt('#050403', .9))]
-    return [(n.gedreht('y', dreh).skaliert(k).verschoben(ort[0], ort[1] - .030 * k, ort[2] - .070 * k), st) for n, st in T]
+    return [(n.skaliert(k).verschoben(ort[0], ort[1] - .030 * k, ort[2] - .070 * k), st) for n, st in T]
 
 
 def schluesselblech(ort, b=.16, h=.20, stoff=None, form='schild'):
     """Schlossblech mit Schlüsselloch auf der Schauseite; ort = Mitte."""
     if form == 'raute':
         u = [(0, -h / 2), (b / 2, 0), (0, h / 2), (-b / 2, 0)]
-    elif form == 'schild':
-        u = [(-b / 2, h / 2), (-b * .46, -h * .10), (-b * .22, -h * .36), (0, -h / 2), (b * .22, -h * .36), (b * .46, -h * .10), (b / 2, h / 2), (0, h * .40)]
     else:
-        u = [(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, h / 2), (-b / 2, h / 2)]
+        u = [(-b / 2, h / 2), (-b * .46, -h * .10), (-b * .22, -h * .36), (0, -h / 2), (b * .22, -h * .36), (b * .46, -h * .10), (b / 2, h / 2), (0, h * .40)]
     p = platte(u, .012, ort)
     n = naegel([(ort[0] + x * .84, ort[1] - .010, ort[2] + z * .84) for x, z in u if (x, z) != (0, h * .40)], r=.0085)
     loch = summe([kugel((.013, .004, .013), 12, 6, (ort[0], ort[1] - .012, ort[2] + .014)), kasten(.012, .006, .040, 0., (ort[0], ort[1] - .011, ort[2] - .012))])
@@ -622,11 +616,11 @@ def beutel(r=.12, saat=0, stoff=None, schnur=None, offen=False):
     stoff = stoff or S.leder('#5e4228', '#2a190d', '#8e6b45')
     p = np.array([(.02, 0), (.62, .01), (.92, .16), (1., .42), (.93, .72), (.70, 1.0), (.40, 1.18), (.25, 1.26), (.23, 1.31), (.32, 1.42), (.42, 1.52), (.36, 1.50), (.12, 1.36), (.02, 1.34)])
     if offen:
-        p = np.array([(.02, 0), (.62, .01), (.94, .16), (1.02, .42), (.98, .66), (.90, .84), (.98, .92), (1.02, .84), (.96, .80), (.86, .86), (.84, .70), (.02, .66)])
+        p = np.array([(.02, 0), (.62, .01), (.94, .20), (1.0, .55), (.92, .95), (.76, 1.25), (.68, 1.42), (.78, 1.52), (.84, 1.44), (.74, 1.38), (.62, 1.42), (.60, 1.22), (.02, 1.05)])
     q = kurve(np.c_[p, p[:, 0] * 0], 44)[:, :2]
     N = drehteil(q, 44, deckel=False)
     a = np.arctan2(N.v[:, 1], N.v[:, 0])
-    f = np.clip((N.v[:, 2] - .75) / .5, 0, 1) if not offen else np.clip((N.v[:, 2] - .4), 0, .3)
+    f = np.clip((N.v[:, 2] - .75) / .5, 0, 1) if not offen else np.clip(N.v[:, 2] - .7, 0, .5)
     N.v[:, :2] *= (1 + f * .16 * np.cos(a * 9 + saat) + f * .07 * np.cos(a * 17 + 2 * saat))[:, None]
     N.v += np.stack([fraktal(N.v, 1.7, 3, saat + k) for k in range(3)], 1) * np.array([.09, .09, .05]) * np.clip(N.v[:, 2:] * 4, 0, 1)
     N = N.skaliert(r, r, r * .92)
@@ -685,7 +679,7 @@ def _runenbild(rune, strich=24, kreis=False):
     return name
 
 
-def runenstein(r=.085, rune=0, saat=0, glut='#e08a34', staerke=1.6, farbe='#5a5752', flach=.42):
+def runenstein(r=.085, rune=0, saat=0, glut='#e08a34', staerke=3., farbe='#5a5752', flach=.42):
     """Flacher Kiesel mit eingemeißelter, schwach glimmender Rune auf der Oberseite."""
     k = r * .62
     return [(Fest(stein((r, r * .84, r * flach), saat, .25, 30)), runenfels(farbe, '#26241f', glut, staerke, (_runenbild(rune % len(RUNEN)), (-k, -k), (k, k), (0, 1)), 2.))]

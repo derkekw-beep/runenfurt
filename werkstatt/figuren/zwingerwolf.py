@@ -39,7 +39,7 @@ def bau():
     zur_hand = lambda v: np.stack([np.sign(v[:, 0]) * .45, 0 * v[:, 0] + .45, 0 * v[:, 0] - .9], 1)
     fig.teil('armfell', zotteln(k, .105, .011, 720, zur_hand, lambda v: arme * (.3 + hinten(v)), 4, .25, .28, 3), dunkel, kante=0)
     laeufe = leib('uschenkel.L', 'uschenkel.R') * 1.2 + leib('fuss.L', 'fuss.R') * .7 + leib('huefte', 'bauch') * .35 * hinten(k.v)
-    fig.teil('beinfell', zotteln(k, .085, .011, 560, (0, .6, -1), lambda v: laeufe, 5, .25, .28, 3), dunkel, kante=0)
+    fig.teil('beinfell', zotteln(k, lambda v: np.minimum(.085, .9 * v[:, 2]), .011, 560, (0, .6, -1), lambda v: laeufe, 5, .25, .28, 3), dunkel, kante=0)
     # Rute
     G = fig.G['huefte'][0]
     rute = rohr([G + v3(0, .10, .02), G + v3(0, .24, -.06), G + v3(0, .34, -.26), G + v3(0, .36, -.46)], [.040, .044, .032, .006], 10, 14)

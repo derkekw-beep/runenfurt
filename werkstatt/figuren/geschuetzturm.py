@@ -27,15 +27,15 @@ def heil(kaputt=False):
     st, eis = bruchstein(), S.schwarzstahl(rost=.75)
     T = grund(1.50, 5, 190, 26, 1.24)
     loch = (lambda a, z: (abs((a - 316 + 180) % 360 - 180) < 20 + 9 * np.sin(z * 14) and .55 < z < 1.25) or (z > 1.0 and abs((a - 215 + 180) % 360 - 180) < 26 - 40 * (H - z))) if kaputt else None
-    w, kern = rundturm(RAD, H, lage=.175, block=.30, saat=21, fehlt=loch)
-    T += [(verzogen(w, boeschung), st), (verzogen(kern, boeschung), moertel())]
+    w, kern = rundturm(RAD, H, lage=.205, saat=21, fehlt=loch)
+    T += gemischt(verzogen(w, boeschung), saat=2) + [(verzogen(kern, boeschung), moertel())]
     # Zwei genietete Eisenbänder halten den Turm zusammen
     for z in (.44, 1.08):
         r = RAD * float(boeschung(np.array([z]))[0]) + .012
         T.append((summe([drehteil([(r + .035, z - .045), (r + .030, z + .045)], 48, deckel=False).verdickt(.03)] + [kugel(.020, 6, 4, (np.cos(a) * (r + .042), np.sin(a) * (r + .042), z)) for a in np.linspace(0, TAU, 30, endpoint=False)]), eis))
     fehlt = (lambda a, z: abs((a - 215 + 180) % 360 - 180) < 24) if kaputt else None
     T += [(kragring(RAD, 24, H + .02, .13, .11, .24), eckstein()), (boden_rund(RAD + .06, H + .06, .08), eckstein())]
-    T.append((summe([rundmauer(RAD + .14, .20, .20, .30, .21, 23, H + .04, 0., fehlt), zinnen_rund(RAD + .14, H + .22, 9, .42, .20, .21, 2, (5,) if kaputt else ()).gedreht('z', 20)]), st))
+    T.append((summe([rundmauer(RAD + .14, .20, .20, .30, .21, 23, H + .04, 0., fehlt), zinnen_rund(RAD + .14, H + .22, 9, .42, .25, .21, 2, (5,) if kaputt else ()).gedreht('z', 20)]), st))
     T.append((bretter(1.36, 1.36, H + .075, .17, .04, 3), altholz(1)))
     T += portal(.44, .62, -1.13, .11, .14)
     T += wappentuch((0, -RAD - .17, H + .20), .62, .78, risse=.5 if kaputt else .08, saat=2, bild=.85)
@@ -59,8 +59,8 @@ def truemmer():
     st = bruchstein(.16)
     T = grund(1.55, 5, 150, 34, 1.3)
     hoch = lambda a: .42 + .22 * np.sin(np.radians(a * 2 + 60)) + .12 * np.sin(np.radians(a * 5))
-    w, _ = rundturm(RAD, .9, lage=.175, block=.30, saat=21, fehlt=lambda a, z: z > hoch(a))
-    T += [(verzogen(w, boeschung), st), (quaderschutt(.92, 52, 6, .42, (.32, .22, .18)), st), (steine((0, 0), 1.15, 55, (.04, .13), 7, .32), st), (steine((.2, -1.25), .55, 20, (.04, .11), 9, .03), st)]
+    w, _ = rundturm(RAD, .9, lage=.205, saat=21, fehlt=lambda a, z: z > hoch(a))
+    T += gemischt(verzogen(w, boeschung), saat=2, moos=.16) + gemischt(quaderschutt(.92, 46, 6, .42, (.37, .25, .20)), saat=3, moos=.16) + [(steine((0, 0), 1.15, 55, (.04, .13), 7, .32), st), (steine((.2, -1.25), .55, 20, (.04, .11), 9, .03), st)]
     T += [(balkenschutt(.8, 8, 5, .10, (.6, 1.2), .50), verbrannt()), (balkenschutt(1., 4, 8, .09, (.5, .9), .34), altholz())]
     lauf, seele = rohrlauf(1.45, .15)
     lage = lambda n: n.gedreht('x', -12).gedreht('z', -48).verschoben(.12, -.42, .62)
@@ -72,11 +72,11 @@ def truemmer():
 
 def besatzung():
     """Bronzekanone, links hinter dem Bodenstück der Geschützmeister mit dem Luntenstock."""
-    rohr_ = geschuetz(2.10, .205, S.bronze(farbe='#96693a', dunkel='#432c17', rost=.22), (), .80, 2., .30, .58)
+    rohr_ = geschuetz(2.10, .230, S.bronze(farbe='#96693a', dunkel='#432c17', rost=.22), (), .82, 2., .30, .62)
     m = kanonier('meister', 1.85)
     gib(m, 'R', luntenstock(), 1.15)
     platz = (-.52, 1.08)
-    m0, m1, m2 = meister_haltungen(m, platz, (0, .69, 1.05))
+    m0, m1, m2 = meister_haltungen(m, platz, (0, .69, 1.10))
     fig = Verbund((rohr_, None, None, None), (m, None, None, (*platz, 0)))
     meister = A.folge((0, m1), (.25, m2), (.6, m2), (1, m0))
     return fig, {'idle': (1, lambda t: Gruppe({}, m0)), 'windup': (1, lambda t: Gruppe({}, m1)), 'strike': (4, lambda t: Gruppe(ruecklauf(t), meister(t)))}

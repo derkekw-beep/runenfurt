@@ -53,8 +53,8 @@ def szene():
     e, w = fig('dornwerfer'), fig('wicht')
     k = lambda teile, o: [(n.verschoben(*o), s) for n, s in teile]
     scheite = summe([stamm((np.cos(a) * .30, np.sin(a) * .30, .02), (-np.cos(a) * .05, -np.sin(a) * .05, .24), .040, 0, i) for i, a in enumerate(np.linspace(0, TAU, 7)[:6])])
-    feuer = [(scheite, S.holz('#2e2018', '#0e0906')), (summe([stein(.075, i, .5, 12).verschoben(.40 * np.cos(a), .40 * np.sin(a), .03) for i, a in enumerate(np.linspace(0, TAU, 11)[:10])]), S.fels('#5a544a', '#24201c')), (flamme(2.4, 2) + flamme(1.7, 5).verschoben(.08, .05, 0), S.glut('#ff6a14', '#ffe6a0', 12.))]
-    extra = k(huette(), (.10, 1.95, 0)) + pfahl(-1.02, .55, 1.35, 0) + pfahl(1.12, .75, 1.55, 1) + k(feuer, (.78, -.42, 0))
+    feuer = [(scheite, S.holz('#2e2018', '#0e0906')), (summe([stein(.075, i, .5, 12).verschoben(.40 * np.cos(a), .40 * np.sin(a), .03) for i, a in enumerate(np.linspace(0, TAU, 11)[:10])]), S.fels('#5a544a', '#24201c')), (flamme(2.4, 2) + flamme(1.7, 5).verschoben(.08, .05, 0), S.glut('#e85008', '#ffb048', 4.))]
+    extra = k(huette(), (.10, 1.95, 0)) + pfahl(.98, .95, 1.60, 1) + k(feuer, (.78, -.42, 0))
     vorn = Haltung(e.anims['idle'][1](.2)).rumpf(16, dreh=-20).kopf(-14, dreh=20)
     gruppe = [(e.fig, vorn, (-.30, .10), -10), (w.fig, Haltung(w.anims['walk'][1](.35)), (.42, 1.15), -24)]
     return dict(gruppe=gruppe, stimmung='wald', el=5, hoehe=2.65, mitte=1.18, extra=extra, fuell=1.6)

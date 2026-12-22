@@ -5,10 +5,11 @@ from figuren.teile_e import *
 
 
 def bau():
-    zuege = Gesicht().alt(1.0).nase(.35, .35, .30).braue(.9, .2).wangen(.3, .5)
+    zuege = ernst(Gesicht().alt(.8).nase(.35, .35, .30).wangen(.3, .5), .8)
     fig = Mensch('mann', hoehe=1.70, haut=S.haut('#a8968a', '#8a6660', '#4c403c', .5, .5, falten=.9), formen=zuege, masse={'kopf': 1.26, 'hals': (.8, 1.), 'hand': (1.45, 1.4), 'oarm': (.98, 1.1), 'uarm': (.98, 1.15), 'brust': (.98, 1.12, 1.15), 'bauch': (.95, 1.1, 1.15), 'schluessel': (1.08, 1.1), 'oschenkel': (.85, 1.1), 'uschenkel': (.85, 1.15), 'fuss': 1.25})
     f = fig.h / 1.8
-    fig.teil('augen', fig.augen, S.auge('#7fb4cc', '#c0c4c0', .8))
+    bemalen(fig, [((.46, -.90, .07), (.27, .5, .16), '#3a3436', .75), ((0, -1.25, -.22), (.16, .3, .14), '#8a4a48', .5)])
+    fig.teil('augen', fig.augen, S.auge('#8fd0ea', '#c0c4c0', 1.6))
     fell = S.fell('#5b4c3e', '#a3917a', '#231a13')
     reif = S.haar('#b9c0c2', '#e8ecec')
     filz = S.tuch('#463d33', '#1f1a15', boden=.25)
@@ -72,7 +73,6 @@ def bau():
     schopf(fig, reif, BART, .46, .0062, 900, (0, -.25, -1), .9, .16, .75, 1, 'bart', 46, haengt=True)
     schopf(fig, reif, SCHNAUZ, .17, .0045, 260, (0, -.35, -1), .9, .2, .9, 2, 'schnauz', 14)
     schopf(fig, reif, BRAUEN, .080, .0048, 170, (0, -.7, -.35), .5, .35, .6, 3, 'brauen', 14)
-    schopf(fig, reif, lambda q: (q[:, 2] > .30) & (q[:, 2] < .85) & (q[:, 1] < -.30), .125, .0050, 130, (0, -.25, -1), .5, .30, .25, 4, 'stirnhaar', 16)
     fig.starr('barteis', zapfen([m + h * (x, -1.18, z) for x, z in ((-.30, -1.50), (-.08, -1.75), (.14, -1.62), (.34, -1.45))], .11 * f, .011 * f, 9), {'kopf': .6, 'brust': .4}, gletschereis())
     # Stab: knorriges Treibholz, darin ein Brocken Gletschereis festgewachsen
     holz = S.holz('#7a6a58', '#2e241c', alt=.8)

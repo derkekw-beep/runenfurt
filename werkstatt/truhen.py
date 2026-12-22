@@ -56,11 +56,9 @@ def eckbaender(b, t, zs, lang=.15, breit=.05, d=.011, saat=0):
     return summe(T), summe(N)
 
 
-def deckelband(linie, h, x, breit, d=.012, saat=0, raus=0.):
-    """Band quer über einen gewölbten Deckel samt Nägeln. raus: so weit hängt es vorn über die Fuge."""
+def deckelband(linie, h, x, breit, d=.012, saat=0):
+    """Band quer über einen gewölbten Deckel samt Nägeln."""
     weg = [(x, y, z + h) for y, z in linie]
-    if raus:
-        weg = [(x, weg[0][1], weg[0][2] - raus)] + weg
     P = np.array(weg)
     N = []
     for i in range(1, len(P) - 1, 3):
@@ -304,7 +302,7 @@ def runenkiste():
     e, n = eckbaender(b, t, (.13, h - .035), .17, .058, .012, 3)
     tr.fest.append((e + n, ei))
     for x in (-.40, .40):
-        q, k = deckelband(linie * (1.0, 1.0), h + .004, x, .060, .013, int(x * 10) + 7)
+        q, k = deckelband(linie, h + .004, x, .060, .013, int(x * 10) + 7)
         tr.deckel.append((q + k, ei))
     # Runenstein in vier Klauen, Mitte des Deckels
     zo = h + hoch + .012
@@ -339,7 +337,7 @@ def runenkiste():
     return tr
 
 
-def arkade(b, h, n, gold, grund):
+def arkade(b, h, n, gold):
     """Bogenreihe in getriebenem Goldblech mit kleinen Standfiguren davor, Schauseite -Y, unten z = 0."""
     G, F = [], []
     zelle = b / n
@@ -379,7 +377,7 @@ def kronen():
     P = [bohle(h, .070, .070, .009, i, .001, 5).gedreht('y', -90).verschoben(sx * (b / 2), sy * (t / 2), h / 2) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1)))]
     F = [kugel((.052, .052, .036), 16, 10, (sx * b / 2, sy * t / 2, .030)) for sx in (-1, 1) for sy in (-1, 1)]
     tr.fest.append((summe(L + P + F), gold))
-    tr.fest += [(n.verschoben(0, -t / 2 - .004, z0 + .050), st) for n, st in arkade(b - .10, hw - .10, 5, gold, None)]
+    tr.fest += [(n.verschoben(0, -t / 2 - .004, z0 + .050), st) for n, st in arkade(b - .10, hw - .10, 5, gold)]
     stein_r, stein_b = edelstein(), edelstein('#0b1628', '#2c4d78')
     orte = [(x, -t / 2 - .020, z) for z in (z0 + .025, h - .025) for x in np.linspace(-b / 2 + .10, b / 2 - .10, 9)] + [(sx * b / 2, -t / 2 - .037, z) for sx in (-1, 1) for z in (.16, .28, .40)]
     seiten = [(b / 2 + .020, y, z) for z in (z0 + .025, h - .025) for y in np.linspace(-t / 2 + .10, t / 2 - .10, 4)] + [(b / 2 + .037, -t / 2, z) for z in (.16, .28, .40)]
@@ -422,7 +420,7 @@ def kronen():
 
 
 def bannertuch(linie, h, x0, x1, vorn, hinten, saat=0, ab=.014):
-    """Erbeutetes Banner, quer über den Deckel gelegt: folgt der Querschnittslinie, hängt vorn vorn weit herab und ist unten zerfetzt."""
+    """Erbeutetes Banner, quer über den Deckel gelegt: folgt der Querschnittslinie, hängt vorn weit herab und ist unten zerfetzt."""
     P = [(y, z + h) for y, z in linie]
     P = [(P[0][0], P[0][1] - vorn)] + P + [(P[-1][0], P[-1][1] - hinten)]
     Q = _weich(P, 46)
@@ -482,7 +480,7 @@ def sieg():
     hanf = leinen('#8f7a52', '#40311c')
     quer = [(.16, -t / 2 - .030, .02), (.16, -t / 2 - .034, h * .5), (.16, -t / 2 - .048, h - .01), (.16, -t / 2 - .046, h + .055), (.16, -t * .16, h + .108), (.16, t * .16, h + .108), (.16, t / 2 + .045, h + .055), (.16, t / 2 + .03, .02)]
     laengs = [(-b / 2 - .03, -.10, .19), (-b / 2 - .02, -t / 2 - .02, .20), (-.2, -t / 2 - .030, .195), (.16, -t / 2 - .045, .20), (.40, -t / 2 - .034, .205), (b / 2 + .01, -t / 2 - .02, .20), (b / 2 + .032, -t / 2 + .05, .20), (b / 2 + .03, .10, .195), (b / 2 + .03, t / 2, .20)]
-    tr.zu.append((summe([seil(quer, .0175, saat=1), seil(laengs, .0175, saat=2)]), hanf))
+    tr.zu.append((summe([seil(quer, .0175), seil(laengs, .0175)]), hanf))
     stoff = S.tuch('#5f2620', '#240d0a', dreck=1.)
     tr.zu.append((bannertuch(linie, h + .004, -.40, -.03, .24, .10, 3), stoff))
     tr.zu += [(siegel((.16, -t / 2 - .058, .200), .098, 1), siegelwachs('#8c1c13'))]
@@ -490,7 +488,7 @@ def sieg():
     tr.zu.append((zunge(.135, .150, 0) + zunge(.195, .130, 2), pergament('#a98f60')))
     tr.zu += [(n_.gedreht('z', 20).verschoben(.30, .02, h + .088), st) for n_, st in helm(.150)]
     tr.offen.append((bannertuch(np.array([(-t / 2 - .004, 0), (-t / 2 + .054, 0)]), h + .010, -.42, -.10, .25, .08, 3), stoff))
-    tr.offen.append((seil([(.10, -t / 2 - .07, .018), (.22, -t / 2 - .12, .018), (.38, -t / 2 - .07, .018), (.50, -t / 2 - .13, .018), (.58, -t / 2 - .02, .018)], .0175, saat=3), hanf))
+    tr.offen.append((seil([(.10, -t / 2 - .07, .018), (.22, -t / 2 - .12, .018), (.38, -t / 2 - .07, .018), (.50, -t / 2 - .13, .018), (.58, -t / 2 - .02, .018)], .0175), hanf))
     dinge = [(gedreht(gedreht(helm(.150), 'x', -16), 'z', 24), .22, .04, .28), (beutel(.13, 6), -.30, .10, .2), (gedreht(rolle(.32, .036, 5), 'z', 14), -.10, .15, 0), (gedreht(kelch(.18), 'x', 60), -.06, -.03, .1)]
     tr.inhalt = lambda: geldlager(tr, .10, 170, dinge, .055, .080, saat=4)
     tr.schatten_offen = [(0, .35, b, .08), (.34, -t / 2 - .08, .40, .05)]
@@ -532,11 +530,10 @@ def los(stufe):
         tr.deckel.append((dauben(b - .03, bogenlinie(t - .022, hoch - .021, 13, 2.3), .018, 5 * stufe).verschoben(0, 0, h + .004), eiche('#6b4a30', '#26160b', .15, 0)))
         tr.deckel.append((summe([giebel(innen + (0, .010), .05, s * (b / 2 - .030)) for s in (-1, 1)]).verschoben(0, 0, h + .004), haut))
     else:
-        muster = stufe == 3
         v, s = rahmenwand(b, t, h - fuss, a['reihen'], d, fuss, 7 * stufe)
         tr.fest += [(v, x_), (s, y_)]
         tr.deckel += [(dauben(b + .01, linie, .040, 5 * stufe).verschoben(0, 0, h + .004), x_), (summe([giebel(innen, .040, s * (b / 2 - .030)) for s in (-1, 1)]).verschoben(0, 0, h + .004), y_)]
-        if muster:
+        if stufe == 3:
             bild('flecht', flechtband(b - .10, .17, 5))
             schnitz = schnitzwerk(('flecht', (-b / 2 + .05, fuss + .135), (b / 2 - .05, fuss + .305), (0, 2)))
             tr.fest.append((kasten(b - .10, .020, .170, .004, (0, -t / 2 - .004, fuss + .220)), schnitz))
@@ -599,7 +596,7 @@ def los(stufe):
             r = .040
             P.append(drehteil([(r * 1.25, fuss), (r * 1.3, fuss + .03), (r * .9, fuss + .05), (r * .82, fuss + .08), (r * .95, h * .62), (r * .82, h - .07), (r * .9, h - .05), (r * 1.2, h - .03), (r * 1.2, h - .002)], 18).verschoben(x, y, 0))
         tr.fest.append((summe(P), be))
-        G = [deckelband(linie * (1.0, 1.0), h + .004, s * (b / 2 - .015), .060, .020, 95)[0] for s in (-1, 1)]
+        G = [deckelband(linie, h + .004, s * (b / 2 - .015), .060, .020, 95)[0] for s in (-1, 1)]
         tr.deckel.append((summe(G), be))
     if stufe == 4:
         tr.fest.append((summe([drehteil([(.026, 0), (.052, .015), (.055, .035), (.034, .060)], 16).verschoben(sx * (b / 2 - .01), sy * (t / 2 - .01), 0) for sx in (-1, 1) for sy in (-1, 1)]), be))
@@ -643,8 +640,8 @@ def goldkiste():
     N = naegel([(sx * (b / 2 - .06) + k * .02, -t / 2 - .026, z) for sx in (-1, 1) for z in (.07, .17, .28) for k in (-1, 1)], r=.011) + naegel([(b / 2 + .026, sy * (t / 2 - .06), z) for sy in (-1, 1) for z in (.07, .17, .28)], (1, 0, 0), .011)
     tr.fest.append((summe(B_) + N, ei))
     marke = drehteil([(.098, 0), (.100, .012), (.086, .018), (.080, .010), (0, .012)], 32).gedreht('x', 90)
-    kr = [umriss([(-.045, -.030), (.045, -.030), (.052, .035), (.024, .005), (0, .045), (-.024, .005), (-.052, .035)], .012, .003).verschoben(0, -.014, 0)]
-    tr.fest.append(((marke + nach_aussen(kr[0])).verschoben(0, -t / 2 - .028, .185), altgold('#bd8d43', '#5a3a14', .32)))
+    kronenbild = umriss([(-.045, -.030), (.045, -.030), (.052, .035), (.024, .005), (0, .045), (-.024, .005), (-.052, .035)], .012, .003).verschoben(0, -.014, 0)
+    tr.fest.append(((marke + nach_aussen(kronenbild)).verschoben(0, -t / 2 - .028, .185), altgold('#bd8d43', '#5a3a14', .32)))
     zd = h + .036
     H = Schuettung(b - .02, t - .02, zd, 0., 3)
     lauf = (H.X + .20) * .75 + (H.Y + .03) * .66             # Zunge aus Münzen, die nach links vorn aus dem Beutel läuft
@@ -656,7 +653,7 @@ def goldkiste():
     tr.fest += [(kern.teil(kern.v[:, 2] > zd), altgold('#4a3216', '#160d05')), (H.muenzen(95, fleck=(-.215, -.045, .075)), gold)]
     H.H[:] = zd
     tr.fest += H.lege(gedreht(beutel(.150, 2), 'z', 30), .19, .05, .03)
-    tr.fest += [(n.gedreht('y', -78).gedreht('z', 41).verschoben(-.055, .095, zd + .112), st) for n, st in beutel(.128, 7, S.leder('#6b4a2c', '#2e1c0e', '#a07a50'), offen=True)]
+    tr.fest += [(n.gedreht('y', -84).gedreht('z', 41).skaliert(1, 1, .82).verschoben(-.045, .100, zd + .100), st) for n, st in beutel(.128, 7, S.leder('#6b4a2c', '#2e1c0e', '#a07a50'), offen=True)]
     boden = Schuettung(.70, .26, 0., 0., 9, (-.10, -t / 2 - .17))
     boden.H[:] = 0.
     tr.fest.append((boden.muenzen(15, bereich=(.95, .8)), gold))
@@ -706,7 +703,7 @@ def _bodenschatten(tr, offen, px, x0, y0, einheit):
     return a
 
 
-def rechne(name, offen, fein=1, proben=24):
+def rechne(name, offen, proben):
     """Rendert ein Bild → RGBA-Feld (0…1, nicht vormultipliziert) in Endgröße."""
     sc = B.neu(proben, int(os.environ.get('FAEDEN', 2)))
     bpy.data.images.remove(bpy.data.images[0]) if len(bpy.data.images) else None
@@ -733,12 +730,12 @@ def rechne(name, offen, fein=1, proben=24):
         o.location = wurzel @ Matrix.Translation(tr.lampe).to_translation()
         sc.collection.objects.link(o)
     # Bildmitte: der Punkt, dessen Lage in der Bildebene (x0, y0) ist
-    B.kamera(sc, px / einheit, px * fein, px * fein, (x0, 0, y0 / math.cos(BLICK)), BLICK)
-    s, a = B.entwickeln(B.rendere(sc, 'truhe_' + name)[0], 1.10, 1.16, 1.0)
-    k = np.dstack([s * a[..., None], a]).reshape(px, fein, px, fein, 4).mean((1, 3))
-    schatten = _bodenschatten(tr, offen, px, x0, y0, einheit)[..., None] * (1 - k[..., 3:])
-    al = k[..., 3:] + schatten
-    farbe = (k[..., :3] + schatten * np.array([.030, .024, .018])) / np.maximum(al, 1e-3)
+    B.kamera(sc, px / einheit, px, px, (x0, 0, y0 / math.cos(BLICK)), BLICK)
+    s, a = B.entwickeln(B.rendere(sc, 'truhe_' + name)[0], 1.22, 1.16, 1.0)
+    a = a[..., None]
+    schatten = _bodenschatten(tr, offen, px, x0, y0, einheit)[..., None] * (1 - a)
+    al = a + schatten
+    farbe = (s * a + schatten * np.array([.030, .024, .018])) / np.maximum(al, 1e-3)
     return np.clip(np.dstack([farbe, al]), 0, 1)
 
 
@@ -759,10 +756,10 @@ LEDER, PERGAMENT = (38, 30, 25, 255), (176, 154, 116, 255)
 def zeig(name):
     t0 = time.time()
     proben = int(os.environ.get('PROBEN', 18))
-    zu = als_bild(rechne(name, False, 1, proben))
+    zu = als_bild(rechne(name, False, proben))
     teile = [auf(LEDER, zu)]
     if name not in NUR_ZU:
-        teile.append(auf(LEDER, als_bild(rechne(name, True, 1, proben))))
+        teile.append(auf(LEDER, als_bild(rechne(name, True, proben))))
     M = Image.new('RGBA', (sum(t.width for t in teile) + 130, PX_OFFEN), LEDER)
     x = 0
     for t in teile:
@@ -779,7 +776,7 @@ def fertig(name):
         if offen and name in NUR_ZU:
             continue
         t0 = time.time()
-        im = als_bild(rechne(name, offen, 2, int(os.environ.get('PROBEN', 40))))
+        im = als_bild(rechne(name, offen, int(os.environ.get('PROBEN', 40))))
         ziel = f'{ZIEL}/{name}{"_o" if offen else ""}.webp'
         im.save(ziel, quality=88, method=6, alpha_quality=92)
         print(ziel, im.size, os.path.getsize(ziel) // 1024, 'KB', f'{time.time() - t0:.0f} s', flush=True)

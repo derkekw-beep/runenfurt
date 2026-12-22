@@ -87,6 +87,12 @@ def brandhaut(farbe='#a5785c', narbe='#6e2f22', kohle='#17100d', ab=.35, bis=.75
     return leuchtmaske(m, b.math('MINIMUM', g, 1.))
 
 
+def ernst(zuege, k=1.):
+    """Mundwinkel herab, Oberlippe schmal, Brauen zur Nasenwurzel gezogen. Orte am Grundkörper gemessen: Augen z = .06, Mundspalt z = -.54."""
+    zuege.zug((.24, -1.0, -.55), (.16, .35, .12), (0, 0, -.09 * k)).zug((0, -1.12, -.46), (.20, .3, .08), (0, .05 * k, -.02 * k))
+    return zuege.zug((.20, -1.0, .20), (.16, .3, .10), (0, -.05 * k, -.09 * k))
+
+
 def bemalen(fig, flecken):
     """Schatten, Schlamm oder Farbe auf der Gesichtshaut: flecken = [((x, y, z), (rx, ry, rz), Farbe, Stärke)] in halben Kopfgrößen um die Kopfmitte, x gilt für beide Seiten."""
     m = fig.t_haut.stoff.copy()
@@ -410,9 +416,17 @@ def schopf(fig, stoff, wo, laenge, dicke, zahl, richtung, schwer=.1, krause=.2, 
     return fig.teil(name, N, stoff, kante=0)
 
 
-BART = lambda q: (q[:, 2] < -.52) & (q[:, 1] < .05) & (q[:, 2] > -1.30) & ~((np.abs(q[:, 0]) < .26) & (q[:, 2] > -.72) & (q[:, 1] < -.6))
-SCHNAUZ = lambda q: (q[:, 2] > -.66) & (q[:, 2] < -.50) & (np.abs(q[:, 0]) < .42) & (q[:, 1] < -.55)
-BRAUEN = lambda q: (np.abs(q[:, 0]) < .62) & (np.abs(q[:, 0]) > .12) & (q[:, 2] > .02) & (q[:, 2] < .13) & (q[:, 1] < -.55)
+BART = lambda q: (q[:, 2] < -.50) & (q[:, 1] < .05) & (q[:, 2] > -1.30) & ~((np.abs(q[:, 0]) < .26) & (q[:, 2] > -.66) & (q[:, 1] < -.6))
+SCHNAUZ = lambda q: (q[:, 2] > -.48) & (q[:, 2] < -.30) & (np.abs(q[:, 0]) < .40) & (q[:, 1] < -.55)
+BRAUEN = lambda q: (np.abs(q[:, 0]) < .70) & (np.abs(q[:, 0]) > .12) & (q[:, 2] > .19) & (q[:, 2] < .31) & (q[:, 1] < -.55)
+
+
+def haarkappe(fig, stoff, ansatz=.50):
+    """Eng anliegendes Haar über dem Schädel mit spitzem Ansatz in der Stirnmitte; Gesicht und Ohren bleiben frei."""
+    q, kopf = kopflage(fig)
+    x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]
+    wo = kopf & ((z > ansatz - .12 * x + .10 * np.exp(-((x - .30) / .16) ** 2)) | (y > .02) & (z > -.55)) & ~((x > .82) & (z < .02) & (y < .35))
+    return fig.teil('haarkappe', fig.huelle(wo, .014, .010, 3), stoff, fein=1)
 
 
 def langhaar(fig, stoff, zahl=260, tief=.55, dicke=.009, scheitel=38, saat=0, straehnig=.5, name='langhaar', vorn=.30):
@@ -450,16 +464,6 @@ def langhaar(fig, stoff, zahl=260, tief=.55, dicke=.009, scheitel=38, saat=0, st
     netz.w = np.zeros((len(k), len(NAMEN)), np.float32)
     netz.w[:, IX['kopf']], netz.w[:, IX['brust']] = k, 1 - k
     return fig.teil(name, netz, stoff, kante=0)
-
-
-def weitaermel(fig, stoff, seiten='LR', weit=.12, lang=.275, von=-.06, zacken=9, zerrissen=.03):
-    """Weite, zerfetzte Ärmel über dem Unterarm."""
-    for q in seiten:
-        a, b = fig.G['uarm.' + q]
-        n = drehteil([(.055, von), (.062, .08), (.55 * weit + .02, .62 * lang), (weit, lang)], 28, deckel=False).verdickt(.006)
-        saum = n.v[:, 2] > lang * .75
-        n.v[:, 2] += saum * zerrissen * np.sin(np.arctan2(n.v[:, 1], n.v[:, 0]) * zacken)
-        fig.starr('aermel' + q, n.matrix(ausrichten((0, 0, 1), b - a), a), 'uarm.' + q, stoff)
 
 
 def fledermaeuse(fig, stoff, knochen='brust', n=3, kreis=.55, hoch=.35, spanne=.30, name='fledermaus', saat=0, schluessel='schwarm'):
@@ -634,17 +638,21 @@ def fallenlassen(fig, waffe, q, richtung, weg=(0, 0), ab=.10, bis=.62):
     for T in waffe: T.schwung = los(T.schwung)
 
 
-def bodenhaftung(fig, saum=.02):
-    """Ganz am Ende aufrufen: nichts taucht in den Boden. Säume liegen auf, ein fallengelassener Stab liegt flach."""
-    def fest(alt):
+def bodenhaftung(fig, saum=.02, schlaff=()):
+    """Ganz am Ende aufrufen: nichts taucht in den Boden. Säume liegen auf, ein fallengelassener Stab liegt flach. schlaff: Teile (Namensanfang), die über einem auf dem Rücken Liegenden in sich zusammenfallen."""
+    def fest(alt, sinkt):
         def schwung(ruhe, v, h, phase):
             weg = alt(ruhe, v, h, phase) if alt else np.zeros_like(v)
             z = (v + weg)[:, 2]
+            if sinkt and h.extra.get('fall', 0.) > .4:
+                hoch = np.interp(ruhe[:, 2] / fig.h, [0, .6, .85], [.16, .36, .65]) * fig.h / 1.8
+                weg[:, 2] -= np.maximum(z - hoch, 0) * .75 * glattstufe(.4, 1., h.extra['fall'])
+                z = (v + weg)[:, 2]
             unten = z < saum
             weg[unten, 2] = saum * np.exp((z[unten] - saum) / .22) - v[unten, 2]
             return weg
         return schwung
-    for T in fig.teile: T.schwung = fest(T.schwung)
+    for T in fig.teile: T.schwung = fest(T.schwung, T.name.startswith(tuple(schlaff)))
     return fig
 
 

@@ -41,7 +41,7 @@ def altschnee():
     w = b.n('ShaderNodeNewGeometry').outputs['Position']
     n, f = b.rausch(1.1, 6, .62, .3, w), b.rausch(7, 4, .6, 0, w)
     d = b.math('ADD', r, b.math('MULTIPLY', b.math('SUBTRACT', b.math('ADD', b.math('MULTIPLY', n, .8), b.math('MULTIPLY', f, .2)), .5), 2.1))
-    c = b.misch(b.stufe(d, .2, .8), '#bcc7d2', '#8d9aa8')
+    c = b.misch(b.stufe(d, .2, .8), '#a3afbb', '#7a8794')
     return b.fertig(b.misch(b.stufe(f, .45, .7, 0, .4), c, '#7c8894'), .75, relief=b.math('ADD', n, b.math('MULTIPLY', f, .3)), relief_staerke=.5, relief_weit=.05, alpha=b.stufe(d, .86, .50))
 
 
@@ -65,7 +65,7 @@ def viadukt(l=40., h=14., n=6, t=2.6, pfeiler=.26):
 def bau(sc):
     tageslicht(sc, '#fff2e0', 4.6, (-9, -7, 15), 1.6, ('#8fb0d8', '#5a5850', .95), ('#a8c8f4', .8))
     z = gelaende(sc, hoehe, zonen, [
-        lage('withered_grass', 5.5, '#b2bcb0', .80, .38, .8),
+        lage('withered_grass', 5.5, '#b2bcb0', .73, .38, .8),
         lage('cobblestone_floor_08', 3.4, '#c0beb8', .76, .30, .8, .85, .85),
         lage('gray_rocks', 5.0, '#b0b4ba', .78, .35, 1.),
         lage('cobblestone_floor_08', 2.5, '#aeb0b4', .62, .22, .9)], bruch=.6)
@@ -103,13 +103,14 @@ def bau(sc):
 
 
 def kaltluft(r, x, y):
-    return tonung(himmelskante(r), '#1c2a40', '#e2e4dc', .28)
+    r = himmelskante(r) * (1 - .34 * glattstufe(.43, .54, y))[..., None]      # Wolkenschatten auf dem Vorwerk, die Feste steht im Licht
+    return tonung(r, '#14233c', '#ece6d6', .34)
 
 
 GEMAELDE = dict(
     auge=(-2.0, -15., 8.), blick=(.5, 6., .8), brenn=21,
-    himmel=('#3a5a86', '#b4c6d6'), wolken=('#6f8199', '#e6e4dc', .50),
-    berge=(), dunst=('#a9bfd4', 20., 130., .84),
+    himmel=('#23406c', '#a8bed2'), wolken=('#4e617c', '#ece4d4', .60),
+    berge=(), dunst=('#9db6d0', 24., 170., .80),
     sonne=(.10, .10, .16, '#fff0d0', .45), belichtung=1.05, nachher=kaltluft)
 
 
@@ -117,15 +118,17 @@ def buehne(sc):
     tal = lambda X, Y: hoehe(X, np.minimum(Y, 22)) - 13 * glattstufe(21, 30, Y) + rauh(X, Y, .06, 4) * 5 * glattstufe(24, 40, Y)
     fernland(sc, tal, zonen, [lage('gray_rocks', 14., '#b0b4ba', .7, .3)] * 4)
     fels_ = bergstoff('#6c7078', '#383d45', '#cfd9e4', '#7f98b6', .62, -9., .35)
-    schnee_ = bergstoff('#5f6a7a', '#333c49', '#d9e2ea', '#7f9abc', .42, 8., .10)
+    schnee_ = bergstoff('#566172', '#2a323e', '#d9e2ea', '#86a0c0', .56, 6., .20)
     # Der Burgfels
     ding(sc, [(felssockel(17, 9.5, 18.6, 6), fels_)], (1.6, 50, -13.6))
-    plan = [('mauer', -15, 45, 17, 45, 6.5), ('rund', -14.4, 45.6, 2.6, 9.5, 5), ('rund', -5.6, 45, 2.2, 8.5, 0), ('tor', -1.2, 43.8, 5, 8.5), ('rund', 3.2, 45, 2.2, 8.5, 0), ('rund', 16.4, 46, 3.0, 11, 0),
-            ('eck', -8.2, 53, 8, 6, 14, 5), ('rund', -13.4, 53.5, 2.0, 16, 6), ('eck', 1.4, 56, 9, 8, 19, 6), ('rund', -3.8, 54, 2.0, 20, 6.5), ('eck', 6.4, 53.6, 4.2, 4.2, 24.5, 0), ('eck', 6.4, 53.8, 2.6, 2.6, 27, 4.5), ('eck', 12.6, 54.6, 6.5, 6, 15, 5), ('rund', 15.8, 55, 2.0, 19, 6.5)]
+    streue(sc, felsen(5, fels_, .9, .8), [(x, 41.4 + abs(x) * .06 + (i % 3) * .5, 4.2) for i, x in enumerate(np.linspace(-14, 17, 26))], (.7, 1.9), 20, 3)
+    # Schildmauer mit Batterietürmen, dahinter Palas und der ungeheure Bergfried; nur zwei Türme tragen Helme
+    plan = [('mauer', -17, 45, 18, 45, 8.5), ('rund', -16.4, 45.6, 3.2, 11.5, 0), ('rund', -5.4, 44.8, 2.4, 11, 0), ('tor', -1.2, 43.6, 5, 10), ('rund', 3.0, 44.8, 2.4, 11, 0), ('rund', 17.0, 46, 3.6, 13, 0),
+            ('eck', -9.6, 53, 9, 7, 15.5, 4.5), ('rund', -14.4, 53.5, 2.0, 18, 5.5), ('eck', 4.6, 55, 11, 9, 25, 0), ('eck', 0.2, 51.2, 2.8, 2.8, 27.5, 0), ('eck', 9.0, 51.2, 2.8, 2.8, 27.5, 0), ('eck', 7.4, 56, 4.4, 4.4, 30.5, 4), ('eck', 14.6, 54.6, 7, 6.5, 17, 4.5)]
     ding(sc, gestellt(feste(plan, S.fels('#b3b0a6', '#8a877f', 0., .12, .0), S.fels('#44566a', '#2c3a4a', 0., .2, .0), 7, fensterlicht('#ffc27a', 1.6), .5), (.4, 9.6, 4.7), .8))
     ding(sc, [(viadukt(46, 22, 6, 2.2), S.fels('#a8a59b', '#7c7973', 0., .15, .0))], (13.0, 46.5, 5.4), -12)
     # Die hohen Gipfel
     for x, y, b, t, h, i, d in ((-44, 112, 120, 70, 48, 2, 14), (58, 128, 150, 80, 60, 9, -12), (4, 170, 190, 80, 62, 12, 0)):
-        ding(sc, [(bergmassiv(b, t, h, i, (260, 150), .8, .75), schnee_)], (x, y, -14), d)
+        ding(sc, [(bergmassiv(b, t, h, i, (300, 170), .8, 1.), schnee_)], (x, y, -14), d)
     nebelbank(sc, (0, 38, -12), 90, 13, '#b8c8d8', .55, 2)
     nebelbank(sc, (0, 78, -12), 150, 20, '#b8c8d8', .75, 5)

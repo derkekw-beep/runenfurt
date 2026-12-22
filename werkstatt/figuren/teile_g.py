@@ -553,7 +553,7 @@ class Schleim:
             if len(n.v):
                 s.w.starr(name, n, knochen, st, schwung=fn, **kw)
 
-    def glimmen(s, radien, farbe='#8a9a2c', kern='#c8cc6a', staerke=1.1):
+    def glimmen(s, radien, farbe='#6f7a2a', kern='#a8a860', staerke=.5):
         """Fahles Leuchten unter dem Saum."""
         n = drehteil([(.3, .010), (.80, .012), (.96, .016), (1.0, .026), (.94, .040), (.80, .046)], 60, deckel=False)
         a = np.arctan2(n.v[:, 1], n.v[:, 0])

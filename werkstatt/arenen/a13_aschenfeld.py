@@ -49,11 +49,6 @@ def brandbruecke(sc, x, saat):
     ding(sc, liegender_schild(['#5e3a30', '#4c5058'][saat % 2], .40, saat), (x + .45, .8 - saat * 1.3, .13), 30)
 
 
-def verkohlt(teile):
-    """Alles Holz einer Teileliste wird zu Kohle, Eisen bleibt."""
-    return [(g, kohle() if 'holz' in st.name else st) for g, st in teile]
-
-
 def speerstrauss(sc, x, y, n, saat, weit=.6):
     """Im Boden steckende Spieße, einige geborsten."""
     rg = np.random.default_rng(saat)
@@ -172,7 +167,7 @@ def bau(sc):
     ding(sc, [(summe(T), kohle('#312a25', '#7d746b'))])
     # Wracks, Speere, Schilde, Feldzeichen
     for i, (x, y, d) in enumerate(((-11.8, 7.8, 35), (12.0, -5.2, 200), (-11.6, -12.6, 120), (11.8, 12.4, -60), (3.6, -20.0, 75))):
-        ding(sc, verkohlt([(karrenwrack(i), S.holz())]) if i % 2 == 0 else [(karrenwrack(i), S.holz('#5a4a3a', '#231a13'))], auf(z, x, y, -.04), d, 1.15)
+        ding(sc, [(karrenwrack(i), S.holz('#5a4a3a', '#231a13') if i % 2 else kohle())], auf(z, x, y, -.04), d, 1.15)
     for i, (x, y, n) in enumerate(((-10.6, 3.6, 5), (10.8, 5.2, 6), (-10.9, 13.2, 6), (10.7, -10.0, 6), (-10.8, -5.4, 5), (-4.2, -18.6, 5), (8.4, -18.8, 4), (11.2, 16.2, 5), (-8.6, 18.8, 5))):
         speerstrauss(sc, x, y, n, i)
     for i, (x, y, h, n, d) in enumerate(((-11.2, 11.0, 3.6, 9, 8), (11.4, 8.6, 3.4, -12, -10), (-10.9, -8.8, 3.2, -8, 12), (11.0, -13.2, 3.4, 14, 0))):
@@ -213,7 +208,7 @@ GEMAELDE = dict(
 def buehne(sc):
     fernland(sc, hoehe, zonen, [lage('burned_ground_01', 14., '#a2a2a4', .74, .22)] * 4)
     ohne_sonne(sc)
-    B.sonne(sc, (14, 26, 12), 4.8, '#ff9a5c', 4.)
+    B.sonne(sc, (14, 26, 17), 4.8, '#ff9a5c', 4.)
     B.sonne(sc, (-9, -10, 11), 2.0, '#d8c4bc', 14.)
     # Der Drache liegt groß hinter der feindlichen Burg, der Schädel nach vorn
     for o in DRACHE:

@@ -71,10 +71,10 @@ class Muskeln:
         e = np.sqrt(((M * r) ** 2).sum(1))
         return m - e, m + e
 
-    def sdf(s, p):
-        """Abstand beliebiger Punkte zur fertigen Oberfläche."""
+    def sdf(s, p, ohne=()):
+        """Abstand beliebiger Punkte zur fertigen Oberfläche. ohne: Knochen, deren Formen nicht zählen."""
         D = np.full(p.shape[:-1], 9.)
-        for f in s.formen:
+        for f in (f for f in s.formen if f[0] not in ohne):
             d = s._d(f, p)
             D = weich_weg(D, d, f[3]) if f[1] == 'ab' else weich(D, d, f[3])
         return D
@@ -147,12 +147,12 @@ class Tier(Wesen):
             s.P = {k: x + hub for k, x in s.P.items()}
         return R, t
 
-    def auflegen(s, von, richtung, ab=.02, weit=.8):
-        """Punkte, an denen Strahlen von außen (von + richtung·weit → von) auf den Leib treffen, ab Meter davor."""
+    def auflegen(s, von, richtung, ab=.02, weit=.8, ohne=()):
+        """Punkte, an denen Strahlen von außen (von + richtung·weit → von) auf den Leib treffen, ab Meter davor. ohne: Knochen, die nicht im Weg sein sollen."""
         von, d = np.asarray(von, float), norm(np.asarray(richtung, float))
         los = np.full(von.shape[:-1], weit)
         for _ in range(60):
-            los = np.maximum(los - np.maximum(s.m.sdf(von + d * los[..., None]) - ab, 0) * .8, 0)
+            los = np.maximum(los - np.maximum(s.m.sdf(von + d * los[..., None], ohne) - ab, 0) * .8, 0)
         return von + d * los[..., None]
 
     def verdeckt(s, maske):
@@ -239,9 +239,9 @@ class Tier(Wesen):
             return v
         return lambda ruhe, v, h, phase: fn(ruhe, v, h, phase) - v
 
-    def schuppe(s, von, richtung, ab=.03, dicke=.010, wulst=.007, knochen=None):
+    def schuppe(s, von, richtung, ab=.03, dicke=.010, wulst=.007, knochen=None, ohne=()):
         """Panzerplatte: Gitter von Strahlen (von, richtung mit Form (nu, nv, 3)) trifft den Leib. → (Platte, Randwulst); knochen: starr daran, sonst wie die Haut darunter."""
-        P = s.auflegen(np.broadcast_to(von, np.shape(richtung)), richtung, ab)
+        P = s.auflegen(np.broadcast_to(von, np.shape(richtung)), richtung, ab, ohne=ohne)
         n = gitter(P)
         if (n.normalen() * np.asarray(richtung).reshape(-1, 3)).sum() < 0:
             n.f = [t[::-1] for t in n.f]
@@ -431,7 +431,7 @@ def pferd(stoff, mager=0., feinheit=.021, hufe=None, maehne=None, schweif=True, 
             n.w = w.w_starr(len(n.v), k + '.L')
             w.teil('behang_r_' + k, sp, maehne or S.haar('#1a130e', '#3a2c20'))
     if schweif:
-        n = schnur((0, .80, 1.31), (0, .86, 1.16), .92, (0, .55, -.25), .013, 170, 5, .022, .05, .95, 8)
+        n = schnur((0, .80, 1.31), (0, .86, 1.16), .72, (0, .55, -.25), .013, 170, 5, .022, .05, .95, 8)
         t = glattstufe(1.15, .75, n.v[:, 2])
         n.w = w.w_starr(len(n.v), 'schweif1')
         n.w[:, w.ix['schweif1']] = 1 - t
@@ -502,7 +502,7 @@ def zaumzeug(w, leder, beschlag):
         a = np.radians(np.linspace(0, 360, 25))[:, None]
         ri = np.sin(a)[..., None] * M[:, 0] + np.cos(a)[..., None] * M[:, 2]
         von = np.array([[o + M @ v3(0, y + b, -.045) for b in (-.013, .013)]])
-        g = gitter(w.auflegen(von, np.repeat(ri, 2, 1), ab))
+        g = gitter(w.auflegen(von, np.repeat(ri, 2, 1), ab, .20))
         if (g.normalen() * (g.v - (o + M @ v3(0, y, -.045)))).sum() < 0:
             g.f = [t[::-1] for t in g.f]
         w.starr(f'halfter{i}', g.verdickt(.006), 'kopf', leder)
@@ -519,20 +519,20 @@ def zaumzeug(w, leder, beschlag):
 
 # ---------------------------------------------------------------- Wolfskopf (Reitwolf und Werwolf)
 def wolfskopf(fig, M, ort, mass, fell, leib=None, feinheit=.008, auge=('#c89020', '#6a4a20', 1.2)):
-    """Kopf eines Wolfs: Schädel, loser Unterkiefer an 'kiefer', Fangzähne, Zunge, Ohren. Rahmen: x links, y Schnauze, z Stirn; Länge 0,46·mass.
+    """Kopf eines Wolfs: Schädel, loser Unterkiefer an 'kiefer', Fangzähne, Zunge, Ohren. Rahmen: x links, y Schnauze, z Stirn; Länge 0,42·mass.
     leib: Muskeln des Körpers – dann verwächst der Schädel damit, sonst entsteht ein eigenes Netz (Rückgabe)."""
     q = Muskeln(M, ort, mass)
     q.kugel('kopf', (0, .07, .000), (.094, .125, .088), .03)
-    q.zug('kopf', [(0, .16, .010), (0, .28, -.006), (0, .400, -.014)], [.074, .056, .045], .03)
-    q.zug('kopf', [(0, .15, .052), (0, .27, .030), (0, .40, .014)], [.038, .029, .027], .02)
+    q.zug('kopf', [(0, .16, .010), (0, .266, -.006), (0, .366, -.014)], [.076, .060, .048], .03)
+    q.zug('kopf', [(0, .15, .052), (0, .257, .030), (0, .366, .014)], [.039, .031, .028], .02)
     q.kugel('kopf', (.062, .115, -.030), (.046, .085, .055), .03, paar=True)
     q.kugel('kopf', (.043, .160, .054), (.028, .045, .017), .015, ('y', 24), paar=True)
-    q.zug('kopf', [(.052, .19, -.022), (.040, .31, -.034), (.024, .395, -.034)], [.027, .024, .021], .015, paar=True)
+    q.zug('kopf', [(.052, .19, -.022), (.042, .291, -.034), (.026, .362, -.034)], [.027, .024, .021], .015, paar=True)
     q.schnitt('kopf', (.056, .188, .030), (.017, .022, .012), .008, paar=True)
-    q.schnitt('kopf', (0, .33, -.076), (.036, .15, .026), .006)
+    q.schnitt('kopf', (0, .308, -.076), (.038, .135, .026), .006)
     ku = Muskeln(M, ort, mass)
-    ku.zug('kiefer', [(.052, .11, -.062), (.034, .26, -.080), (.014, .380, -.070)], [.032, .027, .022], .02, paar=True)
-    ku.zug('kiefer', [(0, .20, -.096), (0, .36, -.080)], [.028, .021], .02)
+    ku.zug('kiefer', [(.052, .11, -.062), (.036, .249, -.080), (.016, .350, -.070)], [.032, .027, .022], .02, paar=True)
+    ku.zug('kiefer', [(0, .195, -.096), (0, .333, -.080)], [.028, .021], .02)
     pt = lambda x, y, z: np.asarray(ort) + mass * (M @ v3(x, y, z))
     netz = None
     if leib is not None:
@@ -543,9 +543,9 @@ def wolfskopf(fig, M, ort, mass, fell, leib=None, feinheit=.008, auge=('#c89020'
     fig.starr('wolfskiefer', ku.netz(feinheit * mass, 1), 'kiefer', fell)
     nass, zahn = S.glatt('#0c0908', .25), S.knochen('#d3c49c', '#8a7040')
     schlund = S.haut('#6a2a24', '#4a1a18', '#1c0807', .5, .7, falten=.4, glanz=.4)
-    fig.starr('wolfsnase', kugel((.030, .022, .022), 12, 8).matrix(M * mass, pt(0, .440, .008)), 'kopf', nass)
-    fig.starr('gaumen', kugel((.030, .145, .010), 12, 8).matrix(M * mass, pt(0, .285, -.046)), 'kopf', schlund)
-    zunge = rohr([pt(0, .13, -.060), pt(0, .25, -.056), pt(0, .345, -.050), pt(0, .385, -.056)], np.array([.022, .021, .017, .008]) * mass, 8, 12, 1.5, auf=M[:, 2])
+    fig.starr('wolfsnase', kugel((.030, .022, .022), 12, 8).matrix(M * mass, pt(0, .403, .008)), 'kopf', nass)
+    fig.starr('gaumen', kugel((.030, .128, .010), 12, 8).matrix(M * mass, pt(0, .268, -.046)), 'kopf', schlund)
+    zunge = rohr([pt(0, .13, -.060), pt(0, .24, -.056), pt(0, .320, -.050), pt(0, .356, -.056)], np.array([.022, .021, .017, .008]) * mass, 8, 12, 1.5, auf=M[:, 2])
     fig.starr('zunge', zunge, 'kiefer', schlund)
     fig.starr('wolfsaugen', sum((kugel(.0135 * mass, 10, 8, pt(g * .049, .186, .031)) for g in (1, -1)), LEER), 'kopf', S.glut(auge[0], '#ffe0a0', auge[2]))
 
@@ -560,8 +560,8 @@ def wolfskopf(fig, M, ort, mass, fell, leib=None, feinheit=.008, auge=('#c89020'
             for i in range(3):
                 n = n + zylinder(pt(g * (.004 + .007 * i), fang[1] + .016 - .003 * i, z), pt(g * (.004 + .007 * i), fang[1] + .018 - .003 * i, z + r * .015), .0045 * mass, .001, 5)
         return n
-    fig.starr('zaehne_oben', zaehne(.20, .35, .050, .032, -.046, -1, (.029, .388), .062), 'kopf', zahn)
-    fig.starr('zaehne_unten', zaehne(.18, .33, .044, .026, -.062, 1, (.021, .372), .054), 'kiefer', zahn)
+    fig.starr('zaehne_oben', zaehne(.198, .324, .050, .034, -.046, -1, (.030, .355), .062), 'kopf', zahn)
+    fig.starr('zaehne_unten', zaehne(.18, .306, .044, .028, -.062, 1, (.022, .342), .054), 'kiefer', zahn)
     for g in (1, -1):
         o = ohr(.135, .046, .75).skaliert(mass)
         fig.starr(f'wolfsohr{g}', o.gedreht('y', g * 20).gedreht('z', g * 16).matrix(M @ np.stack([v3(1, 0, 0), v3(0, -1, 0), v3(0, 0, 1)], 1) @ rot('x', -28), pt(g * .056, .015, .062)), 'kopf', fell)
@@ -609,6 +609,8 @@ def gang(w, ruhe, art='trab', vorn=(24, 22), hinten=(22, 24), heben=(70, 60), ni
             k.dreh('hals1' if 'hals1' in w.ix else 'hals', 'x', -ruecken * .5 * np.sin(f + .2))
         s = np.sin(f - .4) if art in ('galopp', 'sprung') else np.sin(2 * f)
         k.dreh('hals1' if 'hals1' in w.ix else 'hals', 'x', nicken * s).dreh('kopf', 'x', -nicken * .5 * s)
+        if 'schweif1' in w.ix and art == 'galopp':
+            k.dreh('schweif1', 'x', 34 + 8 * np.sin(f)).dreh('schweif2', 'x', -8)
         k.extra['wind'] = wind
         if zusatz:
             zusatz(k, t)
@@ -685,11 +687,11 @@ class Gespann:
         r += [v @ R0.T + t0 for v in s.reiter.punkte(hr, phase)]
         for a in s.anhang:
             r += a.punkte(s.reiter, hr, phase, R0, t0)
-        return r
+        return [np.maximum(v, (-9, -9, 0)) for v in r]   # Mantel und Schweif schleifen auf dem Boden statt darunter
 
 
 class Haengt:
-    """Etwas, das von der Hand (oder dem Ende eines Stiels) in eine eigene Richtung schwingt: Flegelkugel, Bola, Zügelkette.
+    """Etwas, das von der Hand (oder dem Ende eines Stiels) in eine eigene Richtung schwingt: Flegelkugel, Bola, Kette.
     teile: [(Name, Netz, Stoff)] mit Aufhängung im Ursprung, hängend nach -z. ort: Aufhängepunkt im Rahmen des Griffs (z = Stiel).
     Richtung aus extra[name+'x'/'y'/'z'] im Rahmen des Reiters (Vorgabe: nach unten); extra[name+'weg'] = 1 lässt es verschwinden."""
 
@@ -703,6 +705,23 @@ class Haengt:
         A_ = ausrichten((0, 0, -1), d) @ rot('z', e.get(n + 'dreh', 0.))
         k = 1 - min(1., e.get(n + 'weg', 0.))
         return [((T.netz.v * k) @ A_.T + c + M @ s.ort) @ R0.T + t0 for T in s.teile]
+
+
+class Wimpel(Haengt):
+    """Tuch am Schaft: Die Kante folgt dem Stiel, die Bahn weht in die Richtung aus schwung(...), egal wie die Waffe gehalten wird.
+    Netz: y = Ort entlang des Stiels, z = -Abstand vom Stiel, x = quer."""
+
+    def punkte(s, fig, h, phase, R0=np.eye(3), t0=np.zeros(3)):
+        c, M = fig.griff(s.q)
+        e, n = h.extra, s.name
+        W = ausrichten((0, 0, -1), v3(e.get(n + 'x', 0.), e.get(n + 'y', 0.), e.get(n + 'z', -1.)))
+        r = []
+        for T in s.teile:
+            v = T.netz.v
+            frei = v * (1, 0, 1)
+            frei[:, 0] += .05 * np.sin(14 * v[:, 2] + TAU * phase) * np.minimum(1, -2.5 * v[:, 2])
+            r.append((frei @ W.T + v[:, 1:2] * M[:, 2] + c + M @ s.ort) @ R0.T + t0)
+        return r
 
 
 def F_Teil(name, netz, stoff):

@@ -19,6 +19,7 @@ s = open('sw.js').read(); setz = lambda s, n, t: re.sub(r'(/\*' + n + r'\*/).*?(
 s = setz(s, 'KERN', '[' + ', '.join(json.dumps(p) for p in kern) + ']'); s = setz(s, 'BILDER', json.dumps({p: kurz(p) for p in bilder}, separators=(',', ':')))
 if 'neu' in sys.argv: s = re.sub(r"runenfurt-v(\d+)", lambda m: f'runenfurt-v{int(m.group(1)) + 1}', s, count=1)
 open('sw.js', 'w').write(s); mb = lambda L: sum(os.path.getsize(p) for p in L if p != './') / 1e6
+o = open('offline.js').read(); open('offline.js', 'w').write(setz(o, 'MB', f'{mb(bilder) / max(1, len(bilder)):.2f}'))
 print(re.search(r'runenfurt-v\d+', s).group(0), f'Kern {len(kern)} Dateien, {mb(kern):.1f} MB; Bilder {len(bilder)}, {mb(bilder):.1f} MB; Bildfolgen {len(ganz)}')
 # Vollständigkeit
 pr = subprocess.run(['node', '--input-type=module', '-e', "const {CARDS,UNITS,CARD_IDS,TOWER_IDS}=await import(process.cwd()+'/cards.js');const {ARENAS}=await import(process.cwd()+'/progress.js');console.log(JSON.stringify({k:[...CARD_IDS,...TOWER_IDS],u:[...new Set(Object.keys(UNITS).map(u=>UNITS[u].model||u))],a:ARENAS.length}))"], capture_output=True, text=True)

@@ -125,13 +125,13 @@ def feuerberg():
     Z = 34 * V_ - 3.2 * grat * np.sin(np.pi * V_) - 3.4 * glattstufe(.93, 1., V_) * (1 + .6 * np.cos(A_ * 3))
     g = gitter(np.stack([np.cos(A_) * R, np.sin(A_) * R, Z], -1), True, False, True)
     stroeme = []
-    for i_, (w, bis, d) in enumerate(((-97, .34, .62), (-86, .08, .50), (-112, .50, .42), (-74, .55, .40), (-118, .70, .34), (-92, .62, .45), (-80, .54, .36))):
+    for w, von, bis, d in ((-117, .985, .16, .40), (-97, .985, .46, .34), (-138, .93, .50, .26), (-108, .74, .40, .20), (-84, .80, .30, .22)):
         i = (np.radians(w) % TAU) / TAU * 200
         P = []
-        for t in np.linspace(.985 if i_ < 3 else .90 - .03 * i_, bis, 26):
-            j, k = int(i + 5 * np.sin(t * 9 + w) + 3 * np.sin(t * 23 + w * 3)) % 200, int(t * 59)
+        for t in np.linspace(von, bis, 26):
+            j, k = int(i + 2.5 * np.sin(t * 9 + w) + 1.5 * np.sin(t * 23 + w * 3)) % 200, int(t * 59)
             P.append((np.cos(a[j]) * (R[j, k] + .1), np.sin(a[j]) * (R[j, k] + .1), Z[j, k] + .1))
-        stroeme.append(rohr(P, [d * .55, d, d * .75, d * .25], 6, 60))
+        stroeme.append(rohr(P, [d * 1.2, d, d * .8, d * .3], 6, 60))
     return [(g, S.fels('#3a3230', '#151110', 0., .12, .3)), (summe(stroeme), S.glut('#f03a08', '#ff8a30', 3.2, .5))]
 
 
@@ -171,11 +171,11 @@ def buehne(sc):
 
 def asche(r, x, y):
     r = ohne_naht(r)
-    r = rauchsaeule(r, x, y, (.684, .138), '#3d3435', .30, .030, -.40, .95, 3, '#ff6a24')
+    r = rauchsaeule(r, x, y, (.684, .138), '#1c171b', .17, .042, -.24, .97, 3, '#ff5a1c')
     r = nebelband(r, x, y, .345, .030, '#a4532c', .45, 2)
     return kraeftiger(tonung(r, '#14161f', '#e6b496', .30), 1.2, 1.16)
 
 
-GEMAELDE = dict(auge=(-7.3, -12., 3.0), blick=(.6, 12., -2.5), brenn=28, belichtung=1.55,
+GEMAELDE = dict(auge=(-7.3, -12., 3.0), blick=(.6, 12., -2.5), brenn=28, belichtung=1.4,
                 himmel=('#231d22', '#b04e28'), wolken=('#18141a', '#a8603c', .62), berge=(('#4c332c', .05),),
                 dunst=('#7c4630', 16., 170., .90), sonne=(.68, .138, .10, '#ff6a28', 1.0), nachher=asche)

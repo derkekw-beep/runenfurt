@@ -1,4 +1,4 @@
-"""App-Symbol: verwitterter Schädel mit rostigem Kesselhelm vor einem glühenden Runenstein, als Gemälde.
+"""App-Symbol: verwitterter Schädel mit rostigem Kesselhelm vor einem glühenden Runenstein, als kolorierter Stich wie die Karten.
 Aufruf: python symbol.py [zielordner]   (Vorgabe ../icons). Umgebung: PROBEN, FAEDEN, KANTE (Bildpunkte des Symbols, sonst 1024).
 Gerechnet wird mit breitem Rand: die Mitte ist das Symbol, das ganze Bild die Fassung für runde Masken."""
 import os, sys, math
@@ -11,7 +11,7 @@ from scipy.ndimage import gaussian_filter, zoom
 from kit import *
 from kit import bild as B
 from kit.bauwerk import summe
-from kit.malerei import male
+from kit.malerei import stich
 from figuren.teile_g import RUNEN
 
 RAND = 1.28      # Bildbreite mit Rand / Breite des Symbols
@@ -28,7 +28,7 @@ def schaedel():
 
 def helm_():
     """Kesselhelm im Maß des Schädels: spitz getriebene Glocke aus vier Platten mit genieteten Spangen, abfallende verbeulte Krempe. → [(Netz, Stoff)]"""
-    profil = [(1.17, -.30), (1.165, -.24), (1.06, -.10), (.93, .06), (.865, .16), (.86, .30), (.83, .54), (.72, .84), (.52, 1.10), (.26, 1.30), (0, 1.38)]
+    profil = [(1.17, -.30), (1.165, -.24), (1.06, -.10), (.93, .06), (.865, .16), (.86, .30), (.83, .52), (.73, .78), (.54, 1.00), (.28, 1.16), (0, 1.23)]
     p = kurve(np.array([(r, 0, z) for r, z in profil]), 44)[:, (0, 2)]
     n = drehteil(p, 120, deckel=False).verdickt(.05)
 
@@ -51,7 +51,7 @@ def helm_():
     band = ring(.872, .040, 100, 8, 2.).verschoben(0, 0, .24)
     niet += [kugel(.034, 10, 6, (.915 * math.sin(a), -.915 * math.cos(a), .24)) for a in np.linspace(0, TAU, 17)[:-1]]
     rand = rohr([(1.17 * math.sin(a), -1.17 * math.cos(a), -.27) for a in np.linspace(0, TAU, 121)], .030, 7, deckel=False)
-    return [(n.verformt(beulen).genarbt(.012, 3.5, 4), S.eisen('#8c6e56', '#4a2e1e', rost=1.8, rauh=.52)), (summe(spangen + [band, rand]).verformt(beulen), S.eisen('#7a5a44', '#3a2418', rost=1.9, rauh=.58)),
+    return [(n.verformt(beulen).genarbt(.012, 3.5, 4), S.eisen('#ab9480', '#84604a', rost=1.7, rauh=.52)), (summe(spangen + [band, rand]).verformt(beulen), S.eisen('#8a7c6c', '#40302a', rost=1.9, rauh=.55)),
             (summe(niet).verformt(beulen), S.eisen('#a0978c', '#5a4636', rost=.8))]
 
 
@@ -73,7 +73,7 @@ def runenstein():
             s = np.linspace((x0 * .19 * k, 0, z0 * .28 * k), (x1 * .19 * k, 0, z1 * .28 * k), 6)
             zeichen.append(rohr(s, .036, 7, quer=.7).gedreht('y', 90 - t).verschoben(1.40 * math.cos(w), -.305, 1.50 * math.sin(w) + .10 * math.sin(w) ** 8))
     hinten = lambda l: l.verschoben(0, 1.55, .20)
-    return [(hinten(n.genarbt(.075, 1.5, 7, 5)), S.fels('#57504a', '#1d1a18', .1, .8, 1.)), (hinten(summe(zeichen)), S.glut('#f4600f', '#ffac48', 6.))]
+    return [(hinten(n.genarbt(.075, 1.5, 7, 5)), S.fels('#46413d', '#171514', .1, .7, .7)), (hinten(summe(zeichen)), S.glut('#f4600f', '#ffac48', 6.))]
 
 
 def kragen():
@@ -109,7 +109,7 @@ def lampe(sc, art, ort, ziel, farbe, watt, groesse):
 def rechnen(px, proben, faeden):
     sc = B.neu(proben, faeden)
     B.himmel(sc, '#3a4658', '#2a1a12', .10)
-    kopf_ = lambda n: n.gedreht('z', -17).gedreht('x', 5).verschoben(0, 0, -.02)
+    kopf_ = lambda n: n.skaliert(1.10).gedreht('z', -17).gedreht('x', 5).verschoben(0, 0, .03)
     knochen = S.knochen('#c9b58d', '#6d5230', '#1c130b', .75)
     hoehlen = summe(kugel((.17, .10, .13), 20, 12, (g * .36, -.48, .0)) for g in (1, -1))
     T = [(kopf_(schaedel()), knochen), (kopf_(hoehlen), S.glatt('#0a0705', .9))]
@@ -129,7 +129,7 @@ def rechnen(px, proben, faeden):
     lampe(sc, 'AREA', (-3., -5., 5.), (0, 1., .5), '#a8b8d0', 130, 1.5)
     lampe(sc, 'AREA', (3.6, -3.4, .2), (0, 0, -.2), '#7fa0c8', 80, 2.5)
     # Schein der Runen: Flächen dicht vor dem Stein, die nur nach vorn auf Helm und Schultern leuchten
-    for x, z, watt in ((-1.75, .9, 95), (1.75, .9, 95), (0, 2.1, 80), (-1.7, -.3, 14), (1.7, -.3, 14)):
+    for x, z, watt in ((-1.75, .9, 80), (1.75, .9, 80), (0, 2.1, 60), (-1.7, -.3, 8), (1.7, -.3, 8)):
         lampe(sc, 'AREA', (x, 1.10, z), (0, -.2, .8), '#ff7a22', watt, .6)
     b = int(round(px * RAND / 2)) * 2
     k = B.kamera(sc, 3.72 * RAND, b, b, (0, 0, .22), math.radians(3), 0., 12)
@@ -139,7 +139,7 @@ def rechnen(px, proben, faeden):
 
 
 def entwickeln(rgba, m):
-    """Grund, Schein der Runen, Randabdunklung, Farbstimmung, Pinselstriche."""
+    """Grund, Schein der Runen, Randabdunklung, Farbstimmung, Stich."""
     s, a = B.entwickeln(rgba, 1.05, 1.30, 1.0, .5)
     h = len(s)
     y, x = np.mgrid[0:h, 0:h] / h
@@ -148,15 +148,18 @@ def entwickeln(rgba, m):
     rg = np.random.default_rng(5)
     rauch = sum(k * zoom(rg.uniform(0, 1, (n, n)), h / n, order=3)[:h, :h] for n, k in ((5, .5), (11, .3), (24, .2)))
     schein = np.exp(-(((x - .5) / .33) ** 2 + ((y - .38) / .30) ** 2))
-    grund = np.array([.040, .037, .040]) + (schein * np.clip(rauch * 1.9 - .35, .05, 1.2))[..., None] * np.array([.62, .25, .09])
+    grund = np.array([.040, .037, .040]) + (schein * np.clip(rauch * 1.9 - .35, .05, 1.2))[..., None] * np.array([1.15, .46, .16])
     r = s * a[..., None] + grund * (1 - a[..., None])
     leucht = np.clip(r - .6, 0, 1) * .5 + m[..., 2:3] * r
     for weit, k in ((7, .55), (26, .50), (80, .55)):
         r = r + gaussian_filter(leucht, (weit * q, weit * q, 0)) * k
     r = r * (1 - .80 * np.clip(np.hypot((x - .5) * 1.05, (y - .47)) - .30, 0, 1)[..., None] * 1.7)
     g = (r @ np.array([.3, .59, .11]))[..., None]
-    r = g + (r - g) * .90
-    return male(np.clip(r, 0, 1), 3, 1.)
+    r = np.clip(g + (r - g) * .95, 0, 1)
+    # Gestochen wird in halber Größe: so sind die Linien im Symbol so kräftig wie auf den Karten
+    k = max(1, round(h / 655))
+    klein = lambda q: q[:h // k * k, :h // k * k].reshape(h // k, k, h // k, k, -1).mean((1, 3))
+    return stich(klein(r), 3, 1., .35 + .65 * klein(a)[..., 0], 1., .55, .95, .92)
 
 
 def main():
@@ -164,8 +167,9 @@ def main():
     px, proben, faeden = (int(os.environ.get(k, v)) for k, v in (('KANTE', 1024), ('PROBEN', 40), ('FAEDEN', 0)))
     r = entwickeln(*rechnen(px, proben, faeden))
     voll = Image.fromarray((r * 255 + .5).astype(np.uint8)).convert('RGBA')
-    o = (voll.width - px) // 2
-    symbol = voll.crop((o, o, o + px, o + px))
+    b = round(voll.width / RAND)
+    o = (voll.width - b) // 2
+    symbol = voll.crop((o, o, o + b, o + b))
     os.makedirs(ziel, exist_ok=True)
     for name, bild, k in (('icon-512', symbol, 512), ('icon-192', symbol, 192), ('apple-touch-icon', symbol, 180), ('icon-maskable-512', voll, 512)):
         bild.resize((k, k), Image.LANCZOS).save(f'{ziel}/{name}.png', optimize=True)

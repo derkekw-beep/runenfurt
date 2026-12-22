@@ -1,4 +1,5 @@
 // Bilder im Offline-Speicher (sw.js): was fehlt noch, alles auf einmal holen („Für unterwegs laden“) und still nachholen, was der nächste Kampf braucht
+export const MB_JE_BILD = /*MB*/0.25/*Ende*/;   // Durchschnitt, schreibt werkstatt/auslieferung.py
 const ALLES = 'runenfurt-unterwegs';   // gemerkt, wenn einmal alles gespeichert war
 const frage = () => new Promise((ok, nein) => {
   const w = 'serviceWorker' in navigator && navigator.serviceWorker.controller; if (!w) { nein(new Error('kein Offline-Speicher')); return; }

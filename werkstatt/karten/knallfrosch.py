@@ -6,7 +6,7 @@ from figuren.knallfrosch import rakete
 def szene():
     e = fig('knallfrosch')
     h = Haltung(e.anims['strike'][1](.24)).rumpf(0, dreh=0).kopf(-4, neig=10, dreh=-8)
-    drehung = -30
+    drehung = -16
     # Rakete auf der Achse des Rohrs, dahinter Funkenschweif
     e.fig.stell(h)
     v = next(T for T in e.fig.teile if T.name == 'feuer').netz.v
@@ -18,4 +18,4 @@ def szene():
     rg = np.random.default_rng(1)
     funken = sum((stein(rg.uniform(.006, .018), i, .3, 8).verschoben(*(M @ (vorn - achse * rg.uniform(.0, .45) + rg.normal(size=3) * .09))) for i in range(46)), Netz(np.zeros((0, 3)), []))
     extra.append((funken, S.glut('#ff7a1a', '#ffd080', 8.)))
-    return dict(gruppe=[(e.fig, h, (.26, 0), drehung)], stimmung='sturm', el=-2, hoehe=1.62, mitte=.90, extra=extra, fuell=1.4)
+    return dict(gruppe=[(e.fig, h, (.34, 0), drehung)], stimmung='sturm', el=-2, hoehe=1.74, mitte=.96, extra=extra, fuell=1.4)

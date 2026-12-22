@@ -52,6 +52,15 @@ def wirbel(ruhe):
     return ausholen, schlag
 
 
+def kriegsbemalung(fig):
+    """Breiter Rußstreifen quer über die Augen."""
+    m, h = kopfmass(fig)
+    v = fig.koerper.v
+    z = (v[:, 2] - fig.augen.v[:, 2].mean()) / h[2] - .05 * np.sin(v[:, 0] / h[0] * 13 + 1)
+    streif = (np.abs(z + .03) < .20) & (v[:, 1] < m[1] - .25 * h[1]) & (fig.g('kopf', 'kiefer') > .5)
+    fig.teil('bemalung', fig.huelle(streif, .0012, .0008, 0), S.haut('#231a17', '#2b1c18', '#0f0b0a', .3, .3))
+
+
 def bau():
     zuege = Gesicht().wangen(.45, .5).braue(.45, .35).kinn(.05, .15, .05).nase(.05, 0, .1)
     fig = Mensch('frau', hoehe=1.75, haut=S.haut('#bf957a', '#a5604c', '#5d3d2d', .45, .6), formen=zuege, masse={
@@ -59,7 +68,8 @@ def bau():
         'brust': (1., 1.08, 1.08), 'bauch': (.94, 1.10, 1.10), 'oschenkel': (.90, 1.12), 'uschenkel': (.90, 1.15), 'fuss': 1.22})
     f = fig.h / 1.8
     leder, team, pelz = S.leder('#4a3020', '#1f130b'), S.tuch(team='haupt'), S.fell('#4c4036', '#8d7f6c', '#17110c')
-    fig.teil('augen', fig.augen, S.auge('#4c646c', '#9f9686'))
+    fig.teil('augen', fig.augen, S.auge('#6d8894', '#c2b8a6'))
+    kriegsbemalung(fig)
     # Wollhose, Unterkleid, Kettenhemd
     hose(fig, S.tuch('#463c30', '#1f1a14', boden=.25), .014, 1.9)
     hemd(fig, S.tuch('#6d5d48', '#33291e'), .010, 1.45, .50, .012)

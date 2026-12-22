@@ -1,10 +1,12 @@
-"""Widerhall: eine gesprungene Bronzeglocke schwingt, ihr Schlag läuft in Ringen durch Staub und Luft; ein Skelett hängt am Seil, ein Goblin hält sich die Ohren zu."""
+"""Widerhall: eine gewaltige Bronzeglocke schwingt, bleiche Abbilder ihres Schlags hängen noch in der Luft, der Boden wirft Ringe;
+ein Skelett hängt am Seil, ein Goblin hält sich die Ohren zu."""
 from karten import *
 from figuren.teile_zauber2 import *
 from figuren.teile_g import RUNEN
 
 JOCH = np.array([.12, 1.15, 2.92])      # Drehpunkt der Glocke
 SCHWUNG = 24                             # Grad, um die sie ausschlägt
+UNTER = np.array([-.35, 1.0])            # Mitte der Wellen im Boden
 
 
 def glocke():
@@ -24,18 +26,13 @@ def glocke():
 
 
 def schwebt(teile, grad, zurueck=0.):
-    return [(n.gedreht('y', grad).verschoben(*JOCH + (0, zurueck, 0)), st) for n, st in teile]
+    return [(n.gedreht('x', -25).gedreht('y', grad).verschoben(*JOCH + (0, zurueck, 0)), st) for n, st in teile]
 
 
-def schallringe():
-    """Druckwellen: gewölbte, ausgefranste Staubringe, die von der Mündung ausgehen."""
-    M = rot('y', SCHWUNG)
-    mitte = JOCH + M @ np.array([0, 0, -1.6])
-    l = []
-    for i, r in enumerate((1.08, 1.20, 1.44, 1.52, 1.86)):
-        n = ring(r, (.020, .010, .017, .008, .013)[i], 120, 7, 2.6).verformt(lambda v: v * (1 + fraktal(v, 2., 3, i)[:, None] * .035)).verschoben(0, 0, .02 - .10 * i)
-        l.append(n.matrix(M, mitte))
-    return summe(l)
+def wellen(x, y):
+    """Der Schlag hebt die Erde in Ringen."""
+    r = np.hypot(x - UNTER[0], y - UNTER[1])
+    return .085 * np.exp(-r / 2.2) * np.cos(r * TAU / .52) * glattstufe(.15, .6, r)
 
 
 def geruest():
@@ -52,9 +49,9 @@ def szene():
     leere_haende(k.fig)
     leere_haende(g.fig)
     guss = glocke()
-    nachhall = [(schwebt(guss[:2], SCHWUNG - 19 * i, .30 * i), erscheinung('#e0b878', '#5e5a40', d, (-1., 0, 0), a, a + .8, i, .5, .12)) for i, d, a in ((1, .42, -.6), (2, .26, -.1))]
+    nachhall = [(schwebt(guss[:2], SCHWUNG - 20 * i, .34 * i), erscheinung('#d8b880', '#6a6a50', d, (-1., 0, 0), a, a + .9, i, .7, .10)) for i, d, a in ((1, .80, -1.75), (2, .55, -2.05))]
     geister = [(n, st) for teile, st in nachhall for n, _ in teile]
-    seil_oben, griff_ = JOCH + (-1.0, -.45, .30), np.array([-1.0, .10, 1.55])
+    seil_oben, griff_ = JOCH + (-1.0, -.45, .30), np.array([-1.02, -.42, 1.42])
     seil = rohr([seil_oben, seil_oben * .5 + griff_ * .5 + (.05, 0, 0), griff_, griff_ + (.03, -.02, -.5), griff_ + (-.05, 0, -1.3)], .022, 7, 30)
     rad = [(balken(JOCH + (-1.05, -.35, .30), JOCH + (.1, -.05, .1), .09), S.holz('#4a3526', '#1a100a'))]
     haengt = Haltung(k.anims['idle'][1](0)).rumpf(-10, dreh=10).kopf(-24, dreh=-16).greif('R', (-.12, -.42, .86), (0, .1, 1)).mitgreifen('L', -.16).bein('L', vor=46, knie=74, seit=8).bein('R', vor=14, knie=52, seit=8)
@@ -63,7 +60,9 @@ def szene():
     for q in 'LR':
         haelt.greif(q, (.06, -.36, .34), (-.2, .5, .8), pol=(1, -.3, .1)).faust(q, .25, .2)
     haelt.bein('L', vor=66, knie=96, seit=18).bein('R', vor=40, knie=104, seit=18)
-    staub = dunst(saum((.2, 1.1), 1.7, .34, 12, saat=5), '#a8a48c', 2.4, 2., .6, .6, 5)
-    gruppe = [(k.fig, haengt, (-.86, .30, .42), -14, 1.05), (g.fig, haelt, (.98, -.25), -22, 1.)]
-    return dict(gruppe=gruppe, stimmung='glocke', el=0, hoehe=3.75, mitte=1.72, fuell=1.0, dunst=.3,
-                extra=[himmel('glocke', (.6, .5), .5, 5)] + schwebt(guss, SCHWUNG) + geister + geruest() + rad + [(seil, S.tuch('#8a7450')), (schallringe(), schleier('#ead9ac', .55, 2.)), staub])
+    staub = dunst(saum((*UNTER, 0), 1.75, .30, 9, 0, 200, saat=5), '#a8a48c', 1.8, 2., .6, .6, 5)
+    erde = S.fels('#5e5644', '#2a261c', .3, 1.6, .2)
+    gruppe = [(k.fig, haengt, (-.88, -.22, .29), -14, 1.05), (g.fig, haelt, (.98, -.25), -22, 1.)]
+    return gehoben(1.0, gruppe, [himmel('glocke', (.6, .5), .5, 5)] + schwebt(guss, SCHWUNG) + geister + geruest() + rad + [
+                   (seil, S.tuch('#8a7450')), (flugsteine((*UNTER, .15), 60, 1.7, (.02, .06), 4, (0, 0, .5), .5), erde), staub, huegel(erde, 5, 6., 170, .5, wellen)],
+                   1.62, stimmung='glocke', el=9, hoehe=3.5, fuell=1.3, dunst=.3)

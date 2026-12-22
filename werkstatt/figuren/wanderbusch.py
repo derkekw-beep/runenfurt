@@ -66,7 +66,7 @@ def busch(fig, ku, knochen='huefte'):
             dornen = dornen + zylinder(o_, o_ + q * .036 + r * .010, .0058, .0006, 5)
     fig.starr('ranken', ranken, knochen, S.holz('#4a3524', '#1c120a'))
     fig.starr('dornen', dornen, knochen, S.knochen('#7a6a48', '#3a2a18'))
-    tuch_ = lumpen(ku, (.62, -.10, .78), 25, 1) + lumpen(ku, (-.65, .60, .55), 27, 2)
+    tuch_ = lumpen(ku, (.62, -.10, .78), 25, 1) + lumpen(ku, (-.65, .60, .55), 27, 2) + lumpen(ku, (-.22, -.50, .84), 20, 3)
     fig.starr('lumpen', tuch_, knochen, S.tuch(team='haupt'))
     w = np.linspace(0, TAU, 90, endpoint=False)
     r = ku.breit * (.86 + .06 * np.sin(w * 7))

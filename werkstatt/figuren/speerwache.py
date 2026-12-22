@@ -86,5 +86,5 @@ def bau():
     sturm = Haltung(ruhe).rumpf(12, dreh=10).kopf(-6, dreh=-8).greif('R', (.30, -.22, -.30), (-.04, -1, .06)).greif('L', (.02, -.80, -.30),
         (0, .10, 1), pol=(1., .3, -.8))
     lauf = A.gehen(sturm, 42, 78, vorlage=14, dreh=8, rahmen=.05, wind=.09)
-    tod = sterben(fig, ruhe, 'hinten', ((.90, .05, -.12), (.10, -1, 0)), ((-.10, .55, .42), (0, 1, .1)))
+    tod = sterben(fig, ruhe, 'hinten', ((.90, .05, -.12), (.10, -1, 0)), ((.80, -.10, .16), (.15, 1, -.05)))
     return Einheit(fig, 2.15, satz(ruhe, gang, stoss, tod, (4, 8, 4, 5, 6), lauf), schritt=.55)

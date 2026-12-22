@@ -28,7 +28,7 @@ def pferdeschaedel(w):
     zahn = S.knochen('#c9b88e', '#7a5f34')
     for kk, z, r in (('kopf', -.062, 1), ('kiefer', -.092, -1)):
         backen = sum((kasten(.018, .026, .030, .005).verschoben(g * .034, .24 + .031 * i, z + .004 * r) for g in (1, -1) for i in range(6)), LEER)
-        vorn = sum((kasten(.013, .012, .034, .004).gedreht('x', -r * 28).gedreht('z', -x * 16).verschoben(x * .013, .582 - .004 * x * x, z + (.002 if r > 0 else .008)) for x in (-2, -1, 0, 1, 2)), LEER)
+        vorn = sum((kasten(.013, .012, .034, .004).gedreht('x', -r * 28).gedreht('z', -x * 16).verschoben(x * .013, (.582 if r > 0 else .550) - .004 * x * x, z + (.002 if r > 0 else .008)) for x in (-2, -1, 0, 1, 2)), LEER)
         w.starr('zaehne_' + kk, (backen + vorn).matrix(M, o), kk, zahn)
     w.starr('rossaugen', sum((kugel(.019, 10, 8, o + M @ v3(g * .060, .165, .020)) for g in (1, -1)), LEER), 'kopf', S.glut('#7fd0c0', '#e0fff4', 4.))
 
@@ -71,11 +71,19 @@ def maehre():
     w.teil('schabracke', tuch, S.tuch(team='dunkel'), schwung=w.faltenwurf(tuch))
     sattel(w, S.leder('#2c1f16', '#120c08', '#5a4632'), S.eisen(rost=1., farbe='#7d766c'))
     zaumzeug(w, S.leder('#1d140e'), S.eisen(rost=1.))
-    # Rostige Kettenschürze vor der Brust
+    # Brustriemen mit rostiger Kettenschürze
+    def vor_der_brust(grad, z, ab):
+        g = np.radians(np.asarray(grad, float))
+        von = np.stack([0 * g, 0 * g - .36, z + .16 * (g / np.pi * 2) ** 2], -1)
+        return w.auflegen(von, np.stack([np.sin(g), -np.cos(g), 0 * g], -1), ab, ohne=('kopf', 'kiefer'))
+    bahn = np.linspace(-100, 100, 25)
+    gurt = gitter(np.stack([vor_der_brust(bahn, z, .020) for z in (1.01, 1.06)], 1))
+    if (gurt.normalen() * (gurt.v - (0, -.36, 1.05))).sum() < 0:
+        gurt.f = [t[::-1] for t in gurt.f]
+    w.starr('brustriemen', gurt.verdickt(.010), 'brust', S.leder('#1d140e'))
     kette = LEER
-    for i, x in enumerate(np.linspace(-.20, .20, 9)):
-        P = w.auflegen(np.array([[x, -.40, 1.10 - .10 * np.cos(x * 7)]]), np.array([[x * .6, -1., 0]]), .02)[0]
-        kette = kette + sum((ring(.021, .0065, 7, 4).gedreht('x', 90).gedreht('z', 90 * (k % 2)).verschoben(P[0], P[1], P[2] - .034 * k) for k in range(4 + (i % 3))), LEER)
+    for i, p in enumerate(vor_der_brust(np.linspace(-46, 46, 9), 1.02, .034)):
+        kette = kette + sum((ring(.021, .0065, 7, 4).gedreht('x', 90).gedreht('z', 90 * (k % 2)).verschoben(p[0], p[1], p[2] - .034 * k) for k in range(4 + (i % 3))), LEER)
     w.starr('kettenschurz', kette, 'brust', S.eisen(rost=1.))
     return w
 

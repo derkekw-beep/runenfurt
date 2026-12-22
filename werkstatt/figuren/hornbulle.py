@@ -31,15 +31,20 @@ def hundsgugel(fig, st, zier):
 
 
 def lanze(l=2.55):
-    """Reiterlanze mit Brechscheibe und Wimpel."""
+    """Reiterlanze mit Brechscheibe."""
     hz, ei = S.holz('#7a5a38', '#3a2616'), S.eisen()
     schaft = rohr([(0, 0, z) for z in (-.62, -.45, -.12, -.06, .10, .16, .6, l)], [.034, .038, .024, .019, .019, .036, .034, .016], 10)
     scheibe = drehteil([(.020, .30), (.075, .22), (.125, .14), (.120, .13), (.070, .20), (.018, .28)], 20, deckel=False)
     spitze = klinge(.26, .062, .022, .8, 8, verjuengung=1.).verschoben(0, 0, l - .02) + zylinder((0, 0, l - .12), (0, 0, l + .02), .022, .014, 10)
+    return [('schaft', schaft, hz), ('scheibe', scheibe, ei), ('spitze', spitze, ei)]
+
+
+def wimpel(l=2.55):
+    """Gespaltener Wimpel unter der Spitze; hängt für sich am Schaft, damit er in jeder Lage nach hinten weht."""
     U, T = np.linspace(0, 1, 9), np.linspace(-1, 1, 5)
-    tuch = gitter(np.array([[(-.02 - u * .50, .05 * np.sin(u * 7 + .4) * u, l - .30 + t * (.11 - .02 * u) + (.07 * t * glattstufe(.55, 1, u)) - .10 * u * u) for t in T] for u in U]))
-    f = [q for q in tuch.f if not (q[0] >= 5 * 6 and q[0] % 5 in (1, 2))]
-    return [('schaft', schaft, hz), ('scheibe', scheibe, ei), ('spitze', spitze, ei), ('wimpel', Netz(tuch.v, f).verdickt(.006), S.tuch(team='haupt'))]
+    tuch = gitter(np.array([[(0, t * (.12 - .02 * u) + .07 * t * glattstufe(.55, 1, u), -.02 - .52 * u) for t in T] for u in U]))
+    spalt = [q for q in tuch.f if not (q[0] >= 5 * 6 and q[0] % 5 in (1, 2))]
+    return Wimpel('w', [('wimpel', Netz(tuch.v, spalt).verdickt(.006), S.tuch(team='haupt'))], ort=(0, 0, l - .30))
 
 
 def ross():
@@ -58,9 +63,9 @@ def ross():
         w.teil(n + '_borte', borte, dunkel, schwung=w.faltenwurf(borte))
     # Fürbug: Brustpanzer aus drei Platten
     for i, (g0, g1) in enumerate(((-34, 34), (30, 84), (-84, -30))):
-        g, h = np.radians(np.linspace(g0, g1, 9)), np.radians(np.linspace(66, 112, 7))
+        g, h = np.radians(np.linspace(g0, g1, 9)), np.radians(np.linspace(74, 113, 7))
         ri = np.stack([np.sin(g)[:, None] * np.sin(h)[None], -np.cos(g)[:, None] * np.sin(h)[None], np.repeat(np.cos(h)[None], 9, 0)], -1)
-        p, r = w.schuppe(np.array([0, -.36, 1.14]), ri, .070 if i else .084)
+        p, r = w.schuppe(np.array([0, -.36, 1.14]), ri, .070 if i else .084, knochen='brust', ohne=('kopf', 'kiefer'))
         w.teil(f'fuerbug{i}', p, st)
         w.teil(f'fuerbug_rand{i}', r, zier)
     M = ausrichten((0, 0, 1), (0, -1, .1))
@@ -109,20 +114,21 @@ def bau():
     gib(fig, 'R', lanze(), 1.)
     # Haltungen
     sitz = reitsitz(56, 34, 66, 20).rumpf(2, dreh=4).kopf(2, dreh=-4).greif('L', (-.10, -.55, -.42), (-.5, -.4, .8), pol=(.9, .3, -.7)).faust('L').faust('R')
-    hoch = Haltung(sitz).greif('R', (.22, -.42, -.50), (.06, -.20, 1), pol=(1, .4, -.6))
+    hoch = schwung(Haltung(sitz).greif('R', (.22, -.42, -.50), (.06, -.20, 1), pol=(1, .4, -.6)), 'w', (.15, 1, -.35))
+    schwung(sitz, 'w', (.25, 1, -.60))
     fell = Haltung(sitz).rumpf(16, dreh=12).kopf(-10, dreh=-10).greif('R', (.10, -.22, -.52), (.02, -1, .04), 'welt', (1, .6, -.1))
     fig.stell(hoch)
     c = fig.griff('L')[0]
     for n, z, s, *o in R.dreieckschild(.40, .52, rand=S.eisen(rost=.4)):
         fig.an_pose(n, z.gedreht('x', -6).gedreht('z', 42).verschoben(*(c + (.10, -.055, .10))), 'uarm.L', s, hoch, **(o[0] if o else {}))
-    g = Gespann(w, fig, (0, -.03, 1.46 - .87 * 1.88 / 1.8), 'brust', hoehe=2.44)
+    g = Gespann(w, fig, (0, -.03, 1.46 - .87 * 1.88 / 1.8), 'brust', [wimpel()], 2.44)
     ruhe = Haltung().dreh('hals1', 'x', -4).dreh('kopf', 'x', 8)
 
     def pferd_ruhe(t):
         s = np.sin(TAU * t)
         return Haltung(ruhe).dreh('hals2', 'x', 3 * s).dreh('kopf', 'x', 5 * s).dreh('hals1', 'z', 3 * np.sin(TAU * t + 1))
 
-    steig = Haltung(ruhe).dreh('huefte', 'x', -17).dreh('hals1', 'x', -4).dreh('kopf', 'x', 14)
+    steig = Haltung(ruhe).dreh('schweif1', 'x', 26).dreh('huefte', 'x', -17).dreh('hals1', 'x', -4).dreh('kopf', 'x', 14)
     for q, a in (('L', 1.), ('R', .7)):
         steig.dreh('vl1.' + q, 'x', -46 * a).dreh('vl2.' + q, 'x', 80 * a).dreh('vl3.' + q, 'x', 30)
         steig.dreh('hl1.' + q, 'x', 9).dreh('hl2.' + q, 'x', 14).dreh('hl3.' + q, 'x', -12).dreh('hl4.' + q, 'x', 6)
@@ -146,5 +152,5 @@ def bau():
     anims = {'idle': (4, mit_reiter(pferd_ruhe, A.stehen(hoch, 1.))), 'walk': (8, mit_reiter(trab, reiter(hoch, 2, .03))),
              'windup': (4, mit_reiter(F((0, ruhe), (1, steig)), F((0, hoch), (1, zurueck)))),
              'strike': (6, mit_reiter(F((0, steig), (.38, satz_), (.6, satz_), (1, ruhe)), F((0, zurueck), (.36, stoss), (.6, stoss), (1, misch(fell, hoch, .5))))),
-             'run': (8, mit_reiter(lauf, reiter(fell, -5, .03))), 'die': (6, mit_reiter(sturz(w, ruhe, 1), abwurf(hoch, (1.25, -.1), 200)))}
+             'run': (8, mit_reiter(lauf, reiter(fell, -5, .03))), 'die': (6, mit_reiter(sturz(w, ruhe, 1), abwurf(hoch, (1.25, -.1), 200, ende=schwung(liegend(), 'w', (.6, .8, .02)))))}
     return Einheit(g, 2.6, anims, schritt=.95)

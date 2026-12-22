@@ -7,7 +7,10 @@ from figuren.bolzenschuetzin import armbrust_an
 HX, HY, H = .88, .94, 1.62
 
 
-def kalk(moos=.08): return S.fels('#a39a87', '#5d5648', moos, 1.6, .25, '#4b5230')
+KALK = ('#a89f8b', '#8f8673', '#b9b09b')
+
+
+def kalk(moos=.08): return S.fels('#a89f8b', '#6f6757', moos, .9, .15, '#4b5230')
 def boeschung(z): return 1 + .08 * np.clip(1 - z / .45, 0, 1) ** 1.2
 
 
@@ -19,7 +22,7 @@ def kerzen(orte, saat=0):
         h, r = rg.uniform(.07, .17), rg.uniform(.022, .032)
         wachs.append(drehteil([(r * 1.7, 0), (r * 1.25, .015), (r, .04), (r * .95, h), (r * .5, h - .01), (0, h - .012)], 10, deckel=False).genarbt(.004, 30., len(wachs)).verschoben(x, y, z))
         flammen.append(rohr([(x, y, z + h), (x + .004, y, z + h + .030), (x, y, z + h + .085)], [.008, .017, .001], 7, 9))
-    return [(summe(wachs), S.glatt('#b3a687', .55, haut_=.2)), (summe(flammen), S.glut('#ff9a3a', '#ffd890', 3.4))]
+    return [(summe(wachs), S.glatt('#b3a687', .55, haut_=.2)), (summe(flammen), S.glut('#ff8a2a', '#ffd080', 2.0))]
 
 
 def strebepfeiler(x, y, winkel, h=1.42, b=.24, weit=.34):
@@ -39,10 +42,11 @@ def fensterrose(ort, r=.20):
     return [(summe(st).verschoben(*ort), eckstein()), (keile.verschoben(*ort), eckstein()), (zylinder((0, .0, 0), (0, .02, 0), r).verschoben(*ort), S.glut('#a8521a', '#e0a050', 1.1, 7.))]
 
 
-def strahlenkreis(ort, r=.17):
-    """Ordenszeichen: offener Reif mit Strahlen."""
-    n = summe([ring(r, .022, 28, 7).gedreht('x', 90)] + [zylinder((0, 0, r * .2), (0, 0, r * (1.55 if i % 2 else 1.95)), .018, .008, 6).gedreht('y', i * 45) for i in range(8)] + [kugel(.045, 9, 7)])
-    return n.verschoben(*ort), S.bronze(farbe='#8f6c3c', dunkel='#463018')
+def radkreuz(ort, r=.17):
+    """Ordenszeichen: Kreuz im Reif, die Arme ragen darüber hinaus."""
+    arm = umriss([(-.030, 0), (.030, 0), (.048, r * 1.75), (-.048, r * 1.75)], .045, .008)
+    n = summe([ring(r, .026, 28, 7).gedreht('x', 90)] + [arm.gedreht('y', w) for w in (0, 90, 180, 270)] + [kasten(.06, .05, .34, .010).verschoben(0, 0, -r * 1.2)])
+    return n.verschoben(*ort), S.schwarzstahl(farbe='#5a5148', dunkel='#2a2520', rost=.6)
 
 
 def glockengiebel(kaputt=False):
@@ -57,18 +61,17 @@ def glockengiebel(kaputt=False):
         first = 1.46 + .74 * (1 - abs(x) / b)
         if kaputt and x > .12 and z - H > 1.52 - .9 * (x - .12): return True
         return z - H < bogen(x) + .02 or z - H > first
-    st = kalk()
-    T = [(mauer((-b, y), (b, y), 2.3, .155, .25, .34, 5, H, fehlt), st), (gewaende(bo, ho, y - .17, .13, .20, H), eckstein())]
+    T = gemischt(mauer((-b, y), (b, y), 2.3, .185, .30, .34, 5, H, fehlt), KALK, 7, .08) + [(gewaende(bo, ho, y - .17, .13, .20, H), eckstein())]
     decke = [kasten(.17, .46, .075, .016).verschoben(-.09 + .175 * i, 0, 0) for i in range(7)]
     w = np.degrees(np.arctan2(.74, b))
     for g in (1, -1):
         d = summe(decke[:3] if kaputt and g > 0 else decke).verschoben(-.98, 0, 0)
         if kaputt and g > 0: d = d.verschoben(.60, 0, 0)
         d = d if g < 0 else d.gespiegelt()
-        T.append((d.gedreht('y', w * g).verschoben(0, y, H + 2.24), eckstein(.14)))
-    if not kaputt: T.append(strahlenkreis((0, y, H + 2.52), .15))
+        T.append((d.gedreht('y', w * g).verschoben(0, y, H + 2.24), S.fels('#5c5c5a', '#383836', .34, .9, .15, '#4b5230')))
+    if not kaputt: T.append(radkreuz((0, y, H + 2.60), .15))
     # Glocke mit Schlagring, Klöppel, Joch
-    r = .27
+    r = .30
     pr = [(r * 1.0, 0), (r * 1.02, .02), (r * .92, .06), (r * .74, .16), (r * .64, .30), (r * .58, .38), (r * .42, .45), (r * .14, .48), (0, .48)]
     glocke = drehteil(pr, 34, deckel=False).verdickt(.022) + summe([ring(q, .010, 34, 5).verschoben(0, 0, z) for q, z in ((r * .93, .065), (r * .67, .27), (r * .60, .37))]) + ring(.045, .014, 14, 6).gedreht('x', 90).verschoben(0, 0, .51)
     kloeppel = zylinder((0, 0, .40), (.02, -.02, -.02), .014, None, 6) + kugel(.045, 9, 7, (.02, -.02, -.03))
@@ -82,8 +85,8 @@ def heil(kaputt=False):
     st = kalk()
     T = grund(1.62, 9, 200, 26, 1.24)
     loch = (lambda s, x, z: s == 0 and ((x - .56) / .24) ** 2 + ((z - 1.02) / .34) ** 2 < 1 + .4 * np.sin(x * 21 + z * 15)) if kaputt else None
-    w, q, kern = viereck(HX, HY, H, lage=.165, block=.29, saat=41, fehlt=loch, ecke=(.32, .20))
-    T += [(verzogen(w, boeschung), st), (verzogen(q, boeschung), eckstein()), (verzogen(kern, boeschung), moertel())]
+    w, q, kern = viereck(HX, HY, H, lage=.20, block=.36, saat=41, fehlt=loch, ecke=(.32, .20))
+    T += gemischt(verzogen(w, boeschung), KALK, 3, .08) + [(verzogen(q, boeschung), eckstein()), (verzogen(kern, boeschung), moertel())]
     T.append((summe([strebepfeiler(g * (HX - .10), -HY, 0) for g in (1, -1)] + [strebepfeiler(g * HX, y, g * 90) for g in (1, -1) for y in (-.48, .30)]), eckstein(.12)))
     # Tür, Stufen, Fensterrose, Kerzen
     T += portal(.36, .62, -HY - .03, .10, .12)
@@ -93,6 +96,9 @@ def heil(kaputt=False):
     # Gesims, Brüstung mit Fialen, Plattenboden
     a, b = HX + .07, HY + .07
     T.append((summe([kasten(2 * a, 2 * b, .09, .025).verschoben(0, 0, H + .0), kasten(2 * a - .08, 2 * b - .08, .06, .02).verschoben(0, 0, H - .08)]), eckstein(.10)))
+    rg = np.random.default_rng(12)
+    platten = summe([kasten(.29, .31, .03, .010).verschoben(-.72 + .29 * i + .1 * (j % 2), -.78 + .32 * j, H + .052 + rg.normal() * .004) for i in range(6) for j in range(4) if abs(-.72 + .29 * i + .1 * (j % 2)) < .82])
+    T += gemischt(platten, ('#6d675b', '#5c574c', '#7a7365'), 4, .10)
     brust = [mauer((-a + .08, -b + .08), (a - .08, -b + .08), .24, .12, .30, .13, 60, H + .04, (lambda t, z: t > .72) if kaputt else None)] + [mauer((g * (a - .07), -g * (b - .08)), (g * (a - .07), g * (b - .40)) if g > 0 else (g * (a - .07), .20 - b), .24, .12, .30, .13, 61 + g, H + .04) for g in (1, -1)]
     T.append((summe(brust), st))
     T.append((summe([kasten(.30, .19, .05, .012).verschoben(-a + .24 + .32 * i, -b + .08, H + .30) for i in range(6 if not kaputt else 4)]), eckstein(.12)))
@@ -116,13 +122,13 @@ def truemmer():
     st = kalk(.14)
     T = grund(1.66, 9, 170, 32, 1.28)
     zacken = lambda s, x, z: z > .40 + .24 * np.sin(x * 2.4 + s * 1.7) + .12 * np.sin(x * 10 + s)
-    w, q, _ = viereck(HX, HY, .9, lage=.165, block=.29, saat=41, fehlt=zacken, ecke=(.32, .20))
-    T += [(verzogen(w, boeschung), st), (verzogen(q, boeschung), eckstein(.12)), (strebepfeiler(-HX + .10, -HY, 0, .55), eckstein(.14)), (strebepfeiler(HX, .30, 90, .40), eckstein(.14))]
-    T += [(quaderschutt(.98, 60, 6, .44, (.30, .19, .16)), st), (steine((0, 0), 1.25, 60, (.04, .13), 7, .34), st), (balkenschutt(.8, 7, 5, .08, (.5, 1.1), .52), verbrannt())]
+    w, q, _ = viereck(HX, HY, .9, lage=.20, block=.36, saat=41, fehlt=zacken, ecke=(.32, .20))
+    T += gemischt(verzogen(w, boeschung), KALK, 3, .14) + gemischt(quaderschutt(.98, 54, 6, .44, (.35, .22, .18)), KALK, 5, .14) + [(verzogen(q, boeschung), eckstein(.12)), (strebepfeiler(-HX + .10, -HY, 0, .55), eckstein(.14)), (strebepfeiler(HX, .30, 90, .40), eckstein(.14))]
+    T += [(steine((0, 0), 1.25, 60, (.04, .13), 7, .34), st), (balkenschutt(.8, 7, 5, .08, (.5, 1.1), .52), verbrannt())]
     r = .30
     glocke = drehteil([(r * 1.0, 0), (r * 1.02, .02), (r * .92, .06), (r * .74, .16), (r * .64, .30), (r * .58, .38), (r * .42, .45), (r * .14, .48), (0, .48)], 34, deckel=False).verdickt(.024) + summe([ring(q, .010, 34, 5).verschoben(0, 0, z) for q, z in ((r * .93, .065), (r * .67, .27))])
     T.append((glocke.gedreht('x', 62).gedreht('z', 28).verschoben(.12, -.22, .60), S.bronze(farbe='#86643a', dunkel='#3a2b18', rost=.35)))
-    T += [(n.gedreht('x', 70).gedreht('z', -25).verschoben(-.55, -.55, .52), s) for n, s in [strahlenkreis((0, 0, 0), .15)]]
+    T += [(n.gedreht('x', 70).gedreht('z', -25).verschoben(-.55, -.55, .52), s) for n, s in [radkreuz((0, 0, 0), .16)]]
     T += liegt(wappentuch((0, 0, 0), .50, .75, risse=.45, saat=5), (.62, -.45, .62), -34, 66)
     return geschwaerzt(T + [flamme((-.35, .35, .50), 1.05, 3)], [(-.3, .3, .5), (.5, .3, .4)], .42)
 
@@ -144,7 +150,7 @@ def ordensfrau():
     kapuze(fig, team, 1.24, .10, .05)
     fig.teil('schleier', fig.umhang(.84, .46, .34, .56, .06, 5, .024, zipfel=.03), team, schwung=wehen(.03))
     handschuh(fig, S.leder('#4a3322'), .35, .010)
-    trage(fig, 'brust', [('zeichen', strahlenkreis((0, 0, 0), .050)[0], S.bronze())], (0, -.200 * f, fig.z(.735)), 1.)
+    trage(fig, 'brust', [('zeichen', radkreuz((0, 0, 0), .045)[0], S.bronze())], (0, -.200 * f, fig.z(.735)), 1.)
     haut_unter_kleidung_weg(fig)
     armbrust_an(fig, 1.42)
     ruhe = Haltung().rumpf(3, dreh=10).kopf(2, dreh=-12).bein('L', vor=10, seit=8, knie=10).bein('R', vor=-8, seit=8, knie=8, ein=-20)

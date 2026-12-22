@@ -68,10 +68,10 @@ def gleiter():
     ruder = [gitter(np.array([[(s * (.03 + .22 * t), .72 + .40 * t - .05 * abs(np.sin(s * 5)), 1.035 + .03 * np.cos(s * 4) * t) for t in np.linspace(0, 1, 7)] for s in np.linspace(-1, 1, 13)])).verdickt(.007), S.tuch(team='haupt')]
     w.starr('kiel', kiel + mast, 'huefte', holz_)
     w.starr('ruder', ruder[0], 'schwanz', ruder[1], schwung=bauschen, kante=0)
-    taue = LEER
+    spann = lambda ziel: rohr([(0, 0, 1.34), (np.array([0, 0, 1.34]) + ziel) / 2 - v3(0, 0, .02), ziel], .005, 5)
+    fluegel('spanntaue', spann((.86, .06, 1.17)), seil)
+    taue = spann((0, -.60, 1.03)) + spann((0, .95, 1.03))
     for g in (1, -1):
-        for ziel in ((g * .86, .06, 1.17), (0, -.60, 1.03), (0, .95, 1.03)):
-            taue = taue + rohr([(0, 0, 1.34), (np.array([0, 0, 1.34]) + ziel) / 2 - v3(0, 0, .02), ziel], .005, 5)
         taue = taue + rohr([(g * .10, -.18, 1.04), (g * .13, -.20, .82), (g * .12, -.24, .62)], .009, 6, 8) + rohr([(g * .08, .22, 1.04), (g * .13, .20, .80), (g * .12, .18, .64)], .009, 6, 8)
     w.starr('taue', taue + R.wickel(-.05, .05, .030, 7).gedreht('x', 90).verschoben(0, -.30, 1.05), 'huefte', seil)
     # Steuerholz, an dem sich der Goblin hält, und Tierschädel am Bug
@@ -94,10 +94,10 @@ def bau():
         lederriemen(fig, q, breite=.05, ab=.036)
         binden(fig, 'uarm.' + q, S.tuch('#5a4c3c', '#2a221a'), .25, .95, 6, saat=2)
         binden(fig, 'uschenkel.' + q, S.tuch('#5a4c3c', '#2a221a'), .55, .95, 4, saat=3)
-    kappe(fig, S.leder('#4a3120', '#1f130b'), S.leder('#2a1c12'))
+    kappe(fig, S.leder('#4a3120', '#1f130b'), S.leder('#2a1c12'), kipp=-24)
     gib(fig, 'R', fluechtig(wurfspeer(.95, .46), 'leer'), 1.12 * f)
     versatz = np.array([0, .16, .02])
-    lage = Haltung().dreh('huefte', 'x', 58).rumpf(10).kopf(-52)
+    lage = Haltung().dreh('huefte', 'x', 58).rumpf(2).kopf(-66)
     lage.boden = False
     lage.bein('L', vor=12, knie=42, seit=10, fuss=-40).bein('R', vor=-10, knie=30, seit=9, fuss=-40)
     griff = np.array([.16, -.47, .74]) - versatz
@@ -108,8 +108,8 @@ def bau():
     def speer(h, ort, richtung):
         return lege(fig, h, 'R', np.asarray(ort) - versatz, richtung, pol=(1, .5, .3))
     ruhe = speer(haengen(Haltung(lage)), (-.30, -.42, .70), (.10, 1, .22))
-    ausholen = speer(haengen(Haltung(lage).rumpf(-14, dreh=-34).kopf(-34, dreh=26).bein('L', vor=30, knie=60, seit=12, fuss=-40).bein('R', vor=-20, knie=50, seit=12, fuss=-40)), (-.40, .10, .80), (.10, 1, -.12))
-    werfen_ = speer(haengen(Haltung(lage).rumpf(28, dreh=26).kopf(-54, dreh=-16).bein('L', vor=-14, knie=24, seit=10, fuss=-40).bein('R', vor=4, knie=34, seit=10, fuss=-40)), (-.12, -.70, .42), (-.1, .8, .5))
+    ausholen = speer(haengen(Haltung(lage).rumpf(-14, dreh=-34).kopf(-48, dreh=26).bein('L', vor=30, knie=60, seit=12, fuss=-40).bein('R', vor=-20, knie=50, seit=12, fuss=-40)), (-.40, .10, .80), (.10, 1, -.12))
+    werfen_ = speer(haengen(Haltung(lage).rumpf(28, dreh=26).kopf(-70, dreh=-16).bein('L', vor=-14, knie=24, seit=10, fuss=-40).bein('R', vor=4, knie=34, seit=10, fuss=-40)), (-.12, -.70, .42), (-.1, .8, .5))
     werfen_.extra['leer'] = 1
     danach = misch(werfen_, ruhe, .7)
     danach.extra['leer'] = 1
@@ -137,20 +137,19 @@ def bau():
     stossen = Haltung().dreh('huefte', 'x', 15).dreh('fl1.L', 'y', 5).dreh('fl1.R', 'y', -5).dreh('fl2.L', 'y', 6).dreh('fl2.R', 'y', -6)
     null = schweben(0, 0, 0)(.25)
 
-    def trudeln(t):
-        """Absturz: ein Holm bricht, der Flügel klappt hoch, alles kippt weg."""
-        a = t * t * (3 - 2 * t)
-        return Haltung().dreh('fl2.L', 'y', -95 * min(1, t * 2)).dreh('fl1.L', 'y', -38 * a).dreh('fl1.R', 'y', 20 * a).dreh('schwanz', 'x', 40 * a).dreh('huefte', 'x', 40 * a).dreh('huefte', 'y', 62 * a)
-
-    def strampeln(t):
-        k = Haltung(ruhe) if t < .15 else Haltung(lage).arm('L', vor=70 + 60 * t, seit=50, beuge=40).arm('R', vor=90 - 40 * t, seit=60, beuge=30)
+    # Absturz: ein Holm bricht, der Gleiter kippt ab und begräbt den Goblin unter den Schwingen
+    kippen = Haltung().dreh('huefte', 'x', 26).dreh('huefte', 'y', 40).dreh('fl2.L', 'y', -88).dreh('fl1.L', 'y', -30).dreh('fl1.R', 'y', 12).dreh('schwanz', 'x', 20)
+    liegt = Haltung().dreh('huefte', 'x', 9).dreh('huefte', 'y', 8).dreh('fl1.L', 'y', 30).dreh('fl2.L', 'y', 24).dreh('fl1.R', 'y', -36).dreh('fl2.R', 'y', -14).dreh('schwanz', 'x', -34)
+    schlaff = Haltung(lage).dreh('huefte', 'x', 26).rumpf(-4).kopf(-18, dreh=30).arm('L', vor=150, seit=30, beuge=30).arm('R', vor=165, seit=48, beuge=50).bein('L', vor=8, knie=14, seit=16, fuss=-50).bein('R', vor=16, knie=44, seit=12, fuss=-50)
+    zappeln = Haltung(lage).arm('L', vor=100, seit=50, beuge=40).arm('R', vor=70, seit=60, beuge=30).bein('L', vor=50, knie=70, seit=16, fuss=-40).bein('R', vor=-20, knie=40, seit=14, fuss=-40)
+    for k in (zappeln, schlaff):
         k.extra['leer'] = 1
         k.boden = False
-        return k.dreh('oschenkel.L', 'x', -40 * np.sin(t * 9)).dreh('oschenkel.R', 'x', 40 * np.sin(t * 9))
     verbund = Verbund((w, None, None, None), (fig, w, 'huefte', versatz))
     verbund.h = 1.22
+    liegt.ort = np.array([0, 0, -np.percentile(np.vstack(verbund.punkte(Gemeinsam(liegt, schlaff)))[:, 2], 1)])
     anims = {'idle': (6, zusammen(schweben(0, 5, 3), pendeln(0, 5))), 'walk': (6, zusammen(schweben(9, 7, 5), pendeln(8, 9))),
              'windup': (4, zusammen(A.folge((0, null), (1, steigen)), A.folge((0, ruhe), (1, ausholen)))),
              'strike': (5, zusammen(A.folge((0, steigen), (.42, stossen), (.6, stossen), (1, null)), A.folge((0, ausholen), (.40, werfen_), (.6, werfen_), (1, danach)))),
-             'die': (6, zusammen(trudeln, strampeln))}
+             'die': (6, zusammen(A.folge((0, null), (.35, kippen), (.75, liegt), (1, liegt)), A.folge((0, ruhe), (.3, zappeln), (.75, schlaff), (1, schlaff))))}
     return Einheit(verbund, 1.30, anims, flug=1.5)

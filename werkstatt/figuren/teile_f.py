@@ -119,7 +119,7 @@ def gebiss(fig, n=5, hauer=0., saat=0):
 
 def tieraugen(fig, st, k=1.):
     """Kleines Licht vor den Augäpfeln, damit der Blick auch in Spielgröße zu sehen ist."""
-    m, h = kopfmass(fig)
+    h = kopfmass(fig)[1]
     for g in (1, -1):
         v = fig.augen.v[fig.augen.v[:, 0] * g > 0]
         p = v[np.argmin(v[:, 1])]
@@ -173,7 +173,7 @@ def zahnkette(fig, n=15, tief=.10, saat=0, k=1., st=None):
 
 def nasenknochen(fig):
     """Knochen quer durch die Nase."""
-    m, h = kopfmass(fig)
+    h = kopfmass(fig)[1]
     p = nase(fig) + (0, .20 * h[1], .06 * h[2])
     b = .34 * h[0]
     N = kapsel(p - (b, 0, 0), p + (b, 0, 0), .032 * h[0], n=8, m=4)

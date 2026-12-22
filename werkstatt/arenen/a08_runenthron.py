@@ -109,20 +109,20 @@ def bau(sc):
 
 
 def abendglut(r, x, y):
-    return tonung(himmelskante(r), '#251c2a', '#ecc896', .30)
+    return tonung(himmelskante(r), '#28182a', '#f4bd7e', .40)
 
 
 GEMAELDE = dict(
     auge=(-1.9, -15., 8.), blick=(.3, 6., .8), brenn=21,
-    himmel=('#272a38', '#b87a48'), wolken=('#262430', '#d79a62', .74),
+    himmel=('#2a2a3c', '#cc7638'), wolken=('#2a2432', '#e69a58', .84),
     berge=(('#6a5548', .075), ('#4a3c36', .035)), dunst=('#a8805a', 18., 60., .74),
-    sonne=(.50, .26, .13, '#ffc48c', .62), belichtung=1.05, nachher=abendglut)
+    sonne=(.52, .25, .13, '#ffb878', .85), belichtung=1.05, nachher=abendglut)
 
 
 def buehne(sc):
     fernland(sc, hoehe, zonen, [lage('withered_grass', 9., '#a8966c', .5, .7)] * 4)
     ohne_sonne(sc)
-    B.sonne(sc, (3, 30, 14), 6.0, '#ffb26a', 3.)      # sie steht hinter dem Thron
+    B.sonne(sc, (4, 30, 21), 6.0, '#ffb26a', 3.)      # hinter dem Thron, so hoch, dass sie sich nicht im Fluss spiegelt
     B.sonne(sc, (-12, -9, 9), 2.3, '#dcb8a4', 12.)
     st = S.fels(**{**STEIN, 'skala': .4})
     for o in THRON:

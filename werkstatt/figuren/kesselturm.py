@@ -51,12 +51,12 @@ def pechknecht():
     fig = gerippe(1.70, S.knochen('#c4b28c', '#5f4a30'), weg=())
     m, h = kopfmass(fig)
     trage(fig, 'kopf', [('augen', summe([kugel(.013, 8, 6, (g * .045, 0, 0)) for g in (1, -1)]), S.glut('#ff5a14', '#ffb050', 5.))], ort=m + (0, -h[1] * .60, -h[2] * .02))
-    gugel(fig, S.tuch(team='haupt'), 1.16, offen=(.80, .96, -.24), schulter=2.0, bis=-2.1, zipfel=.32, saat=3)
+    gugel(fig, S.tuch(team='haupt'), 1.16, offen=(.88, 1.26, -.06), ueber=.10, schulter=2.0, bis=-2.1, spitze=.10, zipfel=.32, saat=3)
     fig.teil('schuerze', fig.rock(.72, .30, weite=.06, falten=5, tiefe=.012, bogen=(-78, 78), nu=36, ab=.045, zipfel=.08), S.leder('#3d2a1c', '#140c07', boden=.5), schwung=wehen(.02))
     fig.teil('schurz', fig.rock(.60, .34, weite=.05, falten=7, zipfel=.12, bogen=(100, 260), nu=36, ab=.035), S.tuch(team='haupt'), schwung=wehen(.03))
     fig.teil('gurt', fig.guertel(.60, .045, ab=.048), S.leder())
     gib(fig, 'R', kelle(), 1.0, dreh=0)
-    grund = Haltung().rumpf(14, dreh=-8).kopf(4, dreh=8).bein('L', vor=16, seit=10, knie=20).bein('R', vor=-12, seit=10, knie=16, ein=-14)
+    grund = Haltung().rumpf(14, dreh=-8).kopf(-28, dreh=8).bein('L', vor=16, seit=10, knie=20).bein('R', vor=-12, seit=10, knie=16, ein=-14)
     spiegel_ = (KESSEL + (0, 0, .24) - STAND) / KNOCHENMANN      # Pechspiegel im Kessel, vom Knecht aus gesehen
     def halten(h, tip, richtung, d=-.34):
         r = norm(np.asarray(richtung, float))
@@ -64,9 +64,9 @@ def pechknecht():
         h.mitgreifen('L', d)
         return fest(h, 'L', 'R')
     warten = halten(Haltung(grund), spiegel_ + (.03, -.02, .16), (.16, -.90, -.36))
-    schoepfen = halten(Haltung(grund).rumpf(26, dreh=-4).kopf(-4), spiegel_ + (0, 0, .02), (.12, -.84, -.52))
-    hoch = halten(Haltung(grund).rumpf(-8, dreh=-22).kopf(6, dreh=20), (-.36, .10, 2.15), (.05, .55, .85))
-    wurf = halten(Haltung(grund).rumpf(24, dreh=14).kopf(-6).bein('L', vor=30, seit=10, knie=36), (.10, -1.52, 1.86), (.04, -1., .34))
+    schoepfen = halten(Haltung(grund).rumpf(26, dreh=-4).kopf(-34), spiegel_ + (0, 0, .02), (.12, -.84, -.52))
+    hoch = halten(Haltung(grund).rumpf(-8, dreh=-22).kopf(-10, dreh=20), (-.36, .10, 2.15), (.05, .55, .85))
+    wurf = halten(Haltung(grund).rumpf(24, dreh=14).kopf(-34).bein('L', vor=30, seit=10, knie=36), (.10, -1.52, 1.86), (.04, -1., .34))
     return fig, warten, schoepfen, hoch, wurf
 
 

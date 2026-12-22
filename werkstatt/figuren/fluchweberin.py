@@ -5,11 +5,11 @@ from figuren.teile_e import *
 
 
 def bau():
-    zuege = Gesicht().wangen(.75, .75).braue(.25, .5).nase(.05, -.2).kinn(-.05, -.35, .1).mund(0, -.3, 1.6)
+    zuege = ernst(Gesicht().wangen(.6, .75).nase(.05, -.2).zug((.62, -.45, -.62), (.40, .7, .34), (-.12, 0, 0)))
     fig = Mensch('frau', hoehe=1.80, haut=S.haut('#b9b2a4', '#8a7f86', '#4a4a42', .45, .55, falten=.10, adern=.7), formen=zuege, masse={'kopf': (1.10, 1.10), 'hals': (1.08, .95), 'hand': (1.45, 1.15), 'finger': (1.75, 1.0), 'oarm': (1.02, .90), 'uarm': (1.04, .88), 'brust': (1., .96), 'bauch': (1.02, .92), 'fuss': 1.05})
     f = fig.h / 1.8
     # Schlamm über den Augen, in Bahnen über Wangen und Kinn gelaufen
-    bemalen(fig, [((0, -.8, -.08), (.95, .8, .20), '#14130f', .95), ((.34, -.9, -.42), (.07, .5, .42), '#14130f', .9), ((.56, -.8, -.36), (.05, .5, .26), '#14130f', .8), ((0, -.95, -.98), (.06, .5, .30), '#14130f', .9), ((0, -1., -.73), (.20, .4, .05), '#2a2024', .8)])
+    bemalen(fig, [((0, -.8, .08), (.95, .8, .19), '#14130f', .95), ((.40, -.9, -.26), (.07, .5, .40), '#14130f', .9), ((.60, -.8, -.18), (.05, .5, .26), '#14130f', .8), ((0, -.95, -.80), (.06, .5, .24), '#14130f', .9), ((0, -1.1, -.54), (.19, .4, .06), '#2a2024', .8)])
     fig.teil('augen', fig.augen, S.auge('#c8d8a0', '#6a6660', 1.0))
     moor = S.tuch('#34332a', '#15140f', boden=.55, dreck=.8)
     lumpen = S.tuch('#4a4334', '#1e1a13', boden=.5, dreck=.8)
@@ -61,6 +61,7 @@ def bau():
         fig.starr(f'knochen{i}', rohr([p, p + v3(0, -.01, -.05 * f)], .003, 5) + (rohr([(0, 0, 0), (.004, 0, -l * .5), (0, 0, -l)], [.012, .0075, .013], 8, 12)).skaliert(f).verschoben(*(p + v3(0, -.01, -.05 * f))), 'huefte', bein)
     # Haar: in schweren nassen Strähnen über Rücken und Schultern
     haar = S.haar('#12100f', '#2f2a28')
+    haarkappe(fig, haar)
     langhaar(fig, haar, 330, .545, .0095, 40, 2, .6)
     # Geweihkrone auf einem Wulst aus Wurzeln und Moos
     m, h = kopfmass(fig)

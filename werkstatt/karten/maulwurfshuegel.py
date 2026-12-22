@@ -36,12 +36,12 @@ def szene():
     w, d = fig('wicht'), fig('dornwerfer')
     steigt = Haltung(w.anims['idle'][1](0)).rumpf(44, dreh=-14).kopf(-46, dreh=10).bein('L', vor=100, knie=96, seit=20).bein('R', vor=10, knie=60, seit=12)
     steigt.boden = False
-    steigt.greif('R', (.46, -.42, .52), (.25, -.25, .95))
+    lege(w.fig, steigt, 'R', (-.36, -.12, 1.14), (-.05, .30, 1), pol=(1, .8, -.3))
     lege(w.fig, steigt, 'L', (.36, -.52, .46), (.2, -.9, .2), pol=(1, .2, .3)).faust('L', .45, .4)
     draengt = Haltung(d.anims['idle'][1](.4)).rumpf(26, dreh=-10).kopf(-26, dreh=12)
     draengt.boden = False
     late = Haltung(w.anims['windup'][1](1)).kopf(-8, dreh=16)
-    gruppe = [(w.fig, steigt, (-.10, -.18, -.02), -10), (d.fig, draengt, (.42, .52, -.28), -26), (w.fig, late, (-1.02, .62, .30), 4)]
+    gruppe = [(w.fig, steigt, (.0, -.18, -.02), -4), (d.fig, draengt, (.50, .52, -.28), -26), (w.fig, late, (-.66, 1.45, .16), -2)]
     laterne = v3(.62, -.42, .30)
     licht_ = [(stein((.045, .045, .075), 2, .2, 10).verschoben(*laterne), S.glut('#ff8a2a', '#ffe0a0', 16.)), (summe([zylinder(laterne + (x, y, -.10), laterne + (x, y, .12), .007) for x in (-.07, .07) for y in (-.07, .07)]) + kasten(.18, .18, .03, .008).verschoben(*(laterne + (0, 0, -.11))) + drehteil([(.13, .12), (.05, .20), (0, .21)], 4, deckel=False).verschoben(*laterne) + ring(.05, .008, 14, 5).gedreht('x', 90).verschoben(*(laterne + (0, 0, .25))), S.schwarzstahl())]
     zimmerung = summe([balken((-.62, .06, -.5), (-.52, .02, .62), .10), balken((.66, .06, -.5), (.56, .02, .60), .10)])

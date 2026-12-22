@@ -119,7 +119,7 @@ def bau(sc):
 
 
 def frostluft(r, x, y):
-    return tonung(himmelskante(r), '#101d30', '#d2dfea', .34)
+    return tonung(himmelskante(r), '#0b1c3a', '#c4daf2', .52)
 
 
 GEMAELDE = dict(
@@ -131,15 +131,22 @@ GEMAELDE = dict(
 
 def buehne(sc):
     fernland(sc, hoehe, zonen, [lage('snow_field_aerial', 16., '#a9b1b8', .8, .3)] * 4)
-    berg = bergstoff('#525c6a', '#222932', '#a9bacd', '#64809f', .50, -9.)
+    berg = bergstoff('#525c6a', '#222932', '#b9cadc', '#7390b2', .40, -9.)
     ding(sc, [(bergmassiv(44, 26, 27, 3), berg)], (-26, 46, -2), 24)
     ding(sc, [(bergmassiv(46, 28, 30, 5), berg)], (27, 48, -2), -22)
     ding(sc, [(bergmassiv(80, 26, 40, 8), berg)], (4, 96, -4), 4)
     # Die Feste sperrt den Sattel: Felssockel, Sperrmauer, dahinter die Hauptburg
     ding(sc, [(klippe(34, 9.5, 6, .9, 2.2, 190, 70, .22, .12, .3), berg)], (0, 34, -1.))
-    plan = [('mauer', -15, 38, 15, 38, 7.5), ('rund', -9.6, 37.6, 2.5, 11.5, 0), ('rund', 10.4, 37.6, 2.7, 12.5, 6.5), ('eck', -3.1, 37, 2.6, 2.8, 11, 3), ('eck', 3.1, 37, 2.6, 2.8, 11, 3), ('tor', 0, 36.2, 4, 8.6),
-            ('eck', -5.4, 46, 8, 6.5, 16, 5.5), ('eck', 3.4, 47, 7, 7, 25, 0), ('eck', 4.6, 47.4, 3.2, 3.2, 29.5, 4.5), ('rund', 9.4, 46, 2.0, 17.5, 6), ('rund', -11.4, 46, 2.2, 15, 6)]
-    ding(sc, mit_schnee(feste(plan, S.fels('#59636f', '#2f3740', 0., .22, .2), S.fels('#39424d', '#1e242c', 0., .3), 9, fensterlicht('#ffc27a', 2.2), .5), .16, .5), (0, 0, 6.5))
+    plan = [('mauer', -21, 38, 21, 38, 9.5), ('rund', -9.6, 37.6, 2.7, 13.5, 0), ('rund', 11.4, 37.4, 3.2, 14.5, 0), ('eck', -3.1, 37, 2.8, 2.8, 12.5, 0), ('eck', 3.1, 37, 2.8, 2.8, 12.5, 0), ('tor', 0, 36.2, 4, 9.5),
+            ('eck', -6.4, 46, 9, 7, 14.5, 4.5), ('eck', 4.4, 47, 8.5, 8, 20.5, 0), ('eck', 6.4, 47.6, 3.4, 3.4, 23.5, 3.5), ('rund', 11.4, 46, 2.1, 16.5, 5), ('rund', -13.4, 46, 2.4, 15, 0)]
+    ding(sc, gestellt(mit_schnee(feste(plan, S.fels('#59636f', '#3c4550', 0., .14, .1), S.fels('#39424d', '#1e242c', 0., .3), 9, fensterlicht('#ffc27a', 2.2), .5), .20, .5), (0, 9.5, 5.6), .80))
+    # Eis hängt in Vorhängen von der Mauerkrone
+    rg = np.random.default_rng(21)
+    T = []
+    for x in np.r_[rg.uniform(-15, -9.4, 34), rg.uniform(-6.2, -3.4, 16), rg.uniform(3.4, 7.2, 22), rg.uniform(11, 15, 24)]:
+        l, r = rg.uniform(1.2, 5.6), rg.uniform(.10, .26)
+        T.append(drehteil([(.01, -l), (r * .35, -l * .6), (r * .8, -l * .2), (r, 0)], 8).genarbt(.05, 1.4, int(l * 90)).verschoben(x, 39.45 + rg.normal() * .06, 13.2 + rg.normal() * .15))
+    ding(sc, [(summe(T), S.eis('#a9c8dc', '#4c7896', .25))])
     # Erfrorene Wachen an der Furt
     for i, (x, y, d) in enumerate(((-3.0, -2.7, 20), (-1.5, -2.2, -10), (2.6, 2.5, 200), (3.5, 3.0, 160))):
         ding(sc, erfrorener(i), (x, y, 0), d + 180, 1.15)

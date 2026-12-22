@@ -1,7 +1,7 @@
 """Wachturm: der Bogenschütze steht zwischen den Zinnen im vollen Auszug, feindliche Pfeile stecken im Mauerwerk, darunter hängt das Banner."""
 from karten import *
 from figuren.aussenturm import schuetze
-from figuren.teile_c import bogen_an, bogenschuss
+from figuren.teile_c import bogen_an, bogenschuss, koecher, koerperpunkt, riemen, schulterkragen
 from figuren.teile_tuerme import bruchstein, eckstein, moertel, altholz, fuer_karte, kragring, rundkrone, rundturm, wandfackel, wappentuch
 
 RAD, H = 1.0, 2.15
@@ -11,20 +11,23 @@ def krone():
     """Oberer Teil des Turms in Feldmaß, Mauerwerk wie beim Bergfried."""
     st = bruchstein(.12)
     mauer_, kern = rundturm(RAD, H, lage=.175, block=.30, saat=2)
-    T = [(mauer_, st), (kern, moertel()), (kragring(RAD, 20, H + .02, .13, .11, .24, .5), eckstein()), (rundkrone(RAD + .14, H + .02, .20, .30, 9, 4, weg=(0,), breit=.36, versatz=-90), st), (boden_rund(RAD, H + .06, .08), altholz(1))]
-    for w in (-34, 38): T += [(n.gedreht('z', w), s) for n, s in wappentuch((0, -RAD - .20, H + .18), .58, 1.15, risse=.22, saat=50 + w, bild=.9)]
-    T += [(n.gedreht('z', 2), s) for n, s in wandfackel((0, -RAD - .02, H - .74), 1.3, 3)]
-    pfeile = []
-    for a, z, w in ((-12, H - .20, -112), (14, H - .42, -98), (-60, H + .30, -120)):
-        for _, n, _s in R.pfeil(.80)[:1] + R.pfeil(.80)[2:]: pfeile.append(n.skaliert(-.62, .62, -.62).verschoben(0, 0, .02).gedreht('x', w + 180).verschoben(0, -RAD - .44, z).gedreht('z', a))
-    return T + [(summe(pfeile), S.holz('#9a8462', '#4a3a26'))]
+    T = [(mauer_, st), (kern, moertel()), (kragring(RAD, 20, H + .02, .13, .11, .24, .5), eckstein()), (rundkrone(RAD + .14, H + .02, .20, .34, 8, 4, breit=.38, versatz=22.5), st), (boden_rund(RAD, H + .06, .08), altholz(1))]
+    T += wappentuch((0, -RAD - .20, H + .14), .74, 1.30, risse=.24, saat=5, bild=.85)
+    for w in (-37, 37): T += [(n.gedreht('z', w), s) for n, s in wandfackel((0, -RAD - .02, H - .62), 1.3, 3)]
+    schaft, federn = R.pfeil(.80)[0][1], R.pfeil(.80)[2][1]
+    pfeile = summe([(schaft + federn).skaliert(.62).gedreht('x', w).verschoben(0, -RAD - .40, z).gedreht('z', a) for a, z, w in ((-22, H - .28, -70), (24, H - .72, -84), (-52, H + .32, -62))])
+    return T + [(pfeile, S.holz('#9a8462', '#4a3a26'))]
 
 
 def szene():
     f, ruhe, _ = schuetze()
     f.teile = [t for t in f.teile if t.name not in ('bogen', 'griff', 'sehne')]          # hier mit gespannter Sehne und Pfeil
-    bogen_an(f, 1.70, .18, .03, (.024, .010), holz=S.holz('#5a3a22'), pfeil=.86)
-    stand = Haltung().dreh('huefte', 'z', -34).rumpf(2, dreh=-34).kopf(4, neig=5, dreh=58).bein('L', vor=20, seit=12, knie=18, ein=-4).bein('R', vor=-14, seit=12, knie=10, ein=-24)
-    zug = bogenschuss(f, ruhe, stand, (-.03, -.80, 1.44), (-.085, .015, 1.50), (.10, 0, 1))[0](1.)
+    bogen_an(f, 1.62, .18, .03, (.024, .010), holz=S.holz('#5a3a22'), pfeil=.86)
+    leder = S.leder('#4a3020')
+    schulterkragen(f, S.kette(), .855, .70, .05, .050, 5, 0, 0, .8, 'kettenkragen')
+    riemen(f, (.10, .80), (-.12, .60), leder, .050, .012, .075)
+    trage(f, 'huefte', koecher(.50, .062, 9, leder), koerperpunkt(f, -110, .42, .10), 1., rot('y', -14) @ rot('x', 10))
+    stand = Haltung().dreh('huefte', 'z', -34).rumpf(2, dreh=-34).kopf(-14, neig=5, dreh=58).bein('L', vor=20, seit=12, knie=18, ein=-4).bein('R', vor=-14, seit=12, knie=10, ein=-24)
+    zug = bogenschuss(f, ruhe, stand, (-.03, -.80, 1.46), (-.085, .015, 1.50), (.10, 0, 1))[0](1.)
     k = 1.62
-    return dict(gruppe=[(f, zug, (-.08, -1.02, (H + .24) * k), 32, 1.08)], stimmung='sturm', el=-5, hoehe=3.5, mitte=(H + .24) * k + .62, fuell=2.2, glanz=1.1, extra=fuer_karte(krone(), k, (0, 0, 0)))
+    return dict(gruppe=[(f, zug, (-.20, -1.16, (H + .22) * k), 30, 1.10)], stimmung='sturm', el=-7, hoehe=4.35, mitte=(H + .22) * k + .42, fuell=2.6, glanz=1.1, extra=fuer_karte(krone(), k, (0, 0, 0)))

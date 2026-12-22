@@ -50,7 +50,7 @@ def bau(sc):
         lage('rocky_terrain_02', 5., '#c6c2ae', 1.05, .55, .8, rauheit=.6),
         lage('brown_mud_03', 4., '#b4aea6', .92, .35, .8, rauheit=.32),
         lage('aerial_rocks_02', 4.5, '#a2a8aa', .66, .28, 1.1, rauheit=.5),
-        lage('stone_pathway', 4., '#aab6bd', .74, .10, 1., rauheit=.45)])
+        lage('stone_pathway', 4., '#aab4b8', .56, .12, 1.1, rauheit=.55)])
     wasser(sc, '#0c1417', '#36474a', welle=1.5)
     meer(sc)
     for i, x in enumerate((-5.5, 5.5)):
@@ -85,9 +85,11 @@ def buehne(sc):
     st = schiefer(.30)
     # der große Stein mit eingehauenen Zeichen
     ding(sc, [(menhir(8.0, 1.10, 63, .55), st)], (4.0, 5.2, -.7), -16)
-    for i, (x, y, h, d, s) in enumerate([(-8.4, 10.2, 4.6, 10, 41), (-10.4, 13.6, 5.2, -15, 42), (-7.4, 16.6, 4.8, 25, 43), (-3.4, 17.6, 4.4, 0, 44), (5.4, 17.8, 5.0, -8, 45), (3.0, -4.4, 1.5, 12, 46), (7.9, 3.2, 3.4, 20, 47)]):
+    for i, (x, y, h, d, s) in enumerate([(-9.4, 10.2, 4.6, 10, 41), (-11.4, 13.6, 5.2, -15, 42), (-12.6, 17.6, 4.8, 25, 43), (6.6, 17.8, 5.0, -8, 45), (7.9, 3.2, 3.4, 20, 47)]):
         ding(sc, [(menhir(h, .95, s, .6), st)], (x, y, -.4), d)
-    ding(sc, [(kasten(3.9, 1.2, .75, .12).genarbt(.09, 1.3, 4), st)], (-9.4, 11.9, 4.35), 122)
+    ding(sc, [(kasten(3.9, 1.2, .75, .12).genarbt(.09, 1.3, 4), st)], (-10.4, 11.9, 4.35), 122)
+    vorn = lambda X, Y: 1. * (np.abs(X - 7.2 + .5 * (Y + 9)) > 1.4) * (rauh(X, Y, .6, 3) > -.1)
+    streue_im_wind(sc, windgras(('#59633f', '#b0aa7c'), .95, 30, .009, .20, wind=(.8, .3), schwer=.55), orte(420, lambda x, y: x * 0, vorn, 3, 0, (-3, 8.5, -8.5, -2.2)), (.6, 1.3))
     wand = schichtfels('#565c5e', '#1e2224', '#7f8686', .55, .6)
     ding(sc, [(felswand([(-60, 70), (-42, 60), (-31, 50), (-25.5, 40), (-29, 31), (-44, 24)][::-1], 12., 5, .42, 2.6, .20, 14.).verschoben(0, 0, -5.4), wand)])
     ding(sc, [(felswand([(-30, 120), (-10, 112), (6, 118), (20, 108), (44, 120)], 15., 8, .9, 4., .22, 20.).verschoben(0, 0, -6.), wand)])
@@ -103,11 +105,12 @@ def sturm(r, x, y):
         m = x0 + (y - .10) * -.22
         strahl = np.exp(-((x - m) / (b * (1 + 2.2 * np.clip(y - .08, 0, 1)))) ** 2) * glattstufe(.06, .16, y) * glattstufe(.40, .30, y) * k
         r = r + strahl[..., None] * np.array([.86, .90, .86])
+    r = nebelband(r, x, y, .075, .040, '#28333b', 1., 11)      # eine dunkle Wolkenbank zieht herein
     r = nebelband(r, x, y, .365, .022, '#a9b6b8', .50, 3)
     r = regen(r, x, y, .11, .26, 5)
     return kraeftiger(tonung(r, '#16222b', '#c9d6cc', .30), 1.5, 1.08)
 
 
-GEMAELDE = dict(auge=(7.6, -12.2, 3.0), blick=(-.5, 12., -2.7), brenn=28, belichtung=1.15,
-                himmel=('#27323b', '#a3b0ae'), wolken=('#171e24', '#a3b0b0', .72), berge=(),
+GEMAELDE = dict(auge=(7.6, -12.6, 3.9), blick=(-.5, 12., -1.9), brenn=28, belichtung=1.35,
+                himmel=('#27333d', '#b3c1bd'), wolken=('#161e25', '#aab8b6', .86), berge=(),
                 dunst=('#8b9a9e', 14., 190., .92), sonne=(.33, .13, .085, '#dfe9e0', .6), nachher=sturm)

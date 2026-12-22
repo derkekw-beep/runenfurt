@@ -53,12 +53,13 @@ def leib():
     w.teil('schaedel', n.teil(rand_dazu(n, kahl)).aufgeblasen(-.004), kn)
     ku = Muskeln(M, o)
     ku.zug('kiefer', [(.054, .09, -.105), (.036, .25, -.100), (.014, .42, -.078)], [.030, .020, .019], .02, paar=True)
+    ku.zug('kiefer', [(.054, .10, -.100), (.062, .062, -.062), (.064, .050, -.012)], [.027, .024, .015], .02, paar=True)   # aufsteigender Ast zum Gelenk
     w.starr('unterkiefer', ku.netz(.0105, 1), 'kiefer', kn)
     zaehne = lambda z, r: sum((zylinder(ort(g * (.046 - .004 * i), .20 + .030 * i, z), ort(g * (.046 - .004 * i), .20 + .030 * i, z + r * (.026 + .006 * (i % 2))), .010, .002, 6) for g in (1, -1) for i in range(7)), LEER)
     w.starr('zaehne_oben', zaehne(-.046, -1), 'kopf', kn)
     w.starr('zaehne_unten', zaehne(-.082, 1), 'kiefer', kn)
-    w.starr('nasenloch', sum((kugel((.012, .010, .018), 8, 6).matrix(M, ort(g * .018, .527, -.006)) for g in (1, -1)), LEER), 'kopf', S.glatt('#060403', .9))
-    w.starr('augen', sum((kugel(.0165, 10, 8, ort(g * .062, .150, .022)) for g in (1, -1)), LEER), 'kopf', S.glut('#9fd84a', '#f0ffb0', 5.))
+    w.starr('nasenloch', sum((kugel((.010, .007, .015), 8, 6).matrix(M, ort(g * .017, .522, -.004)) for g in (1, -1)), LEER), 'kopf', S.glatt('#060403', .9))
+    w.starr('augen', sum((kugel(.0125, 10, 8, ort(g * .061, .153, .022)) for g in (1, -1)), LEER), 'kopf', S.glut('#8a9a3a', '#dcd890', 3.))
     # Krumme Hauer, einer abgebrochen
     w.starr('hauer', rohr([ort(.034, .38, -.075), ort(.100, .42, -.060), ort(.150, .41, .040), ort(.125, .33, .150)], [.019, .020, .015, .001], 8, 16).genarbt(.0012, 50), 'kiefer', kn)
     w.starr('hauer_ab', rohr([ort(-.034, .38, -.075), ort(-.098, .42, -.060), ort(-.125, .42, -.005)], [.019, .020, .016], 8, 10).genarbt(.002, 60), 'kiefer', kn)

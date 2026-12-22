@@ -11,4 +11,4 @@ def szene():
             pol=(1, .3, -.8))
         h.bein('L', vor=22 + 3 * (i % 3), knie=22, seit=7)
         reihe.append((e.fig, h, (-.50 + i * .37, i * .74), -10))
-    return dict(gruppe=reihe, stimmung='burg', el=5, hoehe=2.30, mitte=1.20)
+    return dict(gruppe=reihe, stimmung='burg', el=5, hoehe=2.30, mitte=1.20, belichtung=1.3, fuell=2.2)

@@ -1620,7 +1620,7 @@ function showOffline() {
   const zeig = (da, alle) => { fill.style.width = `${alle ? Math.round(100 * da / alle) : 0}%`; text.textContent = `${fmt(da)} von ${fmt(alle)} Bildern gespeichert`; bar.classList.toggle('voll', alle > 0 && da >= alle); };
   const stand = s => {
     zeig(s.da, s.alle); const voll = s.da >= s.alle; go.disabled = voll; go.textContent = voll ? 'Alles gespeichert' : s.da ? 'Rest laden' : 'Jetzt laden';
-    note.textContent = voll ? 'Du kannst jetzt ganz ohne Netz spielen.' : `Es fehlen noch etwa ${Math.max(1, Math.round((s.alle - s.da) * 0.2))} MB.`;
+    note.textContent = voll ? 'Du kannst jetzt ganz ohne Netz spielen.' : `Es fehlen noch etwa ${Math.max(1, Math.round((s.alle - s.da) * offline.MB_JE_BILD))} MB.`;
     return voll;
   };
   go.disabled = true;
@@ -1696,7 +1696,7 @@ function startDraft(extra = {}) {   // extra: weitere Angaben für startBattle (
 const B = { arena: null, g: null, ai: null, auto: null, acc: 0, last: 0, sel: null, ghost: null, paused: false, running: false, endAt: 0, drag: null, flags: {}, hand: [], next: null };
 // Belagerung (Überleben): Lager, Ansagen im Kampf und Morgenbericht stehen in ueberleben-ui.js
 const survUi = createSurvUi({ el, fmt, sfx, B, P, art, inset: px => { rand.mehr = px; renderer.setInset(rand.oben + px, rand.unten); }, banner: t => banner(t), toast: (t, ms) => toast(t, ms), openSheet, closeSheet, setDismiss: fn => { sheetDismiss = fn; }, profile: () => profile, save, today, start: o => startBattle(o), auto: () => !!B.auto || SPEED > 1,
-  mileRow, rewardParts, collected: (b, loot, title) => { collected(b, loot, title); if (loot && !loot.box) survUi.sheet(); }, askHelp: go => { if (!profile.seenHelp) showHelp(go); else go(); }, back: () => { if (screen === 'battle') { B.running = false; show('home'); } showModes(); } });
+  mileRow, rewardParts, collected: (b, loot, title) => collected(b, loot, title, () => survUi.sheet()), askHelp: go => { if (!profile.seenHelp) showHelp(go); else go(); }, back: () => { if (screen === 'battle') { B.running = false; show('home'); } showModes(); } });
 const modiUi = createModiUi({ el, fmt, sfx, P, profile: () => profile, save, today, start: o => startBattle(o), draft: o => startDraft(o), surv: () => survUi.sheet(), survOpen: () => survUi.open(), openSheet, closeSheet, setDismiss: fn => { sheetDismiss = fn; }, cardEl, art, gemaelde: (...a) => gemaelde(...a),
   rewardParts, mileRow, collected: (b, loot, title, dann) => collected(b, loot, title, dann), askHelp: go => { if (!profile.seenHelp) showHelp(go); else go(); }, untilMidnight, render: () => render(), home: () => { closeSheet(); B.running = false; show('home'); }, fast: () => SPEED > 1,
   rnd: () => { let q = ((Number(params.get('seed')) || Date.now()) >>> 0) || 1; return () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296); } });
@@ -2144,7 +2144,7 @@ const karteVon = typ => CARD_IDS.find(id => CARDS[id].unit === typ) || CARD_IDS.
 function nachtEnde() {
   const L = B.nacht, auf = B.gaveUp; B.gaveUp = false; B.nacht = null;
   if (auf) { survUi.sheet(); return; }   // abgebrochen: unterbrochen() entscheidet dort
-  const b = U.nachNacht(L, B.g), buch = U.buche(profile, L, { wann: Date.now() }), res = P.applyResult(profile, { winner: b.sieg ? 0 : 1, nacht: !buch.zaehlt, level: B.level, crowns: 0, foe: B.foe, when: Date.now(), mode: 'ansturm', dayMode: Modi.eventOfDay(today()) === 'ansturm', ...B.count });
+  const b = U.nachNacht(L, B.g), buch = U.buche(profile, L, { wann: Date.now() }), res = P.applyResult(profile, { winner: b.sieg ? 0 : 1, nacht: !buch.zaehlt, level: B.level, ki: '', crowns: 0, foe: B.foe, when: Date.now(), mode: 'ansturm', dayMode: Modi.eventOfDay(today()) === 'ansturm', ...B.count });
   save(); sfx(b.sieg ? 'win' : 'lose'); survUi.morgen(L, b, buch, res);
 }
 function finishBattle() {

@@ -1,4 +1,4 @@
-"""Gemeinsames der Arenen 2 bis 7: Felswände, Ruinen, Grabmale, Basalt, Säulen, Nebel – und das Licht und Wetter ihrer Gemälde.
+"""Gemeinsames der Arenen 1 bis 7: Felswände, Ruinen, Grabmale, Basalt, Säulen, Nebel – und das Licht und Wetter ihrer Gemälde.
 Maß wie in kit/arena.py: 1 Einheit = 1 Feld, das Spielfeld liegt bei X ±9, Y ±16."""
 import numpy as np
 import bpy
@@ -50,7 +50,7 @@ def abseits(bruecken=1.5, breit=.35):
     return lambda X, Y: (np.abs(np.abs(Y) - 1.25) < breit) * (np.abs(np.abs(X) - 5.5) > bruecken)
 
 
-def windgras(farben=('#4a553a', '#8f9468'), hoch=.4, halme=26, breit=.013, weit=.2, n=5, wind=(1., .25)):
+def windgras(farben=('#4a553a', '#8f9468'), hoch=.4, halme=26, breit=.013, weit=.2, n=5, wind=(1., .25), schwer=1.):
     """Grasbüschel, die sich alle im selben Wind legen; mit streue_im_wind aufstellen, damit die Richtung bleibt."""
     from kit.ruestung import straehnen
     r = []
@@ -59,7 +59,7 @@ def windgras(farben=('#4a553a', '#8f9468'), hoch=.4, halme=26, breit=.013, weit=
         a, q = rg.uniform(0, TAU, halme), np.sqrt(rg.uniform(0, 1, halme)) * weit
         w = np.stack([np.cos(a) * q, np.sin(a) * q, a * 0 - .02], 1)
         d = norm(np.stack([np.full(halme, wind[0] * .75), np.full(halme, wind[1] * .75), np.ones(halme)], 1) + rg.normal(size=(halme, 3)) * .22)
-        r.append([(straehnen(w, d, hoch, breit, 5, 3, .25, 1.0, i), S.haar(*farben))])
+        r.append([(straehnen(w, d, hoch, breit, 5, 3, .25 * schwer, schwer, i), S.haar(*farben))])
     return r
 
 
@@ -230,7 +230,7 @@ def hausruine(b=3.4, t=2.8, hoch=2.4, saat=0, stoff=None, holz=None):
     return [(summe(M), stoff), (summe(H), holz)]
 
 
-def saeule(hoch=3., r=.26, saat=0, bruch=True, stein_=True):
+def saeule(hoch=3., r=.26, saat=0, bruch=True):
     """Kannelierte Säule auf quadratischem Sockel; bruch: oben abgebrochen statt mit Kapitell."""
     n = 40
     a = np.linspace(0, TAU, n, endpoint=False)
@@ -356,8 +356,8 @@ def tonung(r, schatten, licht_, staerke=.35):
     return r * (1 - staerke) + ziel * staerke
 
 
-def fichten(r, x, y, baeume, farbe, licht_, fuss=None, saat=0):
-    """Malt Fichten als Schattenriss: baeume [(x, Fußzeile, Höhe, Breite)] im Bild 0..1. licht_: Farbe der hellen Zweige, fuss: Dunst, in dem die Stämme stehen."""
+def fichten(r, x, y, baeume, farbe, licht_, fuss=None, saat=0, sonne=None):
+    """Malt Fichten als Schattenriss: baeume [(x, Fußzeile, Höhe, Breite)] im Bild 0..1. licht_: Farbe der hellen Zweige, fuss: Dunst, in dem die Stämme stehen; sonne: (x, Farbe), von dort streift Licht die Zweigspitzen."""
     h, b = r.shape[:2]
     for i, (x0, y0, hoch, breit) in enumerate(baeume):
         t = (y0 - y) / hoch
@@ -368,13 +368,16 @@ def fichten(r, x, y, baeume, farbe, licht_, fuss=None, saat=0):
         t_, u_ = t[z], u[z]
         p = np.stack([u_ * 2.2 + i * 7, t_ * hoch / breit * 2.2, u_ * 0], 1)
         n, f = fraktal(p, 1.3, 4, saat + i), fraktal(np.stack([x[z] * 70 - np.abs(u_) * 3, y[z] * 210, u_ * 0], 1), 1., 3, saat + i + 50)
-        etage = t_ * (13 + i % 4) + np.abs(u_) * 1.3 + n * .7
+        etage = t_ * (10.5 + i % 4) + np.abs(u_) * 1.5 + n * .55
         saege = etage % 1                                   # hängende Astkränze: außen ausgefranst, unter jedem Kranz dunkel
-        w = np.clip(1 - t_, 0, 1) ** .92 * (.58 + .46 * (1 - saege) ** 1.2 + .30 * f + .12 * n)
+        w = np.clip(1 - t_, 0, 1) ** .92 * (.48 + .58 * (1 - saege) ** 1.1 + .26 * f + .16 * n)
         a = glattstufe(.05, -.05, np.abs(u_) - w) * glattstufe(.03, .09, t_ + f * .02)
         a = np.maximum(a, (np.abs(u_) < .035) * (t_ > -.06) * (t_ < .5))
         hell = np.clip(.75 * (1 - saege) ** 2 + .9 * f + .08, 0, 1)
         c = _hex(farbe) * (1 - hell[:, None]) + _hex(licht_) * hell[:, None]
+        if sonne:
+            streif = glattstufe(.45, 1.05, u_ * np.sign(sonne[0] - x0) / np.maximum(w, .03)) * np.clip(1.1 * (1 - saege) + .6 * f, 0, 1) * glattstufe(.05, .45, t_)
+            c = c + (_hex(sonne[1]) - c) * (streif * .6)[:, None]
         if fuss:
             d = (glattstufe(.55, -.05, t_) * .75)[:, None]
             c = c * (1 - d) + _hex(fuss) * d
@@ -389,10 +392,10 @@ def morgendunst(r, x, y):
     fern = [(q + rg.normal() * .006, .405 + rg.normal() * .004, rg.uniform(.10, .175), rg.uniform(.022, .034)) for q in (.265, .295, .325, .352, .385, .69, .715, .742, .925, .95, .985)]
     r = fichten(r, x, y, fern, '#8f7c50', '#c7a868', '#dcbd80', 3)
     r = nebelband(r, x, y, .372, .026, '#efd090', .75, 1)
-    r = fichten(r, x, y, [(.045, .445, .26, .050), (.955, .455, .28, .050), (.915, .440, .19, .036)], '#4a4a30', '#8a8250', '#c9ac74', 9)
+    r = fichten(r, x, y, [(.045, .445, .26, .050), (.955, .455, .28, .050), (.915, .440, .19, .036)], '#4a4a30', '#8a8250', '#c9ac74', 9, (.40, '#eccb86'))
     r = nebelband(r, x, y, .468, .018, '#d6ba84', .55, 6)
     r = lichtbahnen(r, x, y, (.40, .235), '#ffe2a6', .34, 4, 1.8)
-    r = fichten(r, x, y, [(.985, .97, .80, .165), (.035, 1.02, .94, .180)], '#14170d', '#5a5e34', None, 21)
+    r = fichten(r, x, y, [(.985, .97, .80, .165), (.035, 1.02, .94, .180)], '#14170d', '#5a5e34', None, 21, (.40, '#8a7038'))
     vorn = (glattstufe(.50, .95, y) * .45)[..., None]
     r = r * (1 - vorn) + r * _hex('#6f7458') * vorn
     return kraeftiger(tonung(r, '#1f2419', '#f8cf86', .42), 1.30, 1.10)

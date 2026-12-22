@@ -30,7 +30,7 @@ def pulverfass(fig, brennt):
     teile += [('spund', spund, S.eisen(rost=.8)), ('lunte', rohr(lunte, .011, 6, 12), S.tuch('#8a7a5a'))]
     trage(fig, 'brust', teile, ort, f, M)
     if brennt:
-        trage(fig, 'brust', [('flamme', flamme(1.5).verschoben(*lunte[1]), S.glut('#ff6a14', '#ffe6a0', 12.), dict(schwung=zuengeln))], ort, f, M)
+        trage(fig, 'brust', [('flamme', flamme(1.5).verschoben(*lunte[1]), S.glut('#e85008', '#ffb048', 4.), dict(schwung=zuengeln))], ort, f, M)
         risse = LEER
         rg = np.random.default_rng(2)
         for a in np.linspace(0, TAU, 9)[:8]:
@@ -72,7 +72,7 @@ def bau(rasend=False):
         g = fig.griff('R')[0]
         m = fig.punkt('hand.R', kern)
         B_ = fig.Gq['brust']
-        return lege(fig, h, 'L', 2 * m - g, B_ @ (np.asarray(stiel, float) * (1, 1, 1)), pol=(1, .4, -.5))
+        return lege(fig, h, 'L', 2 * m - g, B_ @ np.asarray(stiel, float), pol=(1, .4, -.5))
     ort = (-.02, -.66, -.50)
     probe = Haltung(ruhe).greif('R', ort, (.25, -.45, 1), pol=(1, .4, -.5))
     fig.stell(probe)

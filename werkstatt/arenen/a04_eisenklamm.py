@@ -1,8 +1,8 @@
 """Eisenklamm: Bergwerksschlucht mit rostiger Erde. Loren auf Schienen, Schlackehalden, Stollen im geschichteten Fels, Glut der Schmelzöfen."""
 from figuren.teile_arenen1 import *
-from kit.bauwerk import bretter, mauer, stamm, steine
+from kit.bauwerk import bretter, stamm, steine
 
-BELICHTUNG = 1.06
+BELICHTUNG = 1.2
 
 
 def klippe(): return schichtfels('#5b4538', '#1e1511', '#83695a', 1.0)
@@ -102,11 +102,11 @@ def bau(sc):
     schutt_ = lambda X, Y: np.maximum(ufer(X, Y, .9), np.maximum(.9 * glattstufe(.02, .25, halde(X, Y)), .8 * glattstufe(.3, 1.8, draussen(X, Y)) * glattstufe(-.05, .25, rauh(X, Y, .4, 8))))
     zonen = lambda X, Y: np.stack([wege(X, Y, 1.25) * .95, schutt_(X, Y), plaetze(X, Y)], -1)
     z = gelaende(sc, hoehe, zonen, [
-        lage('brown_mud_dry', 5., '#bb9480', .84, .46, .6),
+        lage('brown_mud_dry', 5., '#bb9480', .84, .46, .45),
         lage('rocky_trail', 4., '#a8a09a', .78, .25, .7),
         lage('gray_rocks', 3.2, '#8a7a70', .50, .30, 1.),
         lage('monastery_stone_floor', 3.8, '#c9b2a2', 1.15, .45, .8)])
-    wasser(sc, '#26120a', '#7a4422')
+    wasser(sc, '#1e100a', '#4e2f20')
     for i, x in enumerate((-5.5, 5.5)):
         bruecke(sc, x, i)
         ding(sc, gleis(sc, [(x, -7.7), (x, 0), (x, 7.7)], saat=i))

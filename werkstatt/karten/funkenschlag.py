@@ -4,7 +4,7 @@ from figuren.teile_zauber1 import *
 
 
 def szene():
-    st = stimmung('blitz', '#0c1220', '#2c3f58', '#1c2028', ('#b8c8e0', 1.8), ('#7fb0f0', 7.))
+    st = stimmung('blitz', '#080e20', '#1c3458', '#181e2c', ('#b0c4e8', 1.5), ('#6fa4f8', 6.))
     w = fig('wicht')
     a = w.anims
     zuckt = Haltung(a['idle'][1](0)).rumpf(-18, dreh=10, neig=-8).kopf(-6, dreh=-14, neig=10).dreh('kiefer', 'x', 18).bein('L', vor=24, knie=30, seit=26).bein('R', vor=-12, knie=34, seit=26)
@@ -23,17 +23,17 @@ def szene():
     haupt = blitz((.95, .9, 3.9), spitze, .042, .15, 5, 6, duenn=.75)
     neben = [blitz(spitze, brust + (0, -.16, 0), .013, .22, 3, 8, 1), blitz(hand_l, fern[1] + (-.05, -.15, 0), .016, .20, 5, 12, 1), blitz(brust + (-.1, -.18, 0), fern[0], .016, .20, 5, 14, 1),
              blitz(fuss[0], fuss[0] + (.50, -.42, -.06), .011, .22, 3, 16, 1), blitz(fuss[1], fuss[1] + (-.52, -.35, -.06), .011, .22, 3, 18, 1)]
-    licht(spitze + (0, -.25, .1), 260, '#bcd4ff', .12)
-    licht(brust + (0, .5, .2), 160, '#8fb8ff', .2)
-    licht((0, .6, .4), 60, '#9cc0ff', .3)
+    licht(spitze + (0, -.35, .15), 80, '#a8c6ff', .12)
+    licht(brust + (0, .6, .3), 110, '#7faaff', .2)
+    licht((0, .6, .4), 24, '#8fb4ff', .3)
     q = Raum((-1.6, -.6, -.05), (1.6, 1.9, 2.6), .045)
     n = q.verzerrt(q.rauschen(.6, 5, 2, .58, ballig=True), .5, .10, 4)
     fahne = np.exp(-((q.X - .05 + .25 * np.sin(q.Z * 2.)) ** 2 + (q.Y - .55) ** 2) / (.34 + .30 * q.Z) ** 2) * glattstufe(2.6, .9, q.Z) + .9 * np.exp(-(q.Z / .30) ** 2)
     hof = q.abstand(np.vstack([z.v[::4] for z in [haupt] + neben]), .8)
-    dunst = np.clip(fahne * 1.25 - n * 1.3, 0, 1) + .30 * np.exp(-hof / .10)
-    q.wolke(dunst, rauchstoff('#8f9db4', 2.6, [(0., '#1c3c90', 0.), (.30, '#3c6cd8', .22), (1., '#a8c8ff', 1.5)]), np.exp(-hof / .17))
+    dunst = np.clip(fahne * 1.1 - n * 1.4, 0, 1) + .30 * np.exp(-hof / .10)
+    q.wolke(dunst, rauchstoff('#6f86b0', 1.7, [(0., '#1c3c90', 0.), (.30, '#2f62e0', .30), (1., '#8fb8ff', 1.5)]), np.exp(-hof / .17))
     rg = np.random.default_rng(8)
     funken = summe(rohr([p, p + d * l], [.006, .002], 5) for p, d, l in zip(spitze + rg.normal(size=(30, 3)) * .03, norm(rg.normal(size=(30, 3)) + (0, -.2, -.3)), rg.uniform(.05, .26, 30)))
-    extra = [(haupt, S.glut('#9cbcff', '#dfe8ff', 3.)), (summe(neben), S.glut('#7ea4f8', '#c8dcff', 2.2)), (funken, S.glut('#9cbcff', '#dfe8ff', 2.4))]
-    extra += himmelswand('#0a0f1a', '#24364e', '#5f86b8', 5, schein=(1.2, 4.4, 5.)) + nebelbank(5., '#263a54', .6, 3., 3)
-    return dict(gruppe=gruppe, stimmung=st, el=3, hoehe=2.5, mitte=1.20, extra=extra, dunst=0, blass=.9, fuell=.7, team=(.30, .10, .08))
+    extra = [(haupt, S.glut('#7ea8ff', '#d0e0ff', 2.3)), (summe(neben), S.glut('#5f90f8', '#b4ccff', 1.8)), (funken, S.glut('#9cbcff', '#dfe8ff', 2.4))]
+    extra += himmelswand('#070c1a', '#16294a', '#3c68ac', 5, schein=(1.2, 4.4, 5.)) + nebelbank(5., '#182c4e', .6, 3., 3)
+    return dict(gruppe=gruppe, stimmung=st, el=3, hoehe=2.5, mitte=1.20, extra=extra, dunst=0, blass=1.05, fuell=.7, team=(.30, .10, .08))

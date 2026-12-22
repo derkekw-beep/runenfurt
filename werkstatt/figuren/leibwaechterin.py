@@ -84,7 +84,7 @@ def bau():
     stiefel(fig, S.leder('#2e1f16', boden=.14), .78, .016, stulpe=.07)
     for q in 'LR':
         a, b = fig.G['oschenkel.' + q]
-        pluder(fig, 'hose' + q, a + (b - a) * .05, a + (b - a) * .80, {'oschenkel.' + q: .85, 'huefte': .15}, .158, .125, .088, 9, team,
+        pluder(fig, 'hose' + q, a + (b - a) * .05, a + (b - a) * .80, {'oschenkel.' + q: .85, 'huefte': .15}, .178, .130, .092, 9, team,
                futter)
         a, b = fig.G['oarm.' + q]
         pluder(fig, 'aermel' + q, a + (b - a) * .02, a + (b - a) * .98, 'oarm.' + q, .112, .075, .058, 7, team, futter, saat=2)
@@ -92,11 +92,18 @@ def bau():
     hemd(fig, S.kette('#6b6e72'), .014, .35, .50, .02)
     kuerass(fig, eis, .034, .024, -.10, 44)
     halsberge(fig, eis, .092, .085, .145, .05)
-    reifen(fig, eis, .662, .535, 5, .070, ab=.044, beine=.2, nu=56, name='bauchreifen')
+    reifen(fig, eis, .662, .555, 4, .045, ab=.044, beine=.2, nu=56, name='bauchreifen')
     for g in (1, -1):
-        reifen(fig, eis, .545, .415, 4, .040, (min(g * 16, g * 74), max(g * 16, g * 74)), .098, .85, 18, f'beintasche{g}',
+        reifen(fig, eis, .565, .465, 3, .030, (min(g * 16, g * 74), max(g * 16, g * 74)), .098, .85, 18, f'beintasche{g}',
                S.bronze(farbe='#7d5b34', dunkel='#38261a'))
     fig.teil('gurt', fig.guertel(.664, .036, .012, ab=.040), leder)
+    # Feldbinde: breite Schärpe von der rechten Schulter zur linken Hüfte, dort geknotet
+    binde = [(-.13, -.02, 1.46), (-.09, -.15, 1.36), (.02, -.17, 1.22), (.12, -.13, 1.10), (.18, .0, 1.03), (.12, .13, 1.08),
+             (.0, .16, 1.22), (-.10, .12, 1.38), (-.13, -.02, 1.46)]
+    riemen(fig, 'feldbinde', binde, team, .125, .066, n=60)
+    enden = fig.rock(.605, .36, weite=.10, falten=8, tiefe=.02, ab=.115, bogen=(66, 112), nu=20, nv=16, zipfel=.05)
+    fig.teil('binde_enden', enden, team, schwung=wehen(.04))
+    trage(fig, 'huefte', [('knoten', kugel((.045, .055, .045), 12, 8).genarbt(.012, 22), team)], (.235 * f, 0, fig.z(.603)), f)
     schulterplatte(fig, eis, .122, 3, hoch=.030)
     schienen(fig, eis, ('uarm',), .020, .10, .92)
     handschuh(fig, eis, .10, .010)

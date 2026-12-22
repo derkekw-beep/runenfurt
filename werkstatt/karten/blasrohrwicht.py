@@ -18,4 +18,4 @@ def szene():
     e = fig('blasrohrwicht')
     h = Haltung(e.anims['windup'][1](1))
     extra = farn((-.75, -.55, -.05), .55, 1) + farn((.78, -.35, -.05), .75, 2) + farn((.85, .9, 0), 1.2, 3) + farn((-1.0, 1.1, 0), 1.1, 4)
-    return dict(gruppe=[(e.fig, h, (.22, 0), -26)], stimmung='gift', el=1, hoehe=1.42, mitte=.84, extra=extra, fuell=1.3)
+    return dict(gruppe=[(e.fig, h, (.20, 0), -20)], stimmung='gift', el=1, hoehe=1.50, mitte=.84, extra=extra, fuell=1.3)

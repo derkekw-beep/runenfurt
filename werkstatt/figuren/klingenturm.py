@@ -3,10 +3,12 @@ oben wirft eine vermummte Messerwerferin."""
 from figuren.teile_tuerme import *
 from figuren.teile_c import schulterkragen, wadenwickel, riemen, fuehre, haube
 
-RAD, H = .66, 2.32
+RAD, H = .64, 2.50
+WEHR = .80                              # Halbmesser des hölzernen Wehrgangs
+BASALT = ('#77757a', '#605e64', '#8b898d')
 
 
-def basalt(moos=.05): return S.fels('#5d5b5c', '#232224', moos, 1.7, .3, '#3e4428')
+def basalt(moos=.05): return S.fels('#6f6d71', '#424045', moos, .9, .15, '#3e4428')
 def boeschung(z): return 1.10 - .10 * np.clip(z / 1.6, 0, 1) + .30 * np.clip(1 - z / .55, 0, 1) ** 1.5
 
 
@@ -21,13 +23,14 @@ def wurfklinge(k=1.):
 def klingenrad(ort, r=.46, klingen=8, leer=()):
     """Eisenrad auf Bock, in dessen Nabe acht Wurfklingen stecken, Spitzen nach außen."""
     x, y, z = ort
-    kl, wi = wurfklinge(1.18)
+    kl, wi = wurfklinge(1.30)
     lage = [i * 360 / klingen + 22.5 for i in range(klingen) if i not in leer]
+    kippe = lambda n: n.gedreht('x', -34)                # Rad lehnt zurück, die Klingen stehen dem Betrachter offen
     stahl = summe([kl.verschoben(0, -.05, r * .40).gedreht('y', a) for a in lage])
     wickel_ = summe([wi.verschoben(0, -.05, r * .40).gedreht('y', a) for a in lage])
     rad = summe([ring(r * .78, .026, 36, 7, 1.).gedreht('x', 90), ring(r * .30, .022, 24, 7).gedreht('x', 90), zylinder((0, -.09, 0), (0, .12, 0), .075, None, 14, .012), kugel(.050, 10, 7, (0, -.09, 0))] + [zylinder((0, 0, r * .10), (0, 0, r * .78), .013, None, 6).gedreht('y', i * 360 / klingen) for i in range(klingen)])
     bock = summe([balken((g * .30, .16, -z + H + .02), (g * .05, .10, .02), .075) for g in (1, -1)] + [balken((0, .42, -z + H + .02), (0, .10, .0), .065), balken((-.24, .15, -z + H + .20), (.24, .15, -z + H + .20), .05)])
-    return [(n.verschoben(x, y, z), s) for n, s in ((stahl, S.eisen(farbe='#a9adb2', dunkel='#5a5d62', rost=.35)), (wickel_, S.leder('#33221a')), (rad, S.schwarzstahl(rost=.6)), (bock, eiche()))]
+    return [(n.verschoben(x, y, z), s) for n, s in ((kippe(stahl), S.eisen(farbe='#a9adb2', dunkel='#5a5d62', rost=.35)), (kippe(wickel_), S.leder('#33221a')), (kippe(rad), S.schwarzstahl(rost=.6)), (bock, eiche()))]
 
 
 def galgenkaefig(ort, kaputt=False):
@@ -59,48 +62,48 @@ def schabracke(r, z, tief=.36, kaputt=False):
 
 
 def heil(kaputt=False):
-    st, hz, eis = basalt(), eiche(), S.schwarzstahl(rost=.6)
+    hz, eis = eiche(), S.schwarzstahl(rost=.6)
     T = grund(1.36, 7, 130, 20, 1.02, ('#3f3830', '#1f1b17'))
     # Turm wächst aus zerklüftetem Fels
     rg = np.random.default_rng(3)
     T.append((summe([stein((s, s * .9, s * k), i, .8, 16).gedreht('z', i * 47).verschoben(np.cos(a) * .80, np.sin(a) * .80, .10) for i, (a, s, k) in enumerate(zip(np.linspace(0, TAU, 13, endpoint=False), rg.uniform(.20, .32, 13), rg.uniform(.8, 1.5, 13)))]), S.fels('#4d4b4c', '#1c1b1c', .14, 1.4, .6, '#3e4428')))
     loch = (lambda a, z: (abs((a - 302 + 180) % 360 - 180) < 30 + 12 * np.sin(z * 11) and .95 < z < 1.75)) if kaputt else None
-    w, kern = rundturm(RAD, H, lage=.165, block=.27, saat=33, fehlt=loch, rauh=.012)
-    T += [(verzogen(w, boeschung), st), (verzogen(kern, boeschung), S.fels('#1f1d1d', '#0e0d0d', 0., 2., .1))]
+    w, kern = rundturm(RAD, H, lage=.215, block=.36, saat=33, fehlt=loch)
+    T += gemischt(verzogen(w, boeschung), BASALT, 3, .05, '#3e4428') + [(verzogen(kern, boeschung), S.fels('#1c1b1c', '#0c0b0c', 0., 1.2, .1))]
     T += scharte((-.24, -.655, 1.42), -20, .44, .06, False) + scharte((.30, -.98, .55), 20, .40, .06, False) + scharte((.27, -.665, 1.86), 22, .36, .05, False)
     # Eiserne Klammern an der Mauer
     T.append((summe([kasten(.030, .03, .30, .005).verschoben(0, -RAD * float(boeschung(np.array([z]))[0]) - .02, z).gedreht('z', a) for a, z in ((-38, 1.05), (42, 1.30), (-8, 1.95), (50, .72))]), eis))
     # Hölzerner Wehrgang auf Knaggen
     fehlt = (3, 4) if kaputt else ()
-    T.append((summe([balken((0, -.60, H - .50), (0, -.90, H - .02), .075).gedreht('z', i * 36 + 18) for i in range(10)] + [kasten(.09, .52, .09, .012).verschoben(0, -.72, H - .02).gedreht('z', i * 36 + 18) for i in range(10)]), hz))
-    T += [(boden_rund(.93, H + .05, .06, 36), hz), (bretter(1.30, 1.30, H + .06, .14, .035, 5), altholz(1))]
-    T.append((summe([kasten(.150, .035, .30, .008).verschoben(0, -.925, H + .16 + .012 * (i % 3)).gedreht('z', i / 36 * 360) for i in range(36) if i // 2 not in fehlt] + [ring(.945, .020, 48, 5, 1.6).verschoben(0, 0, H + .07)]), hz))
+    T.append((summe([balken((0, -.58, H - .46), (0, -WEHR + .03, H - .02), .075).gedreht('z', i * 36 + 18) for i in range(10)] + [kasten(.09, .40, .09, .012).verschoben(0, -WEHR + .18, H - .02).gedreht('z', i * 36 + 18) for i in range(10)]), hz))
+    T += [(boden_rund(WEHR, H + .05, .06, 36), hz), (bretter(1.08, 1.08, H + .06, .14, .035, 5), altholz(1))]
+    T.append((summe([kasten(.150, .035, .30, .008).verschoben(0, -WEHR + .005, H + .16 + .012 * (i % 3)).gedreht('z', i / 32 * 360) for i in range(32) if i // 2 not in fehlt] + [ring(WEHR + .015, .020, 48, 5, 1.6).verschoben(0, 0, H + .07)]), hz))
     # Dornenkranz
-    dorn = rohr([(0, -.93, H + .16), (0, -1.10, H + .24), (0, -1.17, H + .42), (0, -1.11, H + .62)], [.028, .026, .016, .001], 7, 12)
-    T.append((summe([dorn.gedreht('z', i * 30 + 15) for i in range(12) if i not in fehlt] + [ring(.955, .017, 48, 6, 2.2).verschoben(0, 0, H + .25)]), S.schwarzstahl(rost=.4)))
-    T.append(schabracke(.955, H + .10, .42, kaputt))
+    dorn = rohr([(0, -WEHR, H + .12), (0, -WEHR - .10, H + .26), (0, -WEHR - .17, H + .44), (0, -WEHR - .21, H + .66)], [.034, .032, .022, .001], 6, 10)
+    T.append((summe([dorn.gedreht('z', i * 30 + 15) for i in range(12) if i not in fehlt] + [ring(WEHR + .025, .017, 48, 6, 2.2).verschoben(0, 0, H + .25)]), S.schwarzstahl(rost=.4)))
+    T.append(schabracke(WEHR + .025, H + .10, .40, kaputt))
     T += wappentuch((0, -RAD - .10, H - .42), .50, 1.16, risse=.6 if kaputt else .20, saat=8, bild=.95)
-    T += galgenkaefig((-1.34, -.30, H - .06), kaputt) + klingenrad((0, .66, H + .66), leer=(1, 2, 6) if kaputt else ())
+    T += galgenkaefig((-1.22, -.30, H - .06), kaputt) + klingenrad((0, .62, H + .62), leer=(1, 2, 6) if kaputt else ())
     T += wandfackel((-.36, -.92, .60), 1., 1)
     return T
 
 
 def schaden():
     st = basalt()
-    T = geschwaerzt(heil(True), [(.45, -.55, 1.35), (.62, -.65, H + .2)], .42)
+    T = geschwaerzt(heil(True), [(.45, -.55, 1.35), (.55, -.55, H + .2)], .42)
     return T + [(quaderschutt(.35, 12, 8, .14, (.28, .18, .16)).verschoben(.82, -.95, .02), st), (steine((.75, -1.1), .45, 14, (.04, .10), 4, .05), st), (balkenschutt(.3, 4, 3, .07, (.4, .7), .16).verschoben(.8, -.95, .02), verbrannt()),
-                flamme((.44, -.60, 1.02), 1.15, 7), flamme((.62, -.70, H + .08), 1.0, 9)]
+                flamme((.44, -.60, 1.02), 1.15, 7), flamme((.55, -.58, H + .08), 1.0, 9)]
 
 
 def truemmer():
     st = basalt(.12)
     T = grund(1.36, 7, 110, 24, 1.05, ('#3f3830', '#1f1b17'))
     hoch = lambda a: .52 + .24 * np.sin(np.radians(a + 20)) + .12 * np.sin(np.radians(a * 5))
-    w, _ = rundturm(RAD, 1.0, lage=.165, block=.27, saat=33, fehlt=lambda a, z: z > hoch(a))
-    T += [(verzogen(w, boeschung), st), (quaderschutt(.80, 46, 6, .44, (.28, .19, .16)), st), (steine((0, 0), 1.02, 60, (.05, .15), 7, .30), st), (balkenschutt(.72, 9, 5, .08, (.5, 1.1), .52), verbrannt())]
+    w, _ = rundturm(RAD, 1.0, lage=.215, block=.36, saat=33, fehlt=lambda a, z: z > hoch(a))
+    T += gemischt(verzogen(w, boeschung), BASALT, 3, .12, '#3e4428') + gemischt(quaderschutt(.80, 40, 6, .44, (.34, .22, .19)), BASALT, 4, .12, '#3e4428') + [(steine((0, 0), 1.02, 60, (.05, .15), 7, .30), st), (balkenschutt(.72, 9, 5, .08, (.5, 1.1), .52), verbrannt())]
     dorn = rohr([(0, 0, 0), (0, -.17, .08), (0, -.24, .26), (0, -.18, .46)], [.028, .026, .016, .001], 7, 12)
     T.append((summe([dorn.gedreht('x', w).gedreht('z', a).verschoben(x, y, z) for x, y, z, w, a in ((.5, -.5, .42, 50, 30), (-.6, -.4, .36, 80, 140), (.1, -.85, .24, 65, 250), (.75, .1, .30, 30, 80))]), S.schwarzstahl(rost=.6)))
-    T += liegt([(n.verschoben(0, 0, -H - .66), s) for n, s in klingenrad((0, 0, H + .66), leer=(1, 2, 5, 6))[:3]], (-.18, -.36, .62), 25, 66)
+    T += liegt([(n.verschoben(0, 0, -H - .62), s) for n, s in klingenrad((0, 0, H + .62), leer=(1, 2, 5, 6))[:3]], (-.18, -.36, .62), 25, 66)
     T += liegt(wappentuch((0, 0, 0), .55, .75, risse=.5, saat=5), (.42, -.10, .74), -30, 64)
     return geschwaerzt(T + [flamme((-.35, .35, .50), 1., 3)], [(-.3, .3, .5), (.4, .2, .4)], .38)
 
@@ -145,4 +148,4 @@ def werferin():
 def bau():
     fig, anims = werferin()
     return Bauwerk(lambda z: {'heil': heil, 'schaden': schaden, 'truemmer': truemmer}[z](), 3.75, Oben(fig, anims, (0, -.12, H + .07), .72),
-                   feuer=[(.48, -.60, 1.25), (.62, -.70, H + .3)], licht=[(-.36, -.99, .88, .4)])
+                   feuer=[(.48, -.60, 1.25), (.55, -.58, H + .3)], licht=[(-.36, -.99, .88, .4)])
