@@ -142,12 +142,13 @@ function memory(g, ai) {
   });
 }
 
-function notePlay(g, m, id, x, y, heroesOut) {
+function notePlay(g, m, id, x, y, heroesOut, nachlass = 0) {
   const F = m.foe, c = CARDS[id];
   let cid = id, cost = c.cost;
   const prev = F.cards.get(id);
   // dieselbe Karte, obwohl sie noch gar nicht wieder auf der Hand sein kann: das war der Widerhall
   if (!c.hero && prev && MIRROR && F.seq - prev.seq < 4 - heroesOut) { cid = MIRROR; cost = c.cost + 1; }
+  if (nachlass) cost = Math.max(1, cost - nachlass);
   const rec = F.cards.get(cid) || { id: cid, n: 0, seq: 0, t: 0 };
   F.seq++;
   rec.n++; rec.seq = F.seq; rec.t = g.time;
@@ -177,18 +178,19 @@ function observe(g, side, ai, live) {
   }
   if (g.nextId !== m.lastId) {
     const E = g.ents;
-    let counts = null, sx = 0, sy = 0, n = 0, hero = '', heroesOut = 0;
+    let counts = null, sx = 0, sy = 0, n = 0, hero = '', heroesOut = 0, eilig = false;   // eilig: sofort kampfbereit, also aus dem Hinterhalt und drei Kraft billiger
     for (let i = E.length - 1; i >= 0 && E[i].id >= m.lastId; i--) {
       const e = E[i];
-      if (e.side === side || e.kind === 'tower' || !(e.deployT > 0.9) || g.lager) continue; // nur frisch Ausgespieltes (Nachwuchs aus Gebäuden erscheint schneller; Belagerer spielen keine Karten)
+      if (e.side === side || e.kind === 'tower' || !e.karte || g.lager) continue; // nur Ausgespieltes (Nachwuchs und Gerufene gehören zu keiner Karte; Belagerer spielen keine)
       if (e.cardId) hero = e.cardId;
       (counts || (counts = new Map())).set(e.type, (counts.get(e.type) || 0) + 1);
       sx += e.x; sy += e.y; n++;
+      if (e.deployT < 0.5) eilig = true;
     }
     if (n) {
       for (const e of E) if (e.side !== side && e.cardId) heroesOut++;
       const id = hero || cardOfGroup(counts);
-      if (id) { notePlay(g, m, id, sx / n, sy / n, hero ? heroesOut - 1 : heroesOut); played = true; }
+      if (id) { notePlay(g, m, id, sx / n, sy / n, hero ? heroesOut - 1 : heroesOut, eilig ? 3 : 0); played = true; }
     }
     m.q.push(g.time, g.nextId);
     m.lastId = g.nextId;

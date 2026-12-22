@@ -5,7 +5,7 @@ import { THREE, W, H, CARDS, UNITS, RUNES, RUNE, GOLD, flyH } from './deps.js';
 import { HERO_FORMS } from '../helden.js';
 import { createLook } from './look.js';
 import { warmBuiltins } from './halten.js';
-import { createSprites, setTexMode, loadUnit, getUnit, unitIndex, releaseUnits, warmUnits } from './sprites.js';
+import { createSprites, setTexMode, loadUnit, uploadUnit, renewUnits, getUnit, unitIndex, releaseUnits, warmUnits } from './sprites.js';
 import { createFx, CELL } from './fx.js';
 import { createActors } from './actors.js';
 import { createBauten } from './bauten.js';
@@ -20,6 +20,7 @@ export function createRenderer(canvas, overlay) {
   const geschosse = createGeschosse(look, fx, bauten), auswahl = createAuswahl(look, fx, sprites), anzeige = createAnzeige(overlay, look);
   const opt = { shake: true, fxRate: 1 };
   warmBuiltins(world);
+  canvas.addEventListener('webglcontextrestored', () => renewUnits(renderer));   // nach three.js selbst: dessen Lauscher hängt schon länger an der Fläche
   const ready = Promise.race([Promise.allSettled([fx.loadSheets(), geschosse.load(), unitIndex().then(list => { setTimeout(() => warmUnits(list), 6000); })]), new Promise(r => setTimeout(r, 6000))]);
 
   let width = 300, height = 400, dpr = 1, arena = -1, last = 0, lastG = null;
@@ -65,12 +66,19 @@ export function createRenderer(canvas, overlay) {
     const want = namen(g); releaseUnits(want);
     const px = renderer.domElement.width / 19.5;      // Bildpunkte je Feld auf diesem Gerät: danach richtet sich die Größe der Bildtafeln
     setTexMode({ scale: px >= 72 ? 1 : px >= 54 ? 0.75 : 0.5, mask: px >= 72 ? 1 : 0.5, mips: px < 30 });
-    const list = [...want], all = list.length * 2; let n = 0; const step = () => { if (onStep) onStep(++n, all); };
-    return Promise.all(list.map(nm => loadUnit(nm).then(d => { step(); return d; }, () => { fehlt.add(nm); step(); return null; }))).then(async defs => {
-      for (const d of defs) { if (d && !d.up) { d.up = true; for (const t of [d.tex, d.mask]) { renderer.initTexture(t); if (t.image && t.image.getContext) t.image.width = t.image.height = 0; } await naechstesBild(); } step(); }   // eine Figur je Bild auf die Grafikkarte
-    });
+    const list = [...want], all = list.length * 2, lauf = ++ladung; let n = 0, k = 0; const step = () => { if (onStep) onStep(++n, all); };
+    // Vier Spuren: So liegen höchstens vier Figuren zugleich entpackt im Speicher (alle auf einmal wären mehrere hundert MB). Jede kommt sofort auf die Grafikkarte.
+    const spur = async () => {
+      while (k < list.length && lauf === ladung) {
+        const nm = list[k++], d = await loadUnit(nm).catch(() => { ohne.set(nm, NIE); return null; }); step();
+        if (d && !d.up) { uploadUnit(renderer, d); await naechstesBild(); } step();
+      }
+    };
+    return Promise.all([spur(), spur(), spur(), spur()]);
   }
-  const fehlt = new Set();   // nicht ladbar (ohne Netz und nie gesehen): die Figur bleibt eine Leuchtspur mit Balken
+  let ladung = 0;   // zählt die Ladevorgänge: Ein neuer Kampf beendet das Laden des alten
+  // Figuren ohne Bild: seit wann sie fehlen, NIE = nicht ladbar (ohne Netz und nie geladen). anzeige.js zeichnet dafür Scheiben in der Farbe der Seite
+  const NIE = -1e9, ohne = new Map(); opt.ohne = ohne;
 
   // ---- Figuren auf dem Feld ----------------------------------------------------------------------
   const insts = new Map(), projs = new Map(), seen = new Set();
@@ -122,41 +130,42 @@ export function createRenderer(canvas, overlay) {
   const steine = createSteine({ look, fx, sprites });
 
   function draw(g, a, ui, now) {
-    const roh = Math.min(0.1, last ? (now - last) / 1000 : 0), dt = actors.zeit(roh), time = now / 1000; last = now; lastG = g; look.setWetter(g.wetter);
+    const steht = !!(ui && ui.paused);   // Pause: Effekte stehen mit den Regeln still, sonst liefen Giftwolken und Warnkreise ab, die danach noch wirken
+    const roh = Math.min(0.1, last ? (now - last) / 1000 : 0), dt = steht ? 0 : actors.zeit(roh), time = now / 1000; last = now; lastG = g; look.setWetter(g.wetter);
     for (const e of g.ents) {
       if (e.stub) continue;
       if (e.imNebel) { if (insts.has(e.id)) weg(e.id, false); continue; }   // Nebel: ungesehen, bis jemand nah genug ist
       e._x = e.ox + (e.x - e.ox) * a; e._y = e.oy + (e.y - e.oy) * a;
       const model = e.model || e.type; let i = insts.get(e.id);
-      if (!getUnit(model)) { if (i) weg(e.id, false); if (!fehlt.has(model)) loadUnit(model).catch(() => fehlt.add(model)); continue; }
+      if (!getUnit(model)) { if (i) weg(e.id, false); if (!ohne.has(model)) { ohne.set(model, now); loadUnit(model).catch(() => ohne.set(model, NIE)); } continue; }
       if (i && i.model !== model) { weg(e.id, false); i = null; }   // verwandelt
       if (!i) { i = neu(e, model); i.turm = e.kind === 'tower'; insts.set(e.id, i); }
       if (i.bau) bauten.update(e, i, g, dt, time);
       else { if (i.airNow !== !!e.air) { i.airNow = !!e.air; sprites.setFlier(i, e.air ? flyH(model) : 0); } sprites.update(e, i, g, dt, time); }
-      status(e, i, time); zeichen(e, i, dt, time);
-      if (e.d.ramp) strahl(e, i, g, time);
+      zeichen(e, i, dt, time); if (steht) continue;   // was je Bild Teilchen wirft, wartet das Ende der Pause ab
+      status(e, i, time); if (e.d.ramp && !e.d.rampMelee) strahl(e, i, g, time);
     }
     if (insts.size) for (const id of [...insts.keys()]) if (!g.byId.has(id)) weg(id, true);
     sprites.stepDead(dt); bauten.step(dt);
     seen.clear();
-    for (const p of g.projs) { seen.add(p); let o = projs.get(p); if (!o) { o = geschosse.make(p); projs.set(p, o); } geschosse.update(p, o, a); }
+    for (const p of g.projs) { seen.add(p); let o = projs.get(p); if (!o) { o = geschosse.make(p, g.byId.get(p.srcId)); projs.set(p, o); } geschosse.update(p, o, a); }
     for (const [p, o] of projs) if (!seen.has(p)) { geschosse.remove(o); projs.delete(p); }
     if (steine) steine.update(g, dt, time);
     const label = auswahl.update(g, ui, roh, time);
-    actors.frame(dt * opt.fxRate, time, opt.shake); look.render(time);
+    actors.frame(dt * opt.fxRate, time, opt.shake, steht ? roh : undefined); look.render(time);
     anzeige.draw(g, insts, dt, time, opt, label);
   }
   function reset() {
     for (const id of [...insts.keys()]) weg(id, false);
     for (const o of projs.values()) geschosse.remove(o); projs.clear();
-    sprites.clearDead(); bauten.clear(); auswahl.reset(); actors.reset(); if (steine) steine.reset(); fehlt.clear();
+    sprites.clearDead(); bauten.clear(); auswahl.reset(); actors.reset(); if (steine) steine.reset(); ohne.clear(); arena = -1;   // arena: fehlte der Boden, versucht es der nächste Kampf noch einmal
   }
   // Grafik-Einstellungen: Auflösung, Wackeln, Blut
   function setOptions(o) {
     opt.shake = o.shake !== false; if (o.fxRate != null) opt.fxRate = o.fxRate; if (o.bars != null) opt.bars = o.bars; if (o.blut != null) actors.setBlut(!!o.blut);
     look.setQuality({ maxDpr: o.quality === 'niedrig' ? 1.5 : o.quality === 'mittel' ? 2 : 3, samples: 0 });
   }
-  return { ready, look, fx, sprites, bauten, insts, resize, reset, draw, toField, toScreen, prepare, setOptions,
+  return { ready, look, fx, sprites, bauten, insts, resize, reset, draw, toField, toScreen, prepare, setOptions, figuren: namen, fehlend: () => [...ohne.values()].filter(t => t === NIE).length,
     onEvent: ev => actors.onEvent(ev, lastG, projs), shake: actors.shake, setPlain: v => { opt.plain = !!v; }, setInset: (t, b) => look.setInset(t, b),
     figureNames: () => unitIndex(), warmFigures: onStep => unitIndex().then(list => warmUnits(list, { force: true, pause: 20, onStep })),   // alle Bildfolgen für den Betrieb ohne Netz laden
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }) };

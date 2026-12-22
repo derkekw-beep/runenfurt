@@ -2,7 +2,7 @@
 //   art 'ziel'  liegt in der Flugrichtung auf dem Bild (Pfeil, Bolzen, Speer)     · 'dreh'  wirbelt in der Bildebene (Axt, Messer)
 //   art 'roll'  Folge von n Bildern, taumelt (Stein, Kugel, Fass)                 · 'walze' rollt quer zur Bahn über den Boden, Breite aus den Spielregeln
 //   kind 'orb'  braucht kein Bild: Zauberlicht aus Teilchen · 'fan' Fächer aus Glutkernen
-import { THREE, UNITS, TEAM, ASSETS, RUNE, RUNE_TIEF } from './deps.js';
+import { THREE, UNITS, TEAM, ASSETS, RUNE, RUNE_TIEF, flyH } from './deps.js';
 import { CELL } from './fx.js';
 import { anchor } from './halten.js';
 import { figScale, getUnit, SCALE } from './sprites.js';
@@ -31,14 +31,16 @@ export function createGeschosse(look, fx, bauten) {
     } catch { /* ohne Bilder bleiben die Leuchtspuren */ }
   }
   const def = p => (Object.hasOwn(PROJECTILES, p.from) && !!p.line === !!PROJECTILES[p.from].line ? PROJECTILES[p.from] : p.line ? { kind: 'log', y0: 0.4 } : PROJECTILES._);
-  function hoehe(p, d) {
+  function hoehe(p, d, luft) {
     if (d.y0 != null && !(UNITS[p.from] || {}).tower) { const m = (UNITS[p.from] && UNITS[p.from].model) || p.from, u = getUnit(m); return u && u.info.bau ? bauten.muendung(m) : d.y0 * (p.line ? 1 : figScale(m)); }
     const m = (UNITS[p.from] && UNITS[p.from].model) || p.from, u = getUnit(m);
-    return u ? (u.info.bau ? bauten.muendung(m) : u.info.h * 0.62) : 1.1 * SCALE;
+    return (luft ? flyH(m) : 0) + (u ? (u.info.bau ? bauten.muendung(m) : u.info.h * 0.62) : 1.1 * SCALE);
   }
-  function make(p) {
-    const d = def(p), name = d.bild || STANDARD[d.kind], c = T && name ? T.info.teile[name] : null, m = new THREE.Group(), y0 = hoehe(p, d); m.renderOrder = 5200;
-    const o = { m, d, c, y0, d0: Math.max(0.01, Math.hypot(p.tx - p.sx, p.ty - p.sy)), acc: 0, last: new THREE.Vector3(p.sx, y0, p.sy), rot: Math.random() * 6.28, weg: 0, tafel: null, blob: null };
+  // schuetze: die Einheit, von der es kommt (oder nichts) – ein Flieger schießt aus seiner Flughöhe
+  function make(p, schuetze) {
+    const d = def(p), name = d.bild || STANDARD[d.kind], c = T && name ? T.info.teile[name] : null, m = new THREE.Group(), y0 = hoehe(p, d, !p.line && schuetze && schuetze.air); m.renderOrder = 5200;
+    const sx = p.sx ?? p.ox, sy = p.sy ?? p.oy;   // Splitter und Walzen kennen keinen Schützen: sie beginnen, wo sie entstehen
+    const o = { m, d, c, y0, d0: Math.max(0.01, Math.hypot(p.tx - sx, p.ty - sy)), acc: 0, last: new THREE.Vector3(sx, y0, sy), rot: Math.random() * 6.28, weg: 0, tafel: null, blob: null };
     if (c) {
       const mat = baseMat.clone(), u = mat.uniforms; u.map.value = T.tex; u.uTint.value.copy(look.lightTint);
       const k = (d.k || d.scale || 1) / T.info.ppu; let b = c.w * k, h = c.h * k;

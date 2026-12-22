@@ -59,10 +59,10 @@ export const mauerMax = (L, wo) => (wo === 'berg' ? BERG_MAX : wehrMax(L));
 export const MAUERN = { berg: 'Bergfried', links: 'Linker Wehrturm', rechts: 'Rechter Wehrturm' }, MAUER_IDS = Object.keys(MAUERN);
 // Stärke des Feindes in Nacht n (Summe der Kartenkosten aller Wellen) · Vorräte, die eine gewöhnliche Nacht bringt
 export const MASS = { heer: 1, boss: 1 };   // Stellgrößen der Abstimmung (Messskripte ändern sie zur Probe)
-export const heer = n => MASS.heer * (14 + 20 * n + 0.1 * n * n) * (n > NAECHTE ? Math.pow(1.07, n - NAECHTE) : 1);
+export const heer = n => MASS.heer * (14 + 19 * n - 0.1 * n * n) * (n > NAECHTE ? Math.pow(1.07, n - NAECHTE) : 1);
 // Dienstgrad der Feinde je Abschnitt: Wer ihn trägt, zählt gut ein Sechstel mehr, dafür kommen weniger
 export const feindRang = n => (n < 5 ? 0 : n < 9 ? 1 : n < 13 ? 2 : 3);
-const sold = n => Math.round(15 + 1.1 * n);
+const sold = n => Math.round(15 + 2.2 * n);
 const w = (L, thema, n = L.nacht) => wuerfel(hash(`${L.keim}|${n}|${thema}`));
 
 // ---- Wege: folgen allein aus Keim, Grad und Nacht. Gespeichert wird nur, welche gewählt wurden ------------------------------------------------------------------
@@ -262,7 +262,7 @@ export function waren(L) {
   const l = [], stein = L.relikte.includes('atemstein'), dazu = (id, gruppe, name, text, p, grund = '') => l.push({ id, gruppe, name, text, preis: p, moeglich: !grund && L.vorraete >= p && L.phase === 'lager', grund: grund || (L.vorraete < p ? 'Zu wenig Vorräte' : '') });
   for (const m of MAUER_IDS) {
     const hp = L.mauer[m], max = mauerMax(L, m);
-    if (hp <= 0) dazu(`turm:${m}`, 'mauer', `${MAUERN[m]} neu errichten`, 'Steht danach mit halbem Leben. Sein Ausbau ist verloren.', preis(L, 38, 'turm', 10), stein ? 'Der Atmende Stein duldet keine Kelle' : '');
+    if (hp <= 0) dazu(`turm:${m}`, 'mauer', `${MAUERN[m]} neu errichten`, 'Steht danach mit halbem Leben. Sein Ausbau ist verloren.', preis(L, 30, 'turm', 6), stein ? 'Der Atmende Stein duldet keine Kelle' : '');
     else dazu(`flicken:${m}`, 'mauer', `${MAUERN[m]} flicken`, `+${Math.min(FLICKEN, max - hp)} Leben`, preis(L, 9, 'flicken', 0.8), stein ? 'Der Atmende Stein duldet keine Kelle' : hp >= max ? 'Unversehrt' : '');
   }
   for (const m of MAUER_IDS) for (const z of Object.keys(ZWEIGE)) {
@@ -540,7 +540,7 @@ function beuteWert(L, b) {
 export function wegGefahr(L, weg) {
   if (weg.art === 'ruhe') return 0;
   const q = wegHeute(L, weg), wetter = { '': 0, frost: 3, nebel: 3, regen: 1, blutmond: 5, sturm: 0 }[q.wetter] || 0;
-  return wegWert(q) + wetter + (weg.herr ? 7 + L.nacht * 0.5 : 0) + ({ gegenstoss: 5, steinwacht: 1 }[weg.art] || 0);
+  return wegWert(q) + wetter + (weg.herr ? 7 + L.nacht * 0.5 : 0) + ({ gegenstoss: 4 + 1.5 * L.nacht, steinwacht: 1 }[weg.art] || 0);
 }
 export function lagerKi(L, klug = true, r = w(L, klug ? 'ki' : 'zufall')) {
   for (let runde = 0; runde < 6 && L.phase === 'lager'; runde++) {

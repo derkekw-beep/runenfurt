@@ -40,6 +40,10 @@ const fwd = side => (side === 0 ? -1 : 1);
 const foes = (g, u) => g.ents.filter(e => e.side !== u.side && e.hp > 0 && !e.hidden);
 const near = (g, u, pred) => { let best = null, bd = Infinity; for (const e of foes(g, u)) { if (pred && !pred(e)) continue; const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bd) { bd = d; best = e; } } return best; };
 
+// Riesenwurf: der zäheste Gegner in Reichweite. formBereit sagt schon beim Druck auf den Knopf, ob es ein Ziel gibt – sonst kostet er nichts
+const wurfZiel = (g, h, a) => foes(g, h).filter(e => e.kind === 'unit' && Math.hypot(e.x - h.x, e.y - h.y) - e.r <= a.radius + h.r).reduce((v, e) => (!v || e.hp > v.hp ? e : v), null);
+export const formBereit = (g, h, a) => a.id !== 'felswurf' || !!wurfZiel(g, h, a);
+
 // Knopf gedrückt: die meisten Fähigkeiten wirken nach einem kurzen Ausholen (delay); bis dahin muss der Held leben
 export function formUse(api, g, side, h, a) {
   if (a.delay > 0) { h.castT = a.delay; h.castA = a; } else fire(api, g, h, a);
@@ -55,10 +59,9 @@ function fire(api, g, h, a) {
       break;
     }
     case 'felswurf': {
-      let v = null;
-      for (const e of foes(g, h)) if (e.kind === 'unit' && Math.hypot(e.x - h.x, e.y - h.y) - e.r <= a.radius + h.r && (!v || e.hp > v.hp)) v = e;
-      if (!v) { h.abilityUsed = false; h.abilityCd = 0; g.sides[side].kraft = Math.min(10, g.sides[side].kraft + a.cost); return; } // niemand da: Kraft zurück
-      v.x = clamp(v.x + (v.x < api.W / 2 ? a.far : -a.far), 0.5, api.W - 0.5); v.y = v.air ? v.y : api.offRiver(v.y); v.ox = v.x; v.oy = v.y; v.rt = null; v.targetId = 0; v.inRange = false;
+      const v = wurfZiel(g, h, a);
+      if (!v) { h.abilityUsed = false; h.abilityCd = 0; g.sides[side].kraft = Math.min(10, g.sides[side].kraft + a.cost); return; } // inzwischen niemand mehr da: Kraft zurück
+      if (!v.fest) { v.x = clamp(v.x + (v.x < api.W / 2 ? a.far : -a.far), 0.5, api.W - 0.5); v.y = v.air ? v.y : api.offRiver(v.y); v.ox = v.x; v.oy = v.y; v.rt = null; v.targetId = 0; v.inRange = false; }   // fest: Anführer hebt niemand auf, sie nehmen nur den Schlag
       api.stun(v, a.stun); api.damage(g, v, Math.round(a.dmg * m), side, h);
       ev.hits.push({ x: v.x, y: v.y, air: v.air });
       break;
@@ -174,7 +177,7 @@ export function formShot(api, g, u, t) {
   if (u.formMode !== 'wurf') return false;
   const a = HERO_FORMS.kegler.ability;
   g.projs.push({ x: u.x, y: u.y, ox: u.x, oy: u.y, sx: u.x, sy: u.y, tx: t.x, ty: t.y, targetId: 0, speed: a.proj, dmg: u.dmg, splash: a.splash, slow: 0, stun: 0, root: 0, curse: null, burst: null,
-    side: u.side, hitsAir: false, from: u.model, rune: false, air: true, towerF: a.towerF, srcId: u.id });
+    side: u.side, hitsAir: false, from: u.model, rune: false, air: false, towerF: a.towerF, srcId: u.id });
   api.emit(g, { t: 'shoot', from: u.model, side: u.side, x: u.x, y: u.y });
   return true;
 }

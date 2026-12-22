@@ -29,7 +29,7 @@ export const EVENTS = {
   spiegel:     { name: 'Spiegelkampf',    short: 'Spiegelkampf', deck: 'spiegel', even: true, text: 'Beide spielen dasselbe zufällige Deck in derselben Kartenfolge – mit dem Widerhall darin. Es entscheidet allein das Können.', rules: () => ({ mirror: true }) },
   raserei:     { name: 'Raserei',         short: 'Raserei', deck: 'eigen', text: 'Über dem ganzen Feld liegt Raserei: Truppen, Gebäude und Türme sind dauerhaft schneller, und die Kraft fließt um ein Drittel schneller.', rules: () => ({ rage: true, kraft: [1.35, 1.35] }) },
   decks:       { name: 'Fertige Decks',   short: 'Fertige Decks', deck: 'fertig', even: true, text: 'Jeder bekommt ein fertiges, erprobtes Deck zugelost. Gleiche Stufe für beide.' },
-  truppen:     { name: 'Truppenansturm',  short: 'Truppenansturm', deck: 'eigen', text: 'An beiden Bergfrieden erscheinen laufend Truppen des Tages – je schneller die Kraft fließt, desto mehr.', rules: (p, day) => { const u = rushUnit(p, day); return { kraftPlan: [1, 2, 2, 3, 3], passive: [{ unit: u, count: 2, every: 9 }, { unit: u, count: 2, every: 9 }] }; } },
+  truppen:     { name: 'Truppenansturm',  short: 'Truppenansturm', deck: 'eigen', text: 'An beiden Bergfrieden erscheinen das ganze Spiel über Truppen des Tages. Die Kraft fließt ab der zweiten Minute doppelt, in der Verlängerung dreifach.', rules: (p, day) => { const u = rushUnit(p, day); return { kraftPlan: [1, 2, 2, 3, 3], passive: [{ unit: u, count: 2, every: 9 }, { unit: u, count: 2, every: 9 }] }; } },
   ansturm:     { name: 'Überleben',       short: 'Überleben', deck: 'eigen', own: true, text: 'Zwölf Nächte Belagerung an der Furt. Dazwischen ein Lager, in dem nie genug da ist. Was du verlierst, bleibt verloren.' },
 };
 export const EVENT_IDS = Object.keys(EVENTS);
@@ -168,9 +168,10 @@ export function seriesResult(p, id, winner, day) {
 export function seriesClaim(p, id, day, grant, rnd = Math.random) {
   const m = weekCheck(p, day), run = m.ser[id];
   if (!run) return null;
-  const list = SERIES[id].ladder[Math.min(run.w, SERIES_WINS)];
+  const list = SERIES[id].ladder[Math.min(run.w, SERIES_WINS)].map(r => ({ r }));
+  if (id === 'woche') for (const o of WEEK_ONCE) if (run.w >= o.at && !m.weekGot.includes(o.at)) { m.weekGot.push(o.at); list.push({ r: o.r, at: o.at }); }   // erreichte einmalige Belohnungen, die noch niemand abgeholt hat, kommen mit – der Lauf, an dem sie hängen, ist gleich weg
   m.ser[id] = null;
-  return list.map(r => ({ r, loot: grant(p, r, rnd) }));
+  return list.map(x => ({ ...x, loot: grant(p, x.r, rnd) }));
 }
 export function weekClaim(p, at, day, grant, rnd = Math.random) {
   const m = weekCheck(p, day), o = WEEK_ONCE.find(x => x.at === at), run = m.ser.woche;

@@ -23,9 +23,9 @@ export const RUESTUNGEN = {
 };
 export const WAFFE_GUT = 1.15, WAFFE_SCHLECHT = 0.85;
 const W = {
-  klinge: 'eisenwaechter erzritter klingentaenzerin raeuber wueterich windlaeufer sturmbruder nebelschleicher kiesel schildknappe wegelagerin wicht buschwicht wanderbusch zwingerwolf rankenreiterin keiler irrwisch kraehe nachtfalter falterhueterin wurzelkoenig leibwaechterin hammerschmied glutfalke sichelwerfer splitterjaeger seilwerfer',
+  klinge: 'eisenwaechter erzritter klingentaenzerin raeuber wueterich windlaeufer sturmbruder nebelschleicher kiesel schildknappe wegelagerin wicht buschwicht wanderbusch zwingerwolf rankenreiterin keiler irrwisch kraehe nachtfalter falterhueterin wurzelkoenig leibwaechterin hammerschmied glutfalke sichelwerfer seilwerfer',
   stich: 'waldlaeufer bolzenschuetzin weitschuetzin sternschuetzin schattenjaegerin dornwerfer blasrohrwicht speerwache distelritter armbrustwagen armbrustwagen_w jungfuerst hornbulle dornenkoloss segelwicht panzerhornisse steinwerferin kurbelbogen ballista',
-  wucht: 'steinhueter brockenwerfer kegler basaltriese steinling muellerbursche torknacker panzerbaer stammlaeufer feldheilerin flussmoench trommelschlaeger wuehler stollenmeister fasstraeger zuendler sprengkaefer donnerkaefer pulverwicht pulverwicht_k knallfrosch astriese stelzenkessel runenhuene eisbrocken kraftkloss kraftkloss_m kraftkloss_k steinschleuder fernschleuder kesselturm flugsamen',
+  wucht: 'steinhueter brockenwerfer kegler basaltriese steinling muellerbursche torknacker panzerbaer stammlaeufer feldheilerin flussmoench trommelschlaeger wuehler stollenmeister fasstraeger zuendler sprengkaefer donnerkaefer pulverwicht pulverwicht_k knallfrosch astriese stelzenkessel runenhuene eisbrocken kraftkloss kraftkloss_m kraftkloss_k steinschleuder fernschleuder kesselturm flugsamen splitterjaeger',
   magie: 'funkenweberin frostschamane blitzfaenger wurzelmutter fluchweberin glutling frostling funkling tauling zitterling glutofen rochen jungrochen laternenfisch gewitterrochen aschenschwinge aschenfunke gewitterkarren sonnenspiegel funkenpfahl',
 };
 const R = {
@@ -43,6 +43,7 @@ export const waffenFaktor = (von, auf) => passt(waffeVon(von), ruestungVon(auf))
 
 // ---- Veteranen --------------------------------------------------------------------------------------------------------
 export const RANG = { name: ['Rekrut', 'Kämpfer', 'Veteran', 'Hauptmann'], ab: [0, 1.6, 3.8, 7], leben: 0.08, schaden: 0.08, heilt: 0.12 };
+export const rangSchaden = rang => 1 + RANG.schaden * (rang || 0);
 
 // ---- Furtsteine -------------------------------------------------------------------------------------------------------
 export const STEINE = [[1.5, 16], [16.5, 16]], STEIN_R = 2.7, STEIN_ZEIT = 2.4, STEIN_KRAFT = 0.12;   // Ort · Umkreis · Sekunden bis zum Wechsel (eine Truppe) · Anteil mehr Kraft je Stein
@@ -98,7 +99,7 @@ export function faktor(g, src, e) {
 // e ist gefallen, src hat den letzten Treffer gesetzt (oder null)
 export function gefallen(api, g, e, src) {
   const T = g.takt; if (!T) return;
-  if (e.kind === 'unit' && !e.clone) {
+  if (e.kind === 'unit' && !e.clone && !e.ghost) {
     T.gefallen.push({ x: e.x, y: e.y, t: g.time }); if (T.gefallen.length > 14) T.gefallen.shift();
     T.feld.forEach((F, s) => { if (F && F.id === 'ysolde' && !(e.type === 'kiesel' && e.ausTod)) { if (++T.ernte[s] >= 8) { T.ernte[s] = 0; const m = g.ents.find(o => o.main && o.side === s && o.hp > 0); if (m) { const y = m.y + (s === 0 ? -2.2 : 2.2); api.spawn(g, 'kiesel', s, m.x, y, { deployT: 0.5, ausTod: true }, g.sides[s].tower); api.emit(g, { t: 'rise', x: m.x, y }); } } } });
   }
@@ -109,8 +110,9 @@ export function gefallen(api, g, e, src) {
   while ((src.rank || 0) < 3 && src.xp >= RANG.ab[(src.rank || 0) + 1]) befoerdere(api, g, src);
 }
 export function befoerdere(api, g, u) {
-  u.maxHp0 = u.maxHp0 || u.maxHp; u.dmg0 = u.dmg0 || u.dmg; u.rank = (u.rank || 0) + 1;
-  const d = Math.round(u.maxHp0 * RANG.leben); u.maxHp += d; u.hp = Math.min(u.maxHp, u.hp + d + Math.round(u.maxHp0 * RANG.heilt)); u.dmg = Math.round(u.dmg0 * (1 + RANG.schaden * u.rank));
+  const f = rangSchaden(u.rank); u.maxHp0 = u.maxHp0 || u.maxHp; u.rank = (u.rank || 0) + 1;
+  const d = Math.round(u.maxHp0 * RANG.leben), k = rangSchaden(u.rank) / f; u.maxHp += d; u.hp = Math.min(u.maxHp, u.hp + d + Math.round(u.maxHp0 * RANG.heilt));
+  u.dmg = Math.round(u.dmg * k); if (u.keep && u.keep.dmg) u.keep.dmg = Math.round(u.keep.dmg * k);   // nur um den neuen Grad mehr: Segen und Henkersmahl bleiben, und nach dem Bärenzorn (keep) gilt der Grad weiter
   const be = g.takt.beste[u.side]; if (be && be.id === u.id) be.rang = u.rank;
   api.emit(g, { t: 'rang', x: u.x, y: u.y, side: u.side, n: u.rank, air: u.air });
 }
@@ -134,14 +136,15 @@ export function schritt(api, g, dt) {
     if (q.seite !== s && q.stand * z >= 1) { q.seite = s; api.emit(g, { t: 'stein', side: s, x: q.x, y: q.y }); }
     else if (q.seite === 1 - s && q.stand * z > 0) { q.seite = -1; api.emit(g, { t: 'stein', side: -1, x: q.x, y: q.y }); }   // erst neutral, dann erobert
   }
-  T.feld.forEach((F, s) => { if (!F) return; if (F.rausch > 0) F.rausch -= dt; const v = FELDHERREN[F.id].ladung; if (F.ladung < v) { F.ladung = Math.min(v, F.ladung + BEFEHL_TROPF * dt); if (F.ladung >= v) api.emit(g, { t: 'befehlbereit', side: s }); } });
+  T.feld.forEach((F, s) => { if (!F) return; if (F.rausch > 0) F.rausch -= dt; const v = FELDHERREN[F.id].ladung; if (F.ladung < v) F.ladung = Math.min(v, F.ladung + BEFEHL_TROPF * dt);
+    const b = F.ladung >= v; if (b && !F.bereit) api.emit(g, { t: 'befehlbereit', side: s }); F.bereit = b; });   // meldet sich auch, wenn die letzte Ladung aus einer Karte kam
   for (const e of g.ents) if (e.wehrT > 0) e.wehrT -= dt;
 }
 export const befehlBereit = (g, s) => { const F = g.takt && g.takt.feld[s]; return !!F && !g.over && F.ladung >= FELDHERREN[F.id].ladung; };
 export function befehl(api, g, s) {
   if (!befehlBereit(g, s)) return false;
   const T = g.takt, F = T.feld[s], hits = [], eig = g.ents.filter(e => e.side === s && e.hp > 0), m = g.ents.find(e => e.main && e.side === s), M = api.cardMult(g.sides[s].tower);
-  if (F.id === 'konrad') { for (const e of eig) if (e.kind === 'unit') { e.hasteT = Math.max(e.hasteT, 5); hits.push({ x: e.x, y: e.y }); } if (!hits.length) return false; }
+  if (F.id === 'konrad') { for (const e of eig) if (e.kind === 'unit') { if (g.rageAll) e.sturmT = 5; else e.hasteT = Math.max(e.hasteT, 5); hits.push({ x: e.x, y: e.y }); } if (!hits.length) return false; }
   else if (F.id === 'borin') for (const e of eig) { if (e.kind === 'unit' || e.stub) continue; e.wehrT = 7; e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * 0.06)); hits.push({ x: e.x, y: e.y }); }
   else if (F.id === 'ysolde') {
     const l = T.gefallen.filter(q => g.time - q.t <= 12).slice(-6); if (!l.length) return false;
@@ -149,7 +152,7 @@ export function befehl(api, g, s) {
   } else if (F.id === 'grimma') { F.rausch = 6; for (const e of eig) if (e.kind === 'unit') { if (e.hp < e.maxHp * 0.7) e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * 0.2)); e.rauschT = 6; hits.push({ x: e.x, y: e.y }); } if (!hits.length) { F.rausch = 0; return false; } }
   else if (F.id === 'malachar') {
     const l = g.ents.filter(e => e.side !== s && e.kind === 'unit' && e.hp > 0 && !(e.digT > 0) && (s === 0 ? e.y > 15.5 : e.y < 16.5)); if (!l.length) return false;
-    for (const e of l) { e.shield = 0; e.hasteT = 0; api.stun(e, 1.5); hits.push({ x: e.x, y: e.y, air: e.air }); api.damage(g, e, Math.round(120 * M), s); }
+    for (const e of l) { e.shield = 0; if (!g.rageAll) e.hasteT = 0; api.stun(e, 1.5); hits.push({ x: e.x, y: e.y, air: e.air }); api.damage(g, e, Math.round(120 * M), s); }
   } else if (F.id === 'fuchs') { F.hinterhalt = true; }
   F.ladung = 0; F.n++;
   api.emit(g, { t: 'befehl', id: F.id, side: s, x: m ? m.x : 9, y: m ? m.y : s === 0 ? 29 : 3, hits });

@@ -83,7 +83,7 @@ export function evoTick(api, g, u, dt) {
     if (!alive(c) || c.cagedBy !== u.id) c = null;
     if (!c) {
       let bd = d.cage.r;
-      for (const e of g.ents) { if (!foe(u, e) || e.kind !== 'unit' || e.air || e.cagedBy || e.ghost) continue; const dd = edge(u, e); if (dd <= bd) { bd = dd; c = e; } }
+      for (const e of g.ents) { if (!foe(u, e) || e.kind !== 'unit' || e.air || e.cagedBy || e.ghost || e.fest) continue; const dd = edge(u, e); if (dd <= bd) { bd = dd; c = e; } }
       if (c) { c.cagedBy = u.id; c.hidden = true; u.captive = c.id; u.cageT = d.cage.atk; c.charging = false; c.runT = 0; c.targetId = 0; api.emit(g, { t: 'hookcast', x: u.x, y: u.y, tx: c.x, ty: c.y }); }
     }
     if (c) {
@@ -179,7 +179,7 @@ export function evoImpact(api, g, p, t) {
   }
   if (E.bounce > 0) { // Bombenskelett: die Bombe springt in gerader Linie weiter und trifft niemanden zweimal
     const bx = p.tx - p.sx, by = p.ty - p.sy, L = Math.hypot(bx, by) || 1;
-    g.projs.push({ ...p, done: false, x: p.tx, y: p.ty, ox: p.tx, oy: p.ty, sx: p.tx, sy: p.ty, tx: clamp(p.tx + bx / L * E.step, 0.3, api.W - 0.3), ty: clamp(p.ty + by / L * E.step, 0.3, api.H - 0.3), targetId: 0, evo: { ...E, bounce: E.bounce - 1 } });
+    g.projs.push({ ...p, done: false, x: p.tx, y: p.ty, ox: p.tx, oy: p.ty, sx: p.tx, sy: p.ty, tx: clamp(p.tx + bx / L * E.step, 0.3, api.W - 0.3), ty: clamp(p.ty + by / L * E.step, 0.3, api.H - 0.3), targetId: 0, air: false, evo: { ...E, bounce: E.bounce - 1 } });
   }
   if (E.venom && alive(t)) { // Blasrohrgoblin: jeder Pfeil vergiftet stärker
     const n = (t.venom ? t.venom.n : 0) + 1;

@@ -119,7 +119,7 @@ for (const m of EINSAETZE) if (typeof m.deck === 'string') m.deck = m.deck.split
 export const einsatz = id => EINSAETZE.find(m => m.id === id) || null;
 export const ART = {
   sieg: ['Schlacht', 'Reiß mehr Türme nieder als der Gegner.'], halten: ['Ausharren', 'Dein Bergfried muss stehen, bis die Zeit um ist.'],
-  sturm: ['Erstürmen', 'Der feindliche Bergfried muss fallen, bevor die Zeit abläuft.'], steine: ['Furtsteine', 'Jeder gehaltene Stein bringt einen Punkt je Sekunde.'], boss: ['Jagd', 'Bring den Anführer zu Fall.'],
+  sturm: ['Erstürmen', 'Der feindliche Bergfried muss fallen, bevor die Zeit abläuft.'], steine: ['Furtsteine', 'Jeder gehaltene Stein bringt einen Punkt je Sekunde.'], boss: ['Jagd', 'Fälle den Anführer oder nimm seinen Bergfried. Kein Stoß und kein Haken bewegt ihn.'],
 };
 export const zielText = ([k, n]) => ({ kronen: `Reiß mindestens ${n} Türme nieder`, turm: 'Verlier keinen Turm', berg: `Dein Bergfried behält ${n} % Leben`, zeit: `Siege in unter ${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`,
   beide: `Halte beide Steine zugleich, insgesamt ${n} Sekunden`, rang: `Mach eine Truppe zum ${TK.RANG.name[n]}`, zauber: `Wirke höchstens ${n} Zauber` }[k] || '');
@@ -168,7 +168,7 @@ export function regie(m, lvl) {
     if (Z.boss && !g.over) anfuehrer(api, g, dt);
   };
   const welle = (api, g, [, unit, n, wo]) => {
-    const air = UNITS[unit].fly, orte = wo === 2 ? BR : wo === 3 ? null : [BR[wo]];
+    const air = !!UNITS[unit].air, orte = wo === 2 ? BR : wo === 3 ? null : [BR[wo]];
     api.emit(g, { t: 'wave', n: Z.i, of: m.wellen.length });
     for (let k = 0; k < n; k++) {
       let x, y;

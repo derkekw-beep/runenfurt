@@ -5,7 +5,7 @@ import { createAi, aiUpdate, LEVELS } from './ai.js';
 import * as P from './progress.js';
 import { HERO_FORMS } from './helden.js';
 import { createRenderer } from './engine/zeichner.js';
-import { sfx, unlock, setSound, setVolume, SOUND_NAMES, samplesReady } from './audio.js';
+import { sfx, unlock, wecken, setSound, setVolume, SOUND_NAMES, samplesReady } from './audio.js';
 import { setMusik, spiele } from './musik.js';
 import * as offline from './offline.js';
 import { ARENEN, WETTER } from './engine/arenen.js';
@@ -28,10 +28,11 @@ const $ = s => document.querySelector(s);
 const KEY = 'runenfurt-v1';
 const params = new URLSearchParams(location.search);
 
-let profile;
-try { profile = P.loadProfile(localStorage.getItem(KEY)); } catch { profile = P.newProfile(); }
+let profile, kaputt = '';   // kaputt: Spielstand, der sich nicht lesen ließ. Er wird aufgehoben, bevor der neue ihn überschreibt
+try { const roh = localStorage.getItem(KEY); if (roh) { kaputt = roh; JSON.parse(roh); } profile = P.loadProfile(roh); kaputt = ''; } catch { profile = P.newProfile(); }
+if (kaputt) try { localStorage.setItem(`${KEY}-sicherung`, kaputt); } catch { /* kein Platz: er steht noch im Hinweis beim Start */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(profile)); } catch { /* privater Modus: dann eben ohne Speichern */ } };
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const today = () => { const d = new Date(); return P.tagVon(profile, `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); };
 const dayCheck = () => { if (P.ensureDay(profile, today())) save(); };
 dayCheck();
 
@@ -284,7 +285,7 @@ const fates = (s, of = 0) => `<span class="fz" role="img" aria-label="${s} ${s =
 const JOKER_SHORT = { gewoehnlich: 'gewöhnliche Joker', selten: 'seltene Joker', episch: 'epische Joker', legendaer: 'legendäre Joker', held: 'Heldenjoker' };
 // Eine Belohnung beschreiben: Symbol, kurzer Name (für enge Felder) und ganzer Satz
 function rewardParts(r, arena = profile.arena) {
-  if (r.t === 'gold') return r.crate ? { ico: `<span class="chestIco goldkiste${r.crate > 1 ? ' voll' : ''}"></span>`, short: `${fmt(P.crateGold(arena, r.crate > 1))} Gold`, name: `${r.crate > 1 ? 'Volle Goldkiste' : 'Goldkiste'} mit ${fmt(P.crateGold(arena, r.crate > 1))} Gold` } : { ico: '<span class="ico coin"></span>', short: `${fmt(r.n)} Gold`, name: `${fmt(r.n)} Gold` };
+  if (r.t === 'gold') return r.crate ? { ico: `<span class="chestIco goldkiste${r.crate > 1 ? ' voll' : ''}"></span>`, short: `${fmt(P.crateGold(arena, r.crate > 1))} Gold`, name: `${r.crate > 1 ? 'Volle Goldkiste' : 'Goldkiste'} mit ${fmt(P.crateGold(arena, r.crate > 1))} Gold` } : { ico: '<span class="ico coin"></span>', short: `${fmt(P.goldCount(r, arena))} Gold`, name: `${fmt(P.goldCount(r, arena))} Gold` };
   if (r.t === 'gems') return { ico: '<span class="ico gem"></span>', short: `${r.n} Splitter${r.wild ? ' + 1' : ''}`, name: `${fmt(r.n)} Runensplitter${r.wild ? ` und ${r.wild === 1 ? 'eine Wanderscherbe' : `${r.wild} Wanderscherben`}` : ''}` };
   if (r.t === 'lucky') return { ico: `<span class="chestIco los f${r.s}"></span>`, short: fates(r.s), name: `Schicksalstruhe ${fates(r.s)}` };
   if (r.t === 'runebox') return { ico: '<span class="chestIco runenkiste"></span>', short: 'Runenkiste', name: 'Runenkiste' };
@@ -334,13 +335,14 @@ function collectFx(src, loot) {
     }
   });
 }
-// Nach dem Gutschreiben einer Belohnung: Truhen und Kisten öffnen sich, alles andere fliegt in die Leiste
-function collected(src, loot, title = 'Schicksalstruhe') {
+// Nach dem Gutschreiben einer Belohnung: Truhen und Kisten öffnen sich, alles andere fliegt in die Leiste.
+// dann: zeichnet das Blatt neu, aus dem heraus abgeholt wurde – sonst stünde die Taste dort weiter als abholbar
+function collected(src, loot, title = 'Schicksalstruhe', dann) {
   if (!loot) return;
   save();
-  if (loot.box) { lootSheet(loot.box === 'runenkiste' ? 'Runenkiste' : title, loot, '', loot.box); return; }
+  if (loot.box) { lootSheet(loot.box === 'runenkiste' ? 'Runenkiste' : title, loot, '', loot.box, dann); return; }
   collectFx(src, loot);
-  render();
+  render(); if (dann) dann();
 }
 
 // Beute zeigen: Gold, Runensplitter, Karten
@@ -362,7 +364,7 @@ function lootBox(title, loot) {
   box.append(row);
   return box;
 }
-function lootSheet(title, loot, note, kind) {
+function lootSheet(title, loot, note, kind, dann) {
   const summary = () => {
     const body = el('div', 'beuteBlatt');
     body.append(lootBox(title, loot));
@@ -370,7 +372,7 @@ function lootSheet(title, loot, note, kind) {
     simpleSheet('', body);
     render();
   };
-  if (kind && ((loot.cards || []).length || loot.path)) openChest(kind, title, loot, alles => (alles ? render() : summary()));   // ein einzelnes Stück, das man schon gesehen hat, braucht keine zweite Übersicht
+  if (kind && ((loot.cards || []).length || loot.path)) openChest(kind, title, loot, alles => { if (!alles) return summary(); render(); if (dann) dann(); });   // ein einzelnes Stück, das man schon gesehen hat, braucht keine zweite Übersicht
   else { sfx('chest'); summary(); }
 }
 
@@ -528,7 +530,7 @@ $('#chestRow').addEventListener('click', e => { if (e.target.closest('.slot')) {
 const pct = v => `${dec(Math.round(v * 10) / 10)} %`;
 function showFate() {
   const d = el('div', 'schicksal'), w = profile.dayWins;
-  d.append(el('p', '', `Die ersten ${P.DAY_CHESTS.length} Siege des Tages bringen je eine Schicksalstruhe. Heute ${w ? `hast du ${w === 1 ? 'einmal' : `${w}-mal`} gesiegt` : 'steht der erste Sieg noch aus'}, in ${untilMidnight()} beginnt ein neuer Tag.`));
+  d.append(el('p', '', `Die ersten ${P.DAY_CHESTS.length} Siege des Tages bringen je eine Schicksalstruhe. Heute ${w ? `hast du ${w === 1 ? 'einmal' : `${w}-mal`} gesiegt` : 'steht der erste Sieg noch aus'}, in ${untilMidnight()} beginnt ein neuer Tag. Einsätze im Feldzug zählen hier nicht, sie haben ihren eigenen Lohn.`));
   const row = el('div', 'vier');
   P.DAY_CHESTS.forEach((s, i) => row.append(el('div', i < w ? 'got' : i === w ? 'next' : '', `<span class="chestIco los f${s}"></span>${fates(s)}<small>${i < w ? 'geholt' : `${i + 1}. Sieg`}</small>`)));
   d.append(row, el('dl', 'tafelwerk', `<div><dt>Gold oder Karten als Prämie</dt><dd>${Math.min(w, P.DAY_PRIZES)} von ${P.DAY_PRIZES}</dd></div><div><dt>Siege mit ${P.BONUS_CROWNS} Bonuskronen für den Runenpfad</dt><dd>${Math.min(w, P.BONUS_WINS)} von ${P.BONUS_WINS}</dd></div>`));
@@ -575,7 +577,7 @@ function showQuests() {
   profile.quests.forEach((q, i) => {
     const d = P.QUESTS[q.id], done = q.have >= q.need;
     const row = el('div', `auftrag${q.claimed ? ' weg' : done ? ' da' : ''}`, `<span><b>${d.text(q.need)}</b>${q.claimed ? '<small>Erledigt und abgeholt</small>' : done ? '<small>Erledigt</small>' : `<small>${q.have} von ${q.need}</small>${strecke(q.have / q.need)}`}</span>`);
-    const lohn = `<span class="ico coin"></span>${fmt(d.gold)}${d.gems ? `<span class="ico gem"></span>${d.gems}` : ''}`;
+    const lohn = `<span class="ico coin"></span>${fmt(P.questGold(profile, q.id))}${d.gems ? `<span class="ico gem"></span>${d.gems}` : ''}`;
     if (done && !q.claimed) {
       const b = el('button', 'btn primary', lohn); b.setAttribute('aria-label', 'Belohnung abholen');
       b.addEventListener('click', () => {
@@ -589,7 +591,8 @@ function showQuests() {
     body.append(row);
   });
   body.append(el('div', `auftrag bonus${all ? ' weg' : ''}`, `<span class="chestIco los f2"></span><span><b>${all ? 'Alle drei erledigt' : fertig < 3 ? `Für alle drei zusammen` : 'Alle drei erledigt'}</b><small>${all ? 'Die Schicksalstruhe hast du schon.' : `Eine Schicksalstruhe mit zwei Funken und ${P.MARKS.quests} Furtmarken`}</small></span>`));
-  const d = el('div'); d.append(body, el('p', 'small', `In ${untilMidnight()} kommen neue Aufgaben.`));
+  const d = el('div'), tage = el('button', 'textBtn', 'Tagessiege und Schicksalstruhen'); tage.addEventListener('click', () => { sfx('click'); showFate(); });   // auf kleinen iPhones fehlt die Truhenreihe im Heerlager, dies ist dort der einzige Weg
+  d.append(body, el('p', 'small', `In ${untilMidnight()} kommen neue Aufgaben.`), tage);
   simpleSheet('Aufgaben für heute', d, false);
 }
 
@@ -694,7 +697,7 @@ $('#mastBtn').addEventListener('click', () => { // alle gemeisterten Schritte ab
   if (!gold) return;
   save(); collectFx($('#mastBtn'), { gold }); render();
 });
-$('#slotSeg').addEventListener('click', e => { const s = e.target.dataset.slot; if (s == null) return; sfx('tab'); if (Number(s) === profile.slot) { deckTools(); return; } swap = null; P.setSlot(profile, Number(s)); save(); renderDeck(); });
+$('#slotSeg').addEventListener('click', e => { const b = e.target.closest('[data-slot]'), s = b && b.dataset.slot; if (s == null) return; sfx('tab'); if (Number(s) === profile.slot) { deckTools(); return; } swap = null; P.setSlot(profile, Number(s)); save(); renderDeck(); });
 $('#filterChips').addEventListener('click', e => { const f = e.target.dataset.f; if (!f) return; sfx('click'); filter = f; renderDeck(); });
 $('#sortChips').addEventListener('click', e => { const k = e.target.dataset.s; if (!k) return; sfx('click'); sort = k; renderDeck(); });
 $('#deckGrid').addEventListener('click', e => {
@@ -781,7 +784,7 @@ function ddEnd(e) {
   cancelAnimationFrame(d.raf);
   const up = !!e && e.type === 'pointerup';
   if (up) { d.cx = e.clientX; d.cy = e.clientY; ddTrack(d); }
-  ddClick = performance.now() + 450;   // der Klick, den der Browser nach dem Loslassen schickt, gehört zum Ziehen
+  ddClick = (e ? e.timeStamp : performance.now()) + 450;   // der Klick, den der Browser nach dem Loslassen schickt, gehört zum Ziehen
   document.body.classList.remove('ddLive');
   for (const c of [...deckGrid.children, ...collGrid.children]) c.classList.remove('dropOk', 'dropNo', 'dropOn', 'dragSrc');
   const plan = up ? d.plan : null;
@@ -814,7 +817,7 @@ window.addEventListener('pointermove', e => {
 window.addEventListener('pointerup', ddEnd); window.addEventListener('pointercancel', ddEnd);
 cardsScroll.addEventListener('touchmove', e => { if (dd && dd.live && e.cancelable) e.preventDefault(); }, { passive: false });   // hängt eine Karte am Finger, schiebt er die Liste nicht
 for (const g of [deckGrid, collGrid]) g.addEventListener('contextmenu', e => e.preventDefault());   // langes Drücken soll kein Menü öffnen
-$('#tabCards').addEventListener('click', e => { if (performance.now() < ddClick) { e.stopPropagation(); e.preventDefault(); } }, true);
+for (const n of [$('#tabCards'), overlay]) n.addEventListener('click', e => { if (e.timeStamp < ddClick) { e.stopPropagation(); e.preventDefault(); } }, true);   // auch im Kartenblatt, das beim Loslassen unter dem Finger aufgeht; die Zeit des Tippens zählt, nicht die der Ankunft
 
 const SPEED_NAME = v => (v <= 1.0 ? 'Langsam' : v <= 1.4 ? 'Mittel' : v <= 2.0 ? 'Schnell' : 'Sehr schnell'); // 0,9 · 1,2 · 1,8 · 2,4 Felder je Sekunde
 const SPAWN_NAME = new Proxy({ wicht: ['Goblin', 'Goblins'] }, { get: (t, k) => t[k] || UNIT_NAMES[k] || [k, k] }); // Kurzformen für die Wertetabelle
@@ -1321,7 +1324,7 @@ function alleAbholen(liste, hol) {
   const b = el('button', 'btn primary', `${liste.length} Belohnungen abholen`), zeile = el('div', 'btns one'); zeile.append(b);
   b.addEventListener('click', () => {
     const sum = { cards: [] }; let n = 0;
-    for (const x of liste) { const l = hol(x); if (!l) continue; P.mergeLoot(sum, l); if (l.hero) sum.hero = (sum.hero || 0) + l.hero; n++; }
+    for (const x of liste) { const l = hol(x); if (!l) continue; P.mergeLoot(sum, l); n++; }
     if (!n) return;
     save(); sfx('chest'); simpleSheet(`${n} Belohnungen`, lootBox('', sum), false); render();
   });
@@ -1458,7 +1461,7 @@ function renderMore() {
   if (n) {
     body.append(el('div', 'drei', [[fmt(profile.wins), profile.wins === 1 ? 'Sieg' : 'Siege'], [`${Math.round(100 * profile.wins / n)} %`, 'gewonnen'], [fmt(profile.best), 'Bestmarke']].map(([v, k]) => `<div><b>${v}</b><small>${k}</small></div>`).join('')));
     body.append(el('dl', 'tafelwerk', [['Schlachten', fmt(n)], ['Siege mit drei Kronen', fmt(st.three)], ['Längste Siegesserie', fmt(st.bestStreak)], ['Kronen insgesamt', fmt(st.crowns)], ['Karten gespielt', fmt(st.cards)], ...(fav ? [['Lieblingskarte', CARDS[fav[0]] ? CARDS[fav[0]].name : '–']] : [])].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')));
-  } else body.append(el('p', 'leerZeile', 'Noch keine Schlacht geschlagen. Hier steht später, wie es ausging.'));
+  } else body.append(el('p', 'leerZeile', 'Noch keine Schlacht um Trophäen geschlagen. Hier steht später, wie es ausging.'));
   const gruppe = t => body.append(el('div', 'sub', `<b>${t}</b>`));
   const item = (ico, label, sub, fn) => { const b = el('button', 'lager', `<span class="ico ${ico}"></span><span><b>${label}</b><small>${sub}</small></span><span class="ico pfeilR"></span>`); b.addEventListener('click', () => { sfx('click'); fn(); }); body.append(b); };
   gruppe('Lager');
@@ -1501,9 +1504,10 @@ function showSettings() {
   const mus = el('label', 'setRow', `<span><b>Musik und Wind</b></span><input type="range" min="0" max="100" step="5" value="${Math.round(s.musik * 100)}" aria-label="Musik und Wind">`);
   mus.querySelector('input').addEventListener('input', e => { s.musik = Number(e.target.value) / 100; applySettings(); });
   vol.querySelector('input').addEventListener('change', () => { save(); sfx('deploy'); });
+  mus.querySelector('input').addEventListener('change', save);
   body.append(vol, mus);
   gruppe('Bild');
-  const q = el('div', 'setRow col', '<span><b>Grafik</b><small>Niedrig spart Akku und schaltet Schatten und Bewegung im Menü ab.</small></span>');
+  const q = el('div', 'setRow col', '<span><b>Grafik</b><small>Niedrig spart Akku: Das Bild wird gröber, und im Menü bewegt sich nichts.</small></span>');
   const seg = el('div', 'seg small');
   for (const k of P.QUALITIES) { const b = el('button', s.quality === k ? 'on' : '', k[0].toUpperCase() + k.slice(1)); b.addEventListener('click', () => { s.quality = k; fit = 0; try { localStorage.setItem('runenfurt-guete', '0'); } catch { /* egal */ } save(); applySettings(); layout(); sfx('click'); for (const o of seg.children) o.classList.toggle('on', o === b); }); seg.append(b); }
   q.append(seg); body.append(q);
@@ -1571,7 +1575,7 @@ function showSoundTest() {
 
 // Alles freischalten und auf Höchststufe setzen (zum Ausprobieren) – mit Rückfrage, weil es sich nicht zurücknehmen lässt
 function showUnlockAll() {
-  const d = el('div', '', `<h3>Alles freischalten?</h3><p>Du bekommst die letzte Arena, <b>alle Karten und Türme auf Stufe ${P.MAX_LEVEL}</b>, alle Runen- und Heldenformen, alle Gefahrenstufen des Überlebens und reichlich Gold, Runensplitter und Heldenmünzen.</p><p class="small">Zurücknehmen lässt sich das nicht. Willst du den jetzigen Stand behalten, sichere ihn vorher unter „Spielstand sichern“.</p>`);
+  const d = el('div', '', `<h3>Alles freischalten?</h3><p>Du bekommst die letzte Arena, <b>alle Karten und Türme auf Stufe ${P.MAX_LEVEL}</b>, alle Runen- und Heldenformen, alle Grade der Belagerung und reichlich Gold, Runensplitter und Heldenmünzen.</p><p class="small">Zurücknehmen lässt sich das nicht. Willst du den jetzigen Stand behalten, sichere ihn vorher unter „Spielstand sichern“.</p>`);
   const row = el('div', 'btns'), yes = el('button', 'btn primary', 'Freischalten');
   yes.addEventListener('click', () => {
     const n = P.unlockAll(profile);
@@ -1682,7 +1686,7 @@ function startDraft(extra = {}) {   // extra: weitere Angaben für startBattle (
       d.append(row, modiUi.reihe('Du nimmst', picks.map((k, j) => pairs[j][k]), 4), modiUi.reihe('Der Gegner bekommt', picks.map((k, j) => pairs[j][1 - k]), 4, 'foe'));
       const row2 = el('div', 'btns one'); row2.append(closeBtn('Abbrechen')); d.append(row2);
     }
-    sheetDismiss = null; openSheet(d, false);
+    sheetDismiss = null; openSheet(modiUi.taub(d), false);
   };
   step();
 }
@@ -1693,7 +1697,7 @@ const B = { arena: null, g: null, ai: null, auto: null, acc: 0, last: 0, sel: nu
 const survUi = createSurvUi({ el, fmt, sfx, B, P, art, inset: px => { rand.mehr = px; renderer.setInset(rand.oben + px, rand.unten); }, banner: t => banner(t), toast: (t, ms) => toast(t, ms), openSheet, closeSheet, setDismiss: fn => { sheetDismiss = fn; }, profile: () => profile, save, today, start: o => startBattle(o), auto: () => !!B.auto || SPEED > 1,
   mileRow, rewardParts, collected: (b, loot, title) => { collected(b, loot, title); if (loot && !loot.box) survUi.sheet(); }, askHelp: go => { if (!profile.seenHelp) showHelp(go); else go(); }, back: () => { if (screen === 'battle') { B.running = false; show('home'); } showModes(); } });
 const modiUi = createModiUi({ el, fmt, sfx, P, profile: () => profile, save, today, start: o => startBattle(o), draft: o => startDraft(o), surv: () => survUi.sheet(), survOpen: () => survUi.open(), openSheet, closeSheet, setDismiss: fn => { sheetDismiss = fn; }, cardEl, art, gemaelde: (...a) => gemaelde(...a),
-  rewardParts, mileRow, collected: (b, loot, title) => collected(b, loot, title), askHelp: go => { if (!profile.seenHelp) showHelp(go); else go(); }, untilMidnight, render: () => render(), home: () => { closeSheet(); B.running = false; show('home'); }, fast: () => SPEED > 1,
+  rewardParts, mileRow, collected: (b, loot, title, dann) => collected(b, loot, title, dann), askHelp: go => { if (!profile.seenHelp) showHelp(go); else go(); }, untilMidnight, render: () => render(), home: () => { closeSheet(); B.running = false; show('home'); }, fast: () => SPEED > 1,
   rnd: () => { let q = ((Number(params.get('seed')) || Date.now()) >>> 0) || 1; return () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296); } });
 
 const rand = { oben: 0, unten: 0, mehr: 0 };
@@ -1714,6 +1718,7 @@ window.addEventListener('orientationchange', () => setTimeout(layout, 300));
 // opts: { training } Übungskampf · { mode } Spielmodus (bei 'wahl' mit decks) · { boss } Bosskampf der Arena
 function startBattle(opts) {
   opts = opts === true ? { training: true } : opts || {};
+  dayCheck();   // App über Mitternacht offen: der Kampf zählt für den neuen Tag
   closeSheet(); sheetDismiss = null;
   if (preview) preview.stop();   // die Kartenvorschau gibt den Zeichner frei
   unlock();
@@ -1766,10 +1771,10 @@ function startBattle(opts) {
   for (const a of [B.ai, B.auto]) if (a) a.capMs = 2.5;   // Vorausdenken des Gegners: höchstens 2,5 ms je Regeltakt, damit kein Bild ruckelt (denken.js)
   B.opts = opts;
   B.arena = einsatz ? einsatz.ort : boss != null ? boss : profile.arena; // ein Boss empfängt in seiner eigenen Arena
-  B.level = profile.level; B.oppLvl = opp.lvl; B.training = !!opts.training;
+  B.level = profile.level; B.ki = aiLevel || ''; B.oppLvl = opp.lvl; B.training = !!opts.training;
   B.count = { played: {}, spells: 0, abilities: 0 };
   B.slowT = 0;
-  B.acc = 0; B.last = performance.now(); B.sel = null; B.ghost = null; B.paused = false; B.endAt = 0; B.flags = {}; B.hand = []; B.next = null; B.booked = false; rand.mehr = 0;
+  B.acc = 0; B.last = performance.now(); B.sel = null; B.ghost = null; B.drag = null; B.fieldPtr = null; floatCard(null); B.paused = false; B.endAt = 0; B.flags = {}; B.hand = []; B.next = null; B.booked = false; rand.mehr = 0;
   $('#foeName').textContent = B.foe;
   renderer.reset();
   show('battle');
@@ -1781,6 +1786,7 @@ function startBattle(opts) {
     B.loading = false; B.last = performance.now(); B.fps = null; ladeWeg();
     banner(einsatz ? einsatz.name : boss != null ? `${B.foe}` : opts.training ? 'Übungskampf' : B.label || 'Kampf!');
     if (nacht || einsatz || boss != null) toast(nacht ? nacht.satz : einsatz ? Feld.ART[einsatz.art][1] : P.BOSSES[boss].text, 4500);   // Ort, Gegner und Stufe standen schon auf dem Ladebildschirm
+    if (renderer.fehlend()) toast('Einige Bilder sind noch nicht geladen. Dafür stehen Scheiben im Feld.', 4500);
     sfx('horn');
   };
   B.loading = true;
@@ -1890,6 +1896,8 @@ function handleEvents() {
     else if (ev.t === 'spell') sfx(ev.spell, null, at);
     else if (ev.t === 'hit') sfx(hitSound(ev), 'hit', at);
     else if (ev.t === 'shoot') sfx(shootSound(ev), 'shoot', at);
+    else if (ev.t === 'charge') sfx('charge', null, at);
+    else if (ev.t === 'beam') sfx('strahl', null, at);
     else if (ev.t === 'bless') sfx('bless');
     else if (ev.t === 'chain') sfx('funkenschlag');
     else if (ev.t === 'scatter') sfx('scatter');
@@ -1912,7 +1920,7 @@ function handleEvents() {
   }
   g.events.length = 0;
   if (!B.flags.double && !g.kraftFixed && !g.kraftPlan && g.phase === 'main' && g.time >= g.duration - 60) { B.flags.double = true; banner('Doppelte Kraft!'); sfx('horn'); }
-  if (!B.flags.triple && !g.kraftPlan && g.phase === 'over' && g.time >= g.duration + g.overtime - 60) { B.flags.triple = true; banner('Dreifache Kraft!'); sfx('horn'); }
+  if (!B.flags.triple && !g.kraftFixed && !g.kraftPlan && g.phase === 'over' && g.time >= g.duration + g.overtime - 60) { B.flags.triple = true; banner('Dreifache Kraft!'); sfx('horn'); }
   const left = Math.ceil(sim.timeLeft(g));
   if (left <= 10 && left > 0 && left !== B.flags.tick && !g.over) { B.flags.tick = left; sfx(left <= 3 ? 'tick_hoch' : 'tick'); countdown(left); }
 }
@@ -1961,7 +1969,7 @@ function updateHud(force) {
   const txt = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   if (force || B.flags.time !== txt) { B.flags.time = txt; $('#time').textContent = txt; }
   const rate = Math.round(sim.kraftRate(g) / sim.KRAFT_RATE);
-  const ph = g.phase === 'over' ? `Verlängerung${rate > 2 ? ' · 3×' : ' · 2×'}` : g.kraftPlan ? `${B.label} · ${rate}×` : rate > 1 && !g.kraftFixed ? '2× Kraft' : B.label || '';
+  const ph = g.phase === 'over' ? `Verlängerung${rate > 1 ? ` · ${rate}×` : ''}` : g.kraftPlan ? `${B.label} · ${rate}×` : rate > 1 && !g.kraftFixed ? '2× Kraft' : B.label || '';
   if (force || B.flags.ph !== ph) { B.flags.ph = ph; $('#phase').textContent = ph; $('#clock').classList.toggle('hot', g.phase === 'over' || left <= 10); }
   const cr = `${g.sides[1].crowns}:${S.crowns}`;
   if (force || B.flags.cr !== cr) { B.flags.cr = cr; $('#crownFoe').textContent = g.sides[1].crowns; $('#crownMe').textContent = S.crowns; }
@@ -1995,6 +2003,8 @@ function updateHud(force) {
       if (hand.children[i]) hand.replaceChild(e, hand.children[i]); else hand.append(e);
     }
     const e = hand.children[i];
+    const kost = e.querySelector('.cost'), preis = Number.isFinite(price) ? String(price) : '?';   // was sie gerade kostet: der Hinterhalt des Fuchses macht die nächste Karte billiger
+    if (kost.textContent !== preis) { kost.textContent = preis; kost.classList.toggle('billig', !echo && price < CARDS[id].cost); }
     e.classList.toggle('poor', price > S.kraft);
     e.classList.toggle('sel', B.sel === i);
   }
@@ -2036,7 +2046,7 @@ $('#abilities').addEventListener('pointerdown', e => {
   e.preventDefault(); e.stopPropagation(); unlock();
   if (sim.useAbility(B.g, 0, b.dataset.id)) { B.count.abilities++; return; }
   const st = sim.abilities(B.g, 0).find(a => a.cardId === b.dataset.id);
-  toast(!st ? 'Held ist gefallen' : st.wait ? 'Erst wenn der letzte Goblin gefallen ist' : st.used ? 'Fähigkeit ist verbraucht' : st.cd > 0 ? 'Fähigkeit lädt noch' : B.g.sides[0].kraft < st.ability.cost ? 'Zu wenig Kraft' : st.ent.deployT > 0 ? 'Held ist noch nicht bereit' : 'Kein Gegner in Reichweite');
+  toast(!st ? 'Held ist gefallen' : st.wait ? 'Erst wenn der letzte Goblin gefallen ist' : st.used ? 'Fähigkeit ist verbraucht' : st.cd > 0 ? 'Fähigkeit lädt noch' : B.g.sides[0].kraft < st.ability.cost ? 'Zu wenig Kraft' : st.ent.deployT > 0 || st.ent.digT > 0 ? 'Held ist noch nicht bereit' : st.ent.stunT > 0 ? 'Held ist betäubt' : 'Kein Gegner in Reichweite');
   sfx('error');
 });
 $('#befehl').addEventListener('pointerdown', e => {
@@ -2045,9 +2055,12 @@ $('#befehl').addEventListener('pointerdown', e => {
   if (sim.gibBefehl(B.g, 0)) return;
   toast(!befehlBereit(B.g, 0) ? `${FELDHERREN[F.id].befehl}: noch ${Math.ceil(FELDHERREN[F.id].ladung - F.ladung)} Kraft ausgeben` : F.id === 'ysolde' ? 'Hier ist eben niemand gefallen' : F.id === 'malachar' ? 'Kein Feind in deiner Hälfte' : 'Dafür braucht es Truppen auf dem Feld', 1700); sfx('error');
 });
+// Hängt schon eine Karte am Finger, gelten weitere Finger und der Handballen nicht (ein erster Finger gilt immer, falls ein Loslassen verloren ging)
+const zweiter = e => !!(B.drag && B.drag.moved && !e.isPrimary);
 $('#hand').addEventListener('pointerdown', e => {
   const c = e.target.closest('.card'); if (!c || B.g.over || B.paused) return;
   e.preventDefault(); unlock();
+  if (zweiter(e)) return;
   const i = Number(c.dataset.i);
   if (!B.g.sides[0].hand[i]) return;   // leerer Platz
   B.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, was: B.sel === i };
@@ -2056,9 +2069,10 @@ $('#hand').addEventListener('pointerdown', e => {
 });
 // Ziehen wie beim Vorbild: Die Karte hängt am Finger, solange er über der Kartenleiste ist. Über dem Feld wird sie zur Vorschau,
 // die auf Kacheln einrastet und ein Feld über dem Finger sitzt, damit man sie sieht. Loslassen über dem Feld spielt aus
-// (auf dem nächsten erlaubten Feld), Loslassen über der Leiste legt die Karte zurück – sie bleibt gewählt.
+// (auf dem nächsten erlaubten Feld), Loslassen über den Karten legt sie zurück – sie bleibt gewählt. Als Feld gilt der Finger erst
+// über der Hand und ein Stück über der Stelle, an der er die Karte gefasst hat (eine gewählte Karte ragt über die Hand hinaus).
 let floatEl = null;
-const dragPos = e => renderer.toField(e.clientX, e.clientY - field.getBoundingClientRect().width / 19);
+const dragPos = (e, d) => (e.clientY > $('#hand').getBoundingClientRect().top || e.clientY > d.y - 12 ? null : renderer.toField(e.clientX, e.clientY - field.getBoundingClientRect().width / 19));
 function floatCard(e) {
   const src = $('#hand').children[B.sel];
   if (!e || !src) { if (floatEl) { floatEl.remove(); floatEl = null; } for (const c of $('#hand').querySelectorAll('.held')) c.classList.remove('held'); return; }
@@ -2074,21 +2088,21 @@ window.addEventListener('pointermove', e => {
   const d = B.drag; if (!d || d.id !== e.pointerId) return;
   if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) d.moved = true;
   if (!d.moved) return;
-  const pos = dragPos(e);
+  const pos = dragPos(e, d);
   B.ghost = pos; floatCard(pos ? null : e);
 });
 const endDrag = e => {
   const d = B.drag; if (!d || d.id !== e.pointerId) return;
   B.drag = null; floatCard(null);
   if (e.type === 'pointercancel') { B.ghost = null; return; }
-  if (d.moved) { const pos = dragPos(e); if (pos) tryPlay(pos); B.ghost = null; }
+  if (d.moved) { const pos = dragPos(e, d); if (pos) tryPlay(pos); B.ghost = null; }
   else if (d.was) B.sel = null; // zweites Antippen hebt die Auswahl auf
 };
 window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
 field.addEventListener('pointerdown', e => {
   e.preventDefault(); unlock();
-  if (B.g.over || B.paused) return;
+  if (B.g.over || B.paused || zweiter(e)) return;
   if (B.sel == null) { toast('Erst unten eine Karte wählen'); return; }
   B.fieldPtr = e.pointerId; B.ghost = fieldPos(e);
 });
@@ -2101,7 +2115,7 @@ document.addEventListener('touchmove', e => { if (screen === 'battle') e.prevent
 
 function pause() {
   if (screen !== 'battle' || B.g.over || B.paused) return;
-  B.paused = true; B.sel = null; B.ghost = null; B.drag = null;
+  B.paused = true; B.sel = null; B.ghost = null; B.drag = null; B.fieldPtr = null; floatCard(null);   // auch die Karte, die gerade am Finger hängt
   const g = B.g, o = B.opts, m = o.feld ? Feld.einsatz(o.feld) : null, d = el('div', 'pauseBlatt', '<h3>Pause</h3>');
   const verlust = profile.trophies - Math.max(P.ARENAS[profile.arena].at, profile.trophies + P.TROPHY[B.level][1]);
   d.append(el('div', 'pauseStand', B.nacht ? `<span class="uhr"><b>${$('#time').textContent}</b><small>bis zum Morgen</small></span>` : `<span class="me"><b>${g.sides[0].crowns}</b><span class="ico crown"></span><small>Du</small></span><span class="uhr"><b>${$('#time').textContent}</b><small>bleiben</small></span><span class="foe"><b>${g.sides[1].crowns}</b><span class="ico crown"></span><small>${esc(B.foe)}</small></span>`));
@@ -2140,7 +2154,7 @@ function finishBattle() {
   const timeout = !auf && w !== 'draw' && ich === er && !o.feld;
   const questsBefore = P.questsOpen(profile), pfadVor = P.passInfo(profile);
   const special = o.mode || o.boss != null;
-  const res = P.applyResult(profile, { winner: w, level: B.level, crowns: ich, foeCrowns: er, foe: B.foe, when: Date.now(), training: B.training, feld: o.feld, mode: o.mode, dayMode: !!o.mode && !o.series && !o.ranked && o.mode === Modi.eventOfDay(today()), boss: o.boss, ...B.count });
+  const res = P.applyResult(profile, { winner: w, level: B.level, ki: B.ki, crowns: ich, foeCrowns: er, foe: B.foe, when: Date.now(), training: B.training, feld: o.feld, mode: o.mode, dayMode: !!o.mode && !o.series && !o.ranked && o.mode === Modi.eventOfDay(today()), boss: o.boss, ...B.count });
   B.gaveUp = false;
   const modiRes = B.training ? null : modiUi.book(o, w);   // Serie oder Rangliste: Stand fortschreiben
   save();
@@ -2242,15 +2256,21 @@ function finishBattle() {
     if (d.classList.contains('fertig')) return;
     d.classList.add('fertig'); for (const t of uhr) clearTimeout(t);
     for (const fn of beim.values()) fn(true);
-    d.classList.add('sperre'); setTimeout(() => d.classList.remove('sperre'), 300);   // das Tippen zum Überspringen löst nicht gleich eine Taste aus
+    sperre(450);   // das Tippen zum Überspringen löst nicht gleich eine Taste aus
   };
+  // Die Tasten liegen dort, wo eben noch die Handkarten waren: Wer noch auf seine Karten tippt, soll nicht blind die nächste Schlacht beginnen.
+  // Sie greifen frühestens nach 1,2 Sekunden und erst, wenn der Finger kurz ruht; nach 2,4 Sekunden verlängert kein Tippen mehr
+  const seit = performance.now(); let sperrT = 0;
+  const sperre = ms => { const n = performance.now(); d.classList.add('sperre'); clearTimeout(sperrT); sperrT = setTimeout(() => d.classList.remove('sperre'), Math.max(seit + 1200, n + ms) - n); };
+  sperre(0);
+  d.addEventListener('pointerdown', () => { if (d.classList.contains('sperre') && performance.now() < seit + 2400) sperre(450); });
   zeilen.forEach((z, i) => { z.classList.add('st'); z.style.setProperty('--t', `${Math.round(start + i * takt)}ms`); if (beim.has(z)) wenn(start + i * takt + 80, () => beim.get(z)(false)); });
   row.style.setProperty('--t', `${Math.round(start + zeilen.length * takt)}ms`);
   if (kronenZeigen) for (let i = 0; i < ich; i++) wenn(560 + i * 150, () => sfx('coin'));
   wenn(2500, () => d.classList.add('fertig'));
   sheetDismiss = null;
   openSheet(d, false);
-  if (calm() || SPEED > 1) { fertig(); d.classList.remove('sperre'); } else overlay.addEventListener('pointerdown', fertig, { once: true });
+  if (SPEED > 1) { fertig(); d.classList.remove('sperre'); } else if (calm()) fertig(); else overlay.addEventListener('pointerdown', fertig, { once: true });
 }
 
 // ---- Start -------------------------------------------------------------------------------------
@@ -2259,13 +2279,19 @@ layout();
 // Kartenbilder nach und nach vorab erzeugen, damit das Menü sofort da ist
 const artQueue = [...profile.deck, ...Object.keys(CARDS)];
 (function pump() { if (screen !== 'battle') for (let i = 0; i < 5 && artQueue.length; i++) art(artQueue.shift()); if (artQueue.length) setTimeout(pump, 25); })();
-document.addEventListener('pointerdown', unlock, { once: true });
+// Ton freigeben: Auf dem iPhone zählt erst das Loslassen, und Anruf, Sperre oder App-Wechsel halten ihn wieder an. Darum bei jedem Tippen.
+for (const t of ['pointerdown', 'touchend', 'click']) document.addEventListener(t, unlock, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wecken(); });
 // Musik: im Lager ruhig, im Kampf Trommeln, in der letzten Minute und der Verlängerung Sturm; Pause, Ende und Hintergrund schweigen
 setInterval(() => {
   const g = B.g, kampf = screen === 'battle' && g, eng = kampf && (g.phase !== 'main' || g.time >= g.duration - 60 || (g.regie && g.regie.boss)), a = kampf ? B.arena ?? profile.arena : profile.arena;
   spiele(document.hidden || !profile.sound ? '' : kampf ? (g.over || B.paused ? '' : eng ? 'sturm' : 'kampf') : 'lager', ((kampf && WETTER[g.wetter]) || ARENEN[a] || ARENEN[0]).staub.art);
 }, 400);
 show('home');
+if (kaputt) {
+  const d = el('div', 'transfer', '<p>Der gespeicherte Spielstand ließ sich nicht lesen, das Spiel beginnt von vorn. Der alte Text ist aufgehoben und steht hier zum Kopieren.</p><p>Hast du früher unter „Spielstand sichern“ einen Text kopiert, setze ihn dort wieder ein.</p>'), ta = el('textarea');
+  ta.value = kaputt; ta.readOnly = true; ta.rows = 6; ta.setAttribute('aria-label', 'Alter Spielstand als Text'); d.append(ta); simpleSheet('Spielstand nicht lesbar', d);
+}
 window.__runenfurt = { B, sim, renderer, stage, P, save, get profile() { return profile; }, get preview() { return preview; }, U, survUi, Modi, modiUi, start: startBattle, show };
 
 // Offline-Betrieb: Service Worker anmelden; eine neue Version lädt die Seite neu, aber nie mitten im Kampf.
@@ -2284,4 +2310,11 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && !params.has
   navigator.serviceWorker.register('./sw.js').then(reg => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden && screen !== 'battle') reg.update().catch(() => {}); });
   }).catch(() => { /* ohne Offline-Cache weiterspielen */ });
+  // Still nachholen, was der nächste Kampf ohne Netz braucht: eigenes Deck, Türme, eigene Arena. Nach einem Update sind die alten Bilder fort
+  setTimeout(() => {
+    const nr = String(profile.arena + 1).padStart(2, '0'), forms = new Set(Object.keys(profile.forms));
+    const namen = renderer.figuren({ ents: [{ type: 'hauptturm' }, { type: CARDS[profile.towerSel].unit }], sides: [{ hand: profile.deck, queue: [], forms }], takt: { steine: [1], feld: [{ id: profile.feld.held }] } });
+    const pfade = [`ui/orte/${nr}.webp`, `ui/feldherren/${profile.feld.held}.webp`, `engine/assets/arena/${nr}.webp`, `engine/assets/arena/${nr}_m.webp`, ...profile.deck.map(id => `ui/karten/${id}.webp`), ...[...namen].flatMap(n => ['.json', '.webp', '_m.webp'].map(e => `engine/assets/units/${n}${e}`))];
+    offline.nachholen(pfade, () => screen !== 'battle').then(n => { if (n && screen !== 'battle') toast('Seit dem Update fehlen Bilder für unterwegs. Unter „Mehr“ kannst du sie laden.', 5000); }).catch(() => { /* beim nächsten Start wieder */ });
+  }, 3000);
 }

@@ -186,7 +186,7 @@ export function createLook(canvas, opt = {}) {
       boden.uniforms.map.value = t; boden.uniforms.mask.value = m;
       try { renderer.initTexture(t); renderer.initTexture(m); } catch { /* dann lädt die Grafikkarte beim ersten Zeichnen */ }
       for (const q of alt) if (q !== blank && q !== keinWasser) q.dispose();
-    }).catch(() => { /* ohne Netz und noch nie gesehen: der dunkle Grund bleibt */ });
+    }).catch(() => { if (n !== laden) return; geladen = -1; if (i) return ladeBoden(0); });   // ohne Netz und noch nie gesehen: solange der Boden der ersten Arena, der liegt immer im Speicher (sw.js)
   }
   function buildArena() {
     if (motes) { scene.remove(motes.pts); motes.pts.geometry.dispose(); motes.pts.material.dispose(); motes = null; }
@@ -208,7 +208,7 @@ export function createLook(canvas, opt = {}) {
   }
   // Wetter des Überlebensmodus ('' = keins); wechselt höchstens zwischen zwei Kämpfen
   function setWetter(w) { if ((w || '') === wetter) return; wetter = w || ''; if (arenaIdx >= 0) buildArena(); }
-  function setArena(idx) { if (idx === arenaIdx) return null; arenaIdx = idx; return buildArena(); }
+  function setArena(idx) { if (idx === arenaIdx && geladen === idx) return null; arenaIdx = idx; return buildArena(); }
 
   const api = { onStorm: null };
   function update(dt, time, shake) {

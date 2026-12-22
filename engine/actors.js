@@ -14,17 +14,21 @@ export function createActors(look, fx, bauten) {
     if (g) { let best = null, bd = 9; for (const e of g.ents) { if ((e.model || e.type) !== ev.from) continue; const d = Math.hypot(e.x - ev.x, e.y - ev.y); if (d < bd) { bd = d; best = e; } } if (best) return best.side; }
     return 0;
   }
+  // Treffer an Fliegern: dieselben Rezepte eine Flughöhe weiter oben. Was auf dem Boden liegt (Risse, Reif, Flecken), entfällt, nur die Druckwelle nicht.
+  const HUB = 0.8, oben = { ...fx, burst: o => fx.burst({ ...o, y: (o.y || 0) + HUB }), decal() {}, puddle() {},
+    sheet: (n, o) => (n !== 'welle' && fx.sheets[n] && fx.sheets[n].top ? null : fx.sheet(n, { ...o, y: (o.y || 0) + HUB })) };
   const STAT = new Set(['hit', 'die', 'deploy', 'cast', 'spell']);
   function onEvent(ev, g, projs) {
     const C = ctx(ev.side);
     if (ev.t === 'hit') {
       const known = Object.hasOwn(PROJECTILES, ev.from) && ev.from !== '_', P = known ? PROJECTILES[ev.from] : null;
       if (ev.spin) { HITS.spin(fx, ev, C); return; }
+      const F = ev.air ? oben : fx; if (ev.air) ev = { ...ev, air: false };
       const art = P ? P.hit : MELEE[ev.from] || (UNITS[ev.from] && UNITS[ev.from].range >= 2 ? PROJECTILES._.hit : 'punch');
-      (HITS[art] || HITS.punch)(fx, ev, ctx(sideOf(ev, g, projs)), P);
-      if (ev.heavy) { trauma = Math.max(trauma, 0.28); halt = Math.max(halt, 0.035); fx.sheet('staub', { x: ev.x, y: 0.05, z: ev.y, r: 0.9, dur: 0.6, color: '#a39a86', alpha: 0.7 }); }
-      if (ev.rune) fx.burst({ x: ev.x, y: 0.7, z: ev.y, n: 4, cell: CELL.spark, color: RUNE, color2: RUNE_TIEF, hdr: 2.2, size: [0.07, 0.14], size2: 0.02, life: [0.25, 0.45], speed: [1, 2.6], up: [0.6, 2.2], gravity: -6, drag: 2 });
-      if (ev.splash && !(P && P.eigen)) fx.sheet('welle', { x: ev.x, z: ev.y, r: ev.splash * 1.05, dur: 0.36, color: ev.frost ? '#bcd8ea' : '#d8c4a0', hdr: 1.1, add: 0.6, alpha: 0.7, rot: Math.random() * 6 });
+      (HITS[art] || HITS.punch)(F, ev, ctx(sideOf(ev, g, projs)), P);
+      if (ev.heavy) { trauma = Math.max(trauma, 0.28); halt = Math.max(halt, 0.035); F.sheet('staub', { x: ev.x, y: 0.05, z: ev.y, r: 0.9, dur: 0.6, color: '#a39a86', alpha: 0.7 }); }
+      if (ev.rune) F.burst({ x: ev.x, y: 0.7, z: ev.y, n: 4, cell: CELL.spark, color: RUNE, color2: RUNE_TIEF, hdr: 2.2, size: [0.07, 0.14], size2: 0.02, life: [0.25, 0.45], speed: [1, 2.6], up: [0.6, 2.2], gravity: -6, drag: 2 });
+      if (ev.splash && !(P && P.eigen)) F.sheet('welle', { x: ev.x, z: ev.y, r: ev.splash * 1.05, dur: 0.36, color: ev.frost ? '#bcd8ea' : '#d8c4a0', hdr: 1.1, add: 0.6, alpha: 0.7, rot: Math.random() * 6 });
       return;
     }
     if (ev.t === 'die') {
@@ -50,12 +54,13 @@ export function createActors(look, fx, bauten) {
     onCrash: (x, z, n) => { fx.sheet('staub', { x, y: 0.05, z, r: 0.8, dur: 0.6, color: '#a39a86', alpha: 0.7 }); trauma = Math.max(trauma, 0.08); },
   };
   // Je Bild: Effekte weiterrechnen, Wackeln und Aufblitzen abklingen lassen
-  function frame(dt, time, on) {
+  // roh: Zeit für das Abklingen – läuft in der Pause weiter, wenn dt steht, sonst bliebe ein Aufblitzen stehen
+  function frame(dt, time, on, roh = dt) {
     fx.update(dt, time);
-    trauma = Math.max(0, trauma - dt * 1.6);
+    trauma = Math.max(0, trauma - roh * 1.6);
     const t = on ? trauma : 0, k = t * t * 0.5;
     look.update(dt, time, k > 0.0005 ? { x: Math.sin(time * 61) * k, y: Math.sin(time * 47 + 1.3) * k * 0.6, z: Math.sin(time * 53 + 2.1) * k } : null);
-    flashV = Math.max(0, flashV - dt * 1.8); look.grade.uFlash.value = flashV * flashV * 1.2;
+    flashV = Math.max(0, flashV - roh * 1.8); look.grade.uFlash.value = flashV * flashV * 1.2;
   }
   // kurzer Halt bei schweren Treffern: der Zeichner friert die Bewegung für ein, zwei Bilder ein
   function zeit(dt) { if (halt > 0) { halt -= dt; return dt * 0.12; } return dt; }

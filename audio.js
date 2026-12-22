@@ -61,9 +61,11 @@ export function unlock() {
       dest = master;
       loadSprite(ctx);
     }
-    if (ctx.state !== 'running') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
   } catch { /* ohne Ton weiterspielen */ }
 }
+// Zurück aus dem Hintergrund: ein schon freigegebener Ton läuft wieder an (sonst beim nächsten Tippen)
+export function wecken() { if (ctx) unlock(); }
 
 // Für musik.js: derselbe Ausgang samt Hall und Rauschen (null, solange der Ton nicht freigegeben ist)
 export const ausgang = () => (ctx ? { ctx, master, verb, rauschen: noiseBuf } : null);
@@ -145,6 +147,7 @@ const SOUNDS = {
   hook: () => { tone(700, 200, 0.18, 'sawtooth', 0.1); noise(0.1, 0.15, 1200, 'bandpass', 0.1); },
   pulse: () => { thud(90, 0.35, 0.45); tone(400, 120, 0.25, 'triangle', 0.08); },
   charge: () => { tone(200, 900, 0.6, 'sawtooth', 0.07); whoosh(0.6, 0.06, 800, 3200); },
+  strahl: () => { noise(0.34, 0.16, 700, 'bandpass', 0, 2600, 0.8); tone(96, 78, 0.3, 'sawtooth', 0.05, 0, { a: 0.08 }); },   // Brennstrahl: leises Fauchen, so lange er steht
   shield: () => { bell(1400, 0.14, 0.14); noise(0.08, 0.18, 5000, 'highpass'); },
   fuse: () => { noise(0.4, 0.1, 5000, 'highpass'); },
   morph: () => { tone(300, 900, 0.18, 'triangle', 0.14); noise(0.12, 0.12, 2600, 'bandpass'); },
@@ -207,7 +210,7 @@ const SOUNDS = {
 };
 // Mindestabstand zwischen zwei gleichen Klängen (Sekunden)
 const GAP = { hit: 0.06, klinge: 0.06, biss: 0.05, wucht: 0.1, shoot: 0.07, bogen: 0.07, magie: 0.07, wurf: 0.08, kanone: 0.1, pfeil_treffer: 0.06, magie_treffer: 0.06, tower: 0.1, heavy: 0.08,
-  heilquell: 1, pop: 0.08, sturz: 0.1, einsturz: 0.15, aura: 0.2, launch: 0.1, deploy: 0.03, deploy_leicht: 0.03, deploy_schwarm: 0.05, voll: 2, rune_bereit: 1.5 };
+  heilquell: 1, charge: 0.4, strahl: 0.3, pop: 0.08, sturz: 0.1, einsturz: 0.15, aura: 0.2, launch: 0.1, deploy: 0.03, deploy_leicht: 0.03, deploy_schwarm: 0.05, voll: 2, rune_bereit: 1.5 };
 // diese schwanken leicht in der Tonhöhe
 const VARIED = new Set(['hit', 'klinge', 'biss', 'wucht', 'shoot', 'bogen', 'magie', 'wurf', 'kanone', 'pfeil_treffer', 'magie_treffer', 'tower', 'heavy', 'deploy', 'deploy_leicht', 'deploy_schwer', 'deploy_schwarm', 'deploy_luft', 'deploy_bau', 'pop', 'sturz', 'scatter']);
 // Hallanteil je Klang (alles Übrige: ein Hauch)

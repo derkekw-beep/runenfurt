@@ -38,13 +38,20 @@ const ver = name => (stand[name] ? '?v=' + stand[name] : '');
 let texMode = { scale: 1, mask: 1, mips: false };
 export function setTexMode(m) { texMode = { ...texMode, ...m }; }
 const shrink = (img, k) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k)); const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(img, 0, 0, cv.width, cv.height); return cv; };
+// Farb- und Teamtafel einer Figur, schon entpackt: bevor die Figur gebraucht wird, nicht erst beim ersten Zeichnen
+async function tafeln(name) {
+  const L = new THREE.TextureLoader(), raw = await Promise.all(['', '_m'].map(m => L.loadAsync(`${ASSETS}units/${name}${m}.webp${ver(name)}`)));
+  await Promise.all(raw.map(t => (t.image && t.image.decode ? t.image.decode().catch(() => {}) : null)));
+  return raw;
+}
+// Liefert null, wenn die Figur während des Ladens schon wieder freigegeben wurde (releaseUnits)
 export function loadUnit(name) {
-  if (!defs.has(name)) defs.set(name, (async () => {
+  if (defs.has(name)) return defs.get(name);
+  const auftrag = (async () => {
     const info = await (await fetch(`${ASSETS}units/${name}.json${ver(name)}`)).json();
     if (!info) throw new Error('Bildfolge nicht gespeichert: ' + name);   // Antwort des Service Workers ohne Netz
-    const L = new THREE.TextureLoader();
-    const raw = await Promise.all([L.loadAsync(`${ASSETS}units/${name}.webp${ver(name)}`), L.loadAsync(`${ASSETS}units/${name}_m.webp${ver(name)}`)]);
-    await Promise.all(raw.map(t => (t.image && t.image.decode ? t.image.decode().catch(() => {}) : null)));   // entpacken, bevor die Figur gebraucht wird – nicht erst beim ersten Zeichnen
+    const raw = await tafeln(name);
+    if (defs.get(name) !== auftrag) { for (const t of raw) t.dispose(); return null; }
     const mode = texMode, fit = (t, k) => { if (k >= 1) return t; const c = new THREE.CanvasTexture(shrink(t.image, k)); t.dispose(); return c; };
     const tex = fit(raw[0], mode.scale), mask = fit(raw[1], mode.mask);
     tex.colorSpace = THREE.SRGBColorSpace; tex.premultiplyAlpha = true;   // vormultipliziert: keine dunklen Säume an den Rändern, auch verkleinert
@@ -53,11 +60,33 @@ export function loadUnit(name) {
     info.h *= S; info.stride = (info.stride || 0.85) * S;
     info.rect = info.frames.map(f => [f[0] / AW, 1 - (f[1] + f[3]) / AH, (f[0] + f[2]) / AW, 1 - f[1] / AH]);
     info.quad = info.frames.map(f => [f[4] * k, f[5] * k, (f[4] + f[2]) * k, (f[5] + f[3]) * k]);
-    const def = { name, info, tex, mask, h: info.h, kind: 'sprite' };
+    const def = { name, info, tex, mask, mode, h: info.h, kind: 'sprite' };
     ready.set(name, def);
     return def;
-  })().catch(err => { defs.delete(name); throw err; }));   // nicht ladbar (etwa offline und noch nie gesehen): der Aufrufer zeichnet die Figur dann wie bisher
-  return defs.get(name);
+  })().catch(err => { if (defs.get(name) === auftrag) defs.delete(name); throw err; });   // nicht ladbar (etwa offline und noch nie gesehen): der Aufrufer zeigt dann einen Ersatz
+  defs.set(name, auftrag);
+  return auftrag;
+}
+// Legt eine Figur auf die Grafikkarte und gibt den Speicher der verkleinerten Zwischenflächen frei
+export function uploadUnit(renderer, d) {
+  if (!d || d.up) return;
+  d.up = true; for (const t of [d.tex, d.mask]) { renderer.initTexture(t); if (t.image && t.image.getContext) t.image.width = t.image.height = 0; }
+}
+// Das Gerät hat der App die Grafik entzogen und wiedergegeben (iOS im Hintergrund). three.js lädt dann alles aus seinen Bildern neu, die
+// verkleinerten Tafeln sind aber geleert (uploadUnit). Sie werden neu geholt, in dieselben Texturen: Was auf dem Feld steht, behält sein Bild.
+let klar = null;   // ein durchsichtiger Bildpunkt, bis die Tafel da ist (eine leere wäre schwarz)
+export async function renewUnits(renderer) {
+  const setze = (t, bild) => { t.dispose(); t.image = bild; t.needsUpdate = true; }, leer = t => t.image === klar || !(t.image && t.image.width);
+  if (!klar) { klar = document.createElement('canvas'); klar.width = klar.height = 1; }
+  const alle = [...ready.values()].filter(d => d.up && (leer(d.tex) || leer(d.mask)));
+  for (const d of alle) for (const t of [d.tex, d.mask]) if (leer(t)) setze(t, klar);
+  for (const d of alle) {
+    try {
+      const raw = await tafeln(d.name); if (ready.get(d.name) !== d) continue;   // inzwischen freigegeben
+      for (const [t, r, k] of [[d.tex, raw[0], d.mode.scale], [d.mask, raw[1], d.mode.mask]]) if (leer(t)) setze(t, shrink(r.image, k));
+      d.up = false; uploadUnit(renderer, d);
+    } catch { if (ready.get(d.name) === d) verwirf(d); }   // kein Netz und nicht gespeichert: der Zeichner zeigt den Ersatz
+  }
 }
 export const getUnit = name => ready.get(name) || null;
 export const loadedUnits = () => [...ready.keys()];   // Namen aller Bildfolgen, die gerade auf der Grafikkarte liegen
@@ -80,8 +109,10 @@ export async function warmUnits(names, { force = false, pause = 250, onStep = nu
 
 // Bildfolgen freigeben, die im nächsten Kampf nicht vorkommen (keep: Menge der Namen, die bleiben)
 export function releaseUnits(keep) {
-  for (const [name, def] of ready) if (!keep.has(name)) { def.tex.dispose(); def.mask.dispose(); ready.delete(name); defs.delete(name); }
+  for (const name of [...defs.keys()]) if (!keep.has(name) && !ready.has(name)) defs.delete(name);   // noch unterwegs: loadUnit verwirft sie bei der Ankunft
+  for (const [name, def] of ready) if (!keep.has(name)) verwirf(def);
 }
+function verwirf(def) { def.tex.dispose(); def.mask.dispose(); ready.delete(def.name); defs.delete(def.name); }
 
 // Tafel zur Kamera. Gezeichnet wird streng von hinten nach vorn (renderOrder nach der Standlinie), ohne Tiefenprüfung.
 const VERT = `
@@ -179,9 +210,9 @@ export function createSprites(look, hooks = {}) {
   }
 
   function setFrame(inst, i) {
-    if (i === inst.frame) return;
-    inst.frame = i;
     const info = inst.def.info, r = info.rect[i], q = info.quad[i];
+    if (i === inst.frame || !r) return;   // ein Bild, das es nicht gibt: das letzte bleibt stehen
+    inst.frame = i;
     inst.u.uRect.value.set(r[0], r[1], r[2], r[3]); inst.u.uQuad.value.set(q[0], q[1], q[2], q[3]);
     if (inst.su) { inst.su.uRect.value.copy(inst.u.uRect.value); inst.su.uQuad.value.copy(inst.u.uQuad.value); }
   }
@@ -200,8 +231,8 @@ export function createSprites(look, hooks = {}) {
     const step = TAU / info.dirs;
     if (Math.abs(wrap(inst.yaw - inst.dir * step)) > step * 0.62) inst.dir = ((Math.round(inst.yaw / step) % info.dirs) + info.dirs) % info.dirs;
 
-    const s = Math.max(0, e.anim || 0) / 0.3;
-    const wind = e.inRange && e.cd > 0 && e.cd < 0.3 && e.deployT <= 0 && !(e.stunT > 0) ? 1 - e.cd / 0.3 : 0;
+    const holt = e.anim > 0.3, s = holt ? 0 : Math.max(0, e.anim || 0) / 0.3;   // länger als ein Schlag: holt weit aus (Haken des Kerkermeisters)
+    const wind = holt ? 1 : e.inRange && e.cd > 0 && e.cd < 0.3 && e.deployT <= 0 && !(e.stunT > 0) ? 1 - e.cd / 0.3 : 0;
     const moved = inst.px === null ? 0 : Math.hypot(e._x - inst.px, e._y - inst.pz);
     inst.px = e._x; inst.pz = e._y;
     let anim = 'idle', f = 0;

@@ -220,7 +220,7 @@ export function loadProfile(raw) {
   const st = d.stats || {};
   for (const k of ['crowns', 'three', 'streak', 'bestStreak', 'cards', 'spells', 'abilities']) p.stats[k] = num(st[k], 0);
   if (st.played && typeof st.played === 'object') for (const id of CARD_IDS) if (num(st.played[id], 0)) p.stats.played[id] = num(st.played[id], 0);
-  if (Array.isArray(d.log)) p.log = d.log.filter(e => e && typeof e === 'object').slice(0, 12).map(e => ({ w: e.w === 0 || e.w === 1 ? e.w : 'draw', c: [num(e.c && e.c[0], 0), num(e.c && e.c[1], 0)], d: Number.isFinite(e.d) ? Math.round(e.d) : 0, lv: TROPHY[e.lv] ? e.lv : 'mittel', foe: typeof e.foe === 'string' ? e.foe.slice(0, 32) : '', t: num(e.t, 0) }));
+  if (Array.isArray(d.log)) p.log = d.log.filter(e => e && typeof e === 'object').slice(0, 12).map(e => ({ w: e.w === 0 || e.w === 1 ? e.w : 'draw', c: [num(e.c && e.c[0], 0), num(e.c && e.c[1], 0)], d: Number.isFinite(e.d) ? Math.round(e.d) : 0, lv: TROPHY[e.lv] ? e.lv : '', foe: typeof e.foe === 'string' ? e.foe.slice(0, 32) : '', t: num(e.t, 0) }));
   // Joker je Seltenheit; ein alter Spielstand mit einem einzigen Joker-Vorrat bekommt ihn gleichwertig aufgeteilt
   if (d.jk && typeof d.jk === 'object') for (const r of RARITIES) p.jk[r] = num(d.jk[r], 0);
   else if (num(d.jokers, 0)) p.jk = splitJokers(p, num(d.jokers, 0));
@@ -530,7 +530,7 @@ function grantChest(p, chest) {
 // Zwei Beuten zusammenzählen (für „Alles abholen“ und die Übersicht nach mehreren Belohnungen)
 export function mergeLoot(a, b) {
   if (!b) return a;
-  for (const k of ['gold', 'gems', 'wild', 'potions', 'marks']) if (b[k]) a[k] = (a[k] || 0) + b[k];
+  for (const k of ['gold', 'gems', 'wild', 'potions', 'marks', 'hero']) if (b[k]) a[k] = (a[k] || 0) + b[k];
   for (const [r, n] of Object.entries(b.jk || {})) { a.jk = a.jk || {}; a.jk[r] = (a.jk[r] || 0) + n; }
   for (const key of ['cards', 'shards']) for (const s of b[key] || []) { a[key] = a[key] || []; const x = a[key].find(y => y.id === s.id); if (x) x.n += s.n; else a[key].push({ id: s.id, n: s.n }); }
   return a;
@@ -682,8 +682,9 @@ export const crateGold = (arena, big) => Math.round((80 * arenaF(arena) * (big ?
 // gems (n, dazu wild), lucky (s Funken), runebox, jk (r Seltenheit, n; grow = wächst mit der Arena), wild, potion,
 // rune (n Scherben für Karte id).
 export const jokerCount = (r, arena) => (r.grow ? Math.max(1, Math.round(r.n * arenaF(arena))) : r.n);
+export const goldCount = (r, arena) => (r.crate ? crateGold(arena, r.crate > 1) : r.grow ? Math.round((r.n * arenaF(arena)) / 5) * 5 : r.n);   // grow: wächst mit der Arena
 export function grantReward(p, r, rnd = Math.random, arena = p.arena) {
-  if (r.t === 'gold') { const n = r.crate ? crateGold(arena, r.crate > 1) : r.grow ? Math.round((r.n * arenaF(arena)) / 5) * 5 : r.n; p.gold += n; return { gold: n, cards: [] }; }   // grow: wächst mit der Arena
+  if (r.t === 'gold') { const n = goldCount(r, arena); p.gold += n; return { gold: n, cards: [] }; }
   if (r.t === 'gems') { p.gems += r.n; if (r.wild) p.wild += r.wild; return r.wild ? { gems: r.n, wild: r.wild, cards: [] } : { gems: r.n, cards: [] }; }
   if (r.t === 'lucky') return luckyOpen(p, r.s, rnd, arena);
   if (r.t === 'runebox') return runeBoxOpen(p, rnd);
@@ -771,11 +772,21 @@ export function claimBank(p, rnd = Math.random) {
   p.season.bank -= BANK_CROWNS; p.season.bankDay = p.day;
   return luckyOpen(p, 1, rnd);
 }
+// Die Uhr des Geräts kann falsch gehen (Flug nach Westen, verstellt, leerer Akku). Bis zu zwei Tage zurück gilt der begonnene Tag weiter,
+// damit nichts verfällt und nichts doppelt kommt; ebenso bei einem Datum, das vor dem Spiel liegt. uhr = 'JJJJ-MM-TT' vom Gerät
+const SPIEL_AB = '2026-11-01';
+export const tagVon = (p, uhr) => (p.day > uhr && (uhr < SPIEL_AB || Date.parse(p.day) - Date.parse(uhr) <= 2 * 864e5) ? p.day : uhr);
+const monat = id => Number(id.slice(0, 4)) * 12 + Number(id.slice(5, 7));
 // Neue Saison? Verdiente, aber nicht abgeholte Belohnungen der alten werden gutgeschrieben, übrige Furtmarken zu Gold.
 export function ensureSeason(p, day) {
   const id = seasonId(day), s = p.season;
   if (!id || s.id === id) return false;
   if (!s.id) { s.id = id; return true; } // erster Start: angefangene Kronen bleiben
+  if (id < s.id) { // Uhr zurückgestellt: Die Saison läuft weiter. Lag sie weit in der Zukunft, heißt sie wieder nach dem heutigen Monat
+    if (monat(s.id) - monat(id) < 2) return false;
+    if (p.modi && p.modi.rank && p.modi.rank.season === s.id) p.modi.rank.season = id;
+    s.id = id; return true;
+  }
   const rnd = seeded(hashStr('e' + s.id + p.gold)), sum = { cards: [] };
   let n = 0;
   for (const c of passOpen(p)) { mergeLoot(sum, claimPass(p, c.track, c.tier, rnd)); n++; }
@@ -823,24 +834,31 @@ export function winPrize(p, rnd = Math.random) {
 export const PRIZE_UNITS = 4, PRIZE_GOLD = 100;
 
 // Spielergebnis verbuchen. winner: 0 = Spieler, 1 = Computer, 'draw'. Gibt zurück, was sich geändert hat.
-// Zusätzliche Angaben (alle freiwillig): foeCrowns, foe, when, played {Karte: Anzahl}, spells, abilities, training.
+// Zusätzliche Angaben (alle freiwillig): foeCrowns, foe, when, played {Karte: Anzahl}, spells, abilities, training, ki (gespielte Stufe des Gegners).
 export function applyResult(p, res, rnd = Math.random) {
   const { winner, level, crowns = 0 } = res;
   // out.lucky = Schicksalstruhe (einer der ersten vier Siege des Tages), out.prize = Siegprämie, out.chest = Bosstruhe,
   // out.crowns = Kronen für den Runenpfad (mit Bonuskronen), out.tiers = dadurch abgeschlossene Stufen, out.marks = Furtmarken
   const out = { delta: 0, chest: null, lucky: null, prize: null, crowns: 0, bonusCrowns: 0, tiers: 0, marks: 0, arenaUp: null, newCards: [], gems: 0, bonus: 0, bossFirst: false };
   if (res.training) return out; // Übungskampf: zählt nicht
-  if (res.feld || res.nacht) { // Feldzug und einzelne Nächte der Belagerung: Kronen zählen für den Runenpfad, der Rest steht in feldzug.js und ueberleben.js
-    out.crowns = crowns; out.tiers = passAdd(p, crowns); questProgress(p, 'kaempfe', 1); questProgress(p, 'kronen', crowns); if (winner === 0) questProgress(p, 'siege', 1);
-    for (const [id, n] of Object.entries(res.played || {})) if (CARDS[id]) { p.stats.played[id] = (p.stats.played[id] || 0) + n; p.stats.cards += n; }
-    return out;
-  }
-  const ranked = !res.mode && res.boss == null; // nur der normale Kampf zählt für Trophäen
+  // Statistik und Tagesaufgaben zählen in jedem Kampf, auch im Feldzug und in der Belagerung
   const st = p.stats;
   for (const [id, n] of Object.entries(res.played || {})) if (CARDS[id]) { st.played[id] = (st.played[id] || 0) + n; st.cards += n; }
   st.spells += res.spells || 0; st.abilities += res.abilities || 0; st.crowns += crowns;
   questProgress(p, 'kaempfe', 1); questProgress(p, 'kronen', crowns); questProgress(p, 'zauber', res.spells || 0);
   questProgress(p, 'karten', Object.values(res.played || {}).reduce((s, n) => s + n, 0)); questProgress(p, 'helden', res.abilities || 0);
+  // Eintrag unter „Letzte Kämpfe“. res.ki: die Stufe, auf der der Gegner wirklich gespielt hat (Bosse und Serien bringen ihre eigene mit; '' = keine)
+  const merken = () => {
+    const lv = res.ki ?? level;
+    p.log.unshift({ w: winner === 0 || winner === 1 ? winner : 'draw', c: [crowns, num(res.foeCrowns, 0)], d: out.delta, lv: TROPHY[lv] ? lv : '', foe: typeof res.foe === 'string' ? res.foe.slice(0, 32) : '', t: num(res.when, 0) });
+    p.log.length = Math.min(p.log.length, 12);
+  };
+  if (res.feld || res.nacht) { // Feldzug und einzelne Nächte der Belagerung: Kronen zählen für den Runenpfad, der Rest steht in feldzug.js und ueberleben.js
+    out.crowns = crowns; out.tiers = passAdd(p, crowns); if (winner === 0) questProgress(p, 'siege', 1);
+    if (res.feld) merken();
+    return out;
+  }
+  const ranked = !res.mode && res.boss == null; // nur der normale Kampf zählt für Trophäen
   const before = p.trophies;
   const dayWin = () => { // Tagessiege: Bonuskronen, Schicksalstruhe, Siegprämie
     p.dayWins++;
@@ -851,8 +869,7 @@ export function applyResult(p, res, rnd = Math.random) {
   const finish = () => { // jede Krone zählt für den Runenpfad – auch bei einer Niederlage
     out.crowns = crowns + out.bonusCrowns; out.tiers = passAdd(p, out.crowns);
     p.season.marks += out.marks;
-    p.log.unshift({ w: winner === 0 || winner === 1 ? winner : 'draw', c: [crowns, num(res.foeCrowns, 0)], d: out.delta, lv: TROPHY[level] ? level : 'mittel', foe: typeof res.foe === 'string' ? res.foe.slice(0, 32) : '', t: num(res.when, 0) });
-    p.log.length = Math.min(p.log.length, 12);
+    merken();
     return out;
   };
   if (!ranked) {
@@ -987,6 +1004,11 @@ const seeded = seed => { let s = seed >>> 0 || 1; return () => ((s = (s * 166452
 export function ensureDay(p, day) {
   const season = ensureSeason(p, day);
   if (p.day === day && p.quests.length) return season;
+  if (day < p.day && p.quests.length) { // Uhr stand weit vor: zurück auf heute, ohne Geschenk, Aufgaben und Tagessiege neu zu vergeben
+    const vor = p.day; p.day = day;
+    if (p.questBonus === vor) p.questBonus = day; if (p.modeDay === vor) p.modeDay = day; if (p.season.bankDay === vor) p.season.bankDay = day;
+    return true;
+  }
   p.day = day; p.dayWins = 0; p.modeWins = 0;
   const r = seeded(hashStr('q' + day));
   const ids = Object.keys(QUESTS).filter(id => !QUESTS[id].needs || QUESTS[id].needs(p));
@@ -999,13 +1021,14 @@ export function questProgress(p, id, n) {
   if (!n) return;
   for (const q of p.quests) if (q.id === id && !q.claimed) q.have = Math.min(q.need, q.have + n);
 }
+export const questGold = (p, id) => Math.round((QUESTS[id].gold * arenaF(p.arena)) / 5) * 5;   // wächst mit der Arena
 export const questsOpen = p => p.quests.filter(q => !q.claimed && q.have >= q.need).length;
 // Alle drei erledigt: eine Schicksalstruhe mit zwei Funken und Furtmarken (lucky = ihre Beute)
 export function claimQuest(p, i, rnd = Math.random) {
   const q = p.quests[i];
   if (!q || q.claimed || q.have < q.need) return null;
   q.claimed = true;
-  const d = { ...QUESTS[q.id], gold: Math.round((QUESTS[q.id].gold * arenaF(p.arena)) / 5) * 5 };   // Gold wächst mit der Arena
+  const d = { ...QUESTS[q.id], gold: questGold(p, q.id) };
   p.gold += d.gold; p.gems += d.gems;
   if (p.quests.length >= 3 && p.quests.every(x => x.claimed) && p.questBonus !== p.day) {
     p.questBonus = p.day; p.season.marks += MARKS.quests;

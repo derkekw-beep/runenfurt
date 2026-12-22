@@ -3,6 +3,8 @@
 import { TEAM, RUNE, GOLD, flyH } from './farben.js';
 
 const PI = Math.PI, SCHRIFT = '"Runenfurt Text", Georgia, serif';
+// So hoch steht eine Tafel auf dem Bild je Feld wirklicher Höhe: Figuren sind unter 38°, Bauten unter 50° gerendert (werkstatt)
+const FIGUR = Math.cos(38 * PI / 180), BAU = Math.cos(50 * PI / 180);
 export function createAnzeige(canvas, look) {
   const o = canvas.getContext('2d'); let W = 300, H = 400, dpr = 1;
   const wappen = {};   // vorgezeichnete Stufenschilder: 'seite|art|q'
@@ -33,12 +35,12 @@ export function createAnzeige(canvas, look) {
         if (e.stub) continue;
         const turm = e.kind === 'tower', bau = turm || e.kind === 'building';
         if (!opt.plain && e.deployT > 0 && e.kind === 'unit') uhr(e, uhren);
-        const inst = insts.get(e.id); if (!inst) continue;
+        const inst = insts.get(e.id); if (!inst) { if (opt.ohne && !e.imNebel && time * 1000 - (opt.ohne.get(e.model || e.type) ?? Infinity) > 800) scheibe(e); continue; }
         if (turm) { const [tx, ty] = look.project(e._x, 0, e._y); if (tx < -20 || tx > W + 20 || ty < -40 || ty > H + 40) continue; }
         if (inst.bar == null) inst.bar = e.hp;
         inst.bar += (e.hp - inst.bar) * Math.min(1, dt * 5);
-        const zeig = bau || e.hp < e.maxHp || e.maxShield, top = inst.bau ? inst.h * 0.78 + 0.35 : inst.h + (e.air ? flyH(inst.model) : 0) + 0.5;
-        const [sx, sy] = look.project(e._x, top, e._y), [sx2] = look.project(e._x + 1, top, e._y), ppt = sx2 - sx;
+        const zeig = bau || e.hp < e.maxHp || e.maxShield, luft = e.air ? flyH(inst.model) : 0, hoch = inst.bau ? inst.h * BAU + (turm ? 0.55 : 0.2) : inst.h * FIGUR + (luft ? 0.4 : 0.25);   // Turm: Platz für die Zahl unter dem Balken
+        const [sx, fuss] = look.project(e._x, luft, e._y), [sx2] = look.project(e._x + 1, luft, e._y), ppt = sx2 - sx, sy = fuss - hoch * ppt;
         const w = Math.round((turm ? (e.main ? 2.5 : 1.9) : e.hero ? 1.35 : Math.max(0.72, e.r * 1.9)) * ppt), h = Math.max(2.5, Math.round((turm ? 0.20 : 0.115) * ppt)), x0 = Math.round(sx - w / 2), y = Math.max(3, Math.round(sy - h));
         if (!zeig) { if (!opt.plain && (e.side === 1 || e.hero || e.rune)) stufe(e, sx, y + h - Math.max(9, ppt * 0.36) / 2, ppt); marken(e, sx, y - 3, ppt); continue; }
         balken(x0, y, w, h, Math.max(0, e.hp) / e.maxHp, Math.max(0, Math.min(e.maxHp, inst.bar)) / e.maxHp, TEAM[e.side], e.hero ? GOLD : e.rune ? RUNE : null);
@@ -63,6 +65,14 @@ export function createAnzeige(canvas, look) {
   function stufe(e, x, y, ppt) {
     const q = Math.max(10, Math.round(ppt * 0.40)), im = schild(e.side, e.rune ? 'r' : e.hero ? 'h' : 'n', q), w = im.width / dpr, h = im.height / dpr;
     o.drawImage(im, x - w / 2, y - h / 2, w, h); o.font = `700 ${Math.max(7, Math.round(q * 0.62))}px ${SCHRIFT}`; o.fillStyle = '#f6efdf'; o.fillText(String(e.lvl), x, y - q * 0.03);
+  }
+  // Ersatz, solange es von einer Figur kein Bild gibt: Scheibe in der Farbe der Seite mit ihrer Stufe, darüber der Balken
+  function scheibe(e) {
+    const hoch = e.air ? flyH(e.model || e.type) : 0, [x, y] = look.project(e._x, hoch, e._y), [x1] = look.project(e._x + 1, hoch, e._y), ppt = x1 - x, r = Math.max(5, (e.kind === 'tower' ? 1.1 : e.r) * ppt), h = Math.max(2.5, Math.round(0.14 * ppt)), T = TEAM[e.side];
+    o.globalAlpha = e.hidden ? 0.45 : 1;
+    o.beginPath(); o.arc(x, y, r, 0, PI * 2); o.fillStyle = T.dark; o.fill(); o.lineWidth = Math.max(2, r * 0.2); o.strokeStyle = e.hero ? GOLD : e.rune ? RUNE : T.bar; o.stroke();
+    balken(Math.round(x - r), Math.round(y - r - h - 4), Math.round(r * 2), h, Math.max(0, e.hp) / e.maxHp, 0, T, null); stufe(e, x, y, ppt);
+    o.globalAlpha = 1;
   }
   // Kleine Zeichen über dem Balken: Dienstgrad (Winkel), Segen, Verzauberung
   function marken(e, x, y, ppt) {

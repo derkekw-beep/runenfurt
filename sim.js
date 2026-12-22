@@ -2,7 +2,7 @@
 // Seite 0 spielt von unten (großes y), Seite 1 von oben. Fester Zeitschritt DT.
 import { UNITS, CARDS, RUNES, FORMS, TOWER_SPELL_FACTOR, HASTE, SLOW_FACTOR, sanitizeDeck } from './cards.js';
 import { evoTick, evoWorld, evoShot, evoImpact, evoStrike, evoHurt, evoDeath } from './evo.js';
-import { HERO_FORMS, formUse, formTick, formWorld, formShot, formStrike, formTowerF, formHurt, formFloor, formDeath, bannerUse } from './helden.js';
+import { HERO_FORMS, formBereit, formUse, formTick, formWorld, formShot, formStrike, formTowerF, formHurt, formFloor, formDeath, bannerUse } from './helden.js';
 import * as TK from './taktik.js';
 
 // Feldmaße wie im Genre üblich: 18 breit, 32 lang, der Fluss zwei Felder breit in der Mitte.
@@ -490,6 +490,7 @@ export function useAbility(g, side, cardId) {
   if (g.over || !st || !st.ready) return false;
   const S = g.sides[side], h = st.ent, a = st.ability, m = cardMult(h.lvl);
   if (st.form) { // Heldenform: die Wirkung selbst steht in helden.js
+    if (!formBereit(g, h, a)) return false;
     S.kraft -= a.cost; S.spent += a.cost; TK.ausgespielt(g, side, a.cost);
     if (a.id === 'bannerruf') return bannerUse(FORM_API, g, side);
     h.abilityUsed = true; h.anim = 0.3;
@@ -569,6 +570,9 @@ function die(g, e) {
   if (e.formId) formDeath(FORM_API, g, e);
   g.dead.push(e);
 }
+
+// Wer sich selbst sprengt oder ausbrennt, zählt als Gefallener wie jeder andere (Ysoldes Knochenernte, „Erhebt euch“) – nur bekommt niemand den Sieg
+function vergeht(g, e) { die(g, e); if (g.takt && e.hp <= 0) TK.gefallen(TK_API, g, e, null); }
 
 // src: die angreifende Einheit (fehlt bei Zaubern) – nur sie kann einen Rückschlag abbekommen
 function damage(g, e, amount, bySide, src) {
@@ -695,7 +699,7 @@ function snare(e, dur, f) {
   e.snareT = Math.max(e.snareT, dur);
 }
 
-// Wen ein Stoß versetzt: schwere Figuren bleiben stehen (noKnock an der Einheit, sonst ab Trefferfläche 0,75)
+// Wen ein Stoß versetzt: wer fest steht (e.fest, Anführer und Belagerer) nie – auch kein Haken, Käfig oder Wurf –, schwere Figuren bleiben stehen (noKnock an der Einheit, sonst ab Trefferfläche 0,75)
 const canKnock = e => e.kind === 'unit' && !e.buried && !e.fest && !(e.d.noKnock ?? e.r >= 0.75);
 
 // Stoß um die Einheit herum (Landung, Auftauchen). air: trifft auch Flieger, stun/slow: Dauer in Sekunden, tower: Anteil an Türmen (sonst voll)
@@ -713,9 +717,10 @@ function morph(g, u) {
   const to = u.d.morph.unit, d = UNITS[to], m = cardMult(u.lvl);
   u.type = to; u.d = d; u.model = d.model || to;
   u.kind = d.building ? 'building' : 'unit';
-  u.dmg = Math.round((d.dmg || 0) * m); u.atk = d.atk || 1; u.range = d.range || 0;
+  u.dmg = Math.round((d.dmg || 0) * m * TK.rangSchaden(u.rank)); u.atk = d.atk || 1; u.range = d.range || 0;   // der Dienstgrad zählt weiter
   u.speed = (d.speed || 0) * (g.sides[u.side].speedMult || 1);
   u.proj = d.proj || 0; u.splash = d.splash || 0; u.targets = d.targets || 'all'; u.hitsAir = !!d.hitsAir; u.r = d.r;
+  if (g.rifts && u.side === 0 && u.targets === 'buildings') u.targets = 'all';   // wie in spawn: ohne gegnerische Türme gibt es keine Gebäude zu jagen
   u.life = d.life || 0; u.maxHp = u.hp; // die Restzeit zehrt vom verbliebenen Leben
   u.targetId = 0; u.inRange = false; u.charging = false; u.runT = 0; u.cd = 0.4; u.vx = 0; u.vy = 0; u.morphed = true;
   emit(g, { t: 'morph', x: u.x, y: u.y, to, building: !!d.building });
@@ -782,7 +787,7 @@ function push(e, dx, dy, k) {
 function shoot(g, u, t, dmg) {
   g.projs.push({ x: u.x, y: u.y, ox: u.x, oy: u.y, sx: u.x, sy: u.y, tx: t.x, ty: t.y, targetId: t.id, speed: u.proj, dmg, splash: u.splash, slow: u.d.slow || 0, stun: u.d.stunHit || 0, root: 0,
     curse: u.d.curse ? { ...u.d.curse, side: u.side, lvl: u.lvl } : null, burst: u.d.burst || null, hitSpawn: u.d.hitSpawn ? { ...u.d.hitSpawn, lvl: u.lvl } : null,
-    side: u.side, hitsAir: u.hitsAir, from: u.model, rune: u.rune, air: u.air || t.air, srcId: u.id });
+    side: u.side, hitsAir: u.hitsAir, from: u.model, rune: u.rune, air: t.air, srcId: u.id });   // air: das Ziel fliegt (nur für den Zeichner)
   if (u.d.rune) { const p = g.projs[g.projs.length - 1]; p.evo = evoShot(u); p.lvl = u.lvl; if (p.evo && p.evo.bounce) p.skip = new Set(); }
 }
 
@@ -826,11 +831,11 @@ function scatterShot(g, u, t, dmg) {
   emit(g, { t: 'scatter', from: u.model, side: u.side, x: u.x, y: u.y, ang, cone: sc.cone, reach: sc.reach, air: u.air || t.air, hits: [...got.keys()].map(e => ({ x: e.x, y: e.y, air: e.air })) });
 }
 
-// Haken (Seilwerfer): Truppen heranziehen, an Gebäude sich selbst heranziehen
+// Haken (Seilwerfer): Truppen heranziehen, an Gebäude und an alles, was fest steht (Anführer), sich selbst heranziehen
 function pullHook(g, u, h) {
   const dx = h.x - u.x, dy = h.y - u.y, L = Math.hypot(dx, dy) || 1, gap = u.r + h.r + 0.1;
   emit(g, { t: 'hook', x: u.x, y: u.y, tx: h.x, ty: h.y, air: h.air });
-  if (h.kind === 'unit') {
+  if (h.kind === 'unit' && !h.fest) {
     h.x = u.x + (dx / L) * gap; h.y = u.y + (dy / L) * gap;
     if (!h.air && !h.ford && !h.eis && bankOf(h.y) === 0 && bankOf(u.y) !== 0) h.y = u.y; // nicht im Wasser absetzen
     h.ox = h.x; h.oy = h.y; h.targetId = 0;
@@ -864,7 +869,7 @@ function strike(g, u, t) {
     if (u.ench.until !== undefined ? g.time > u.ench.until : !by || by.hp <= 0) u.ench = null;   // until: der Hüne ist gefallen, das Zeichen hält noch einen Augenblick
     else if (++u.ench.n >= u.ench.every) { u.ench.n = 0; dmg += u.ench.bonus; emit(g, { t: 'ench', x: t.x, y: t.y, air: t.air }); }
   }
-  if (d.kamikaze === 'drop') { die(g, u); return; }   // lässt am Ziel nur die Fracht fallen: Schaden und Insassen kommen aus dem Tod
+  if (d.kamikaze === 'drop') { vergeht(g, u); return; }   // lässt am Ziel nur die Fracht fallen: Schaden und Insassen kommen aus dem Tod
   if (d.kamikaze) {
     u.spent = true;
     if (d.chain) chainHit(g, u, t, dmg);
@@ -879,8 +884,8 @@ function strike(g, u, t) {
       const amt = Math.round(d.healBurst.amt * cardMult(u.lvl));
       for (const e of g.ents) if (e !== u && e.side === u.side && e.kind === 'unit' && e.hp > 0 && Math.hypot(e.x - t.x, e.y - t.y) <= d.healBurst.r + e.r) healOver(e, amt, d.healBurst.pulses, d.healBurst.every);
     }
-    emit(g, { t: 'hit', from: u.model, x: t.x, y: t.y, splash: u.splash || (d.healBurst ? d.healBurst.r : 0), frost: !!d.ice, ...(u.rune && { rune: true }) });
-    if (u.hp > 0) die(g, u);
+    emit(g, { t: 'hit', from: u.model, x: t.x, y: t.y, air: t.air, splash: u.splash || (d.healBurst ? d.healBurst.r : 0), frost: !!d.ice, ...(u.rune && { rune: true }) });
+    if (u.hp > 0) vergeht(g, u);
     return;
   }
   if (d.chain) chainHit(g, u, t, dmg);
@@ -908,14 +913,14 @@ function strike(g, u, t) {
       damage(g, t, t.kind === 'tower' && d.towerDmg ? dmg * d.towerDmg : dmg, u.side, u);
       if (d.killHeal && t.hp <= 0 && t.kind !== 'tower') overheal(g, u, (d.killHeal.tiers.find(([hp]) => t.maxHp < hp) || d.killHeal.tiers[d.killHeal.tiers.length - 1])[1], d.killHeal.over);   // Evolution: jeder Gefällte heilt
     }
-    if (knock && t.hp > 0 && (canKnock(t) || (hook && d.combo.all && t.kind === 'unit'))) {
+    if (knock && t.hp > 0 && (canKnock(t) || (hook && d.combo.all && t.kind === 'unit' && !t.fest))) {
       if (hook && d.combo.toTower) { // Aufwärtshaken: Richtung des nächsten Turms der getroffenen Seite, auch wenn der Schläger dazwischen steht
         const tw = towersOf(g, t.side).sort((a, b) => dist(a, t) - dist(b, t))[0];
         launch(g, t, tw ? tw.x - t.x : 0, tw ? tw.y - t.y : (u.side === 0 ? -1 : 1), knock);
       } else { const fwd = hook && d.combo.fwd; push(t, fwd ? 0 : t.x - u.x, fwd ? (u.side === 0 ? -1 : 1) : t.y - u.y, knock); }   // fwd: immer in Richtung der gegnerischen Türme
     }
     if (d.ramp && !d.rampMelee) emit(g, { t: 'beam', x: u.x, y: u.y, tx: t.x, ty: t.y, from: u.model, air: u.air, tair: t.air, hot: dmg / u.dmg });
-    else emit(g, { t: 'hit', from: u.model, x: d.spin ? u.x : t.x, y: d.spin ? u.y : t.y, heavy: dmg >= 300, spin: d.spin ? d.spin + u.r : 0, ...(u.rune && { rune: true }) });   // rune: der Zeichner setzt violette Akzente
+    else emit(g, { t: 'hit', from: u.model, x: d.spin ? u.x : t.x, y: d.spin ? u.y : t.y, air: t.air, heavy: dmg >= 300, spin: d.spin ? d.spin + u.r : 0, ...(u.rune && { rune: true }) });   // rune: der Zeichner setzt violette Akzente
   }
   if (d.healHit) healAround(g, u, d.healHit);
   if (d.frenzy) u.stacks = Math.min(d.frenzy.stages ? d.frenzy.per * (d.frenzy.stages.length - 1) : d.frenzy.max, u.stacks + 1);
@@ -1154,6 +1159,7 @@ function routePoint(g, u, t) {
   return [cellX(n), cellY(n)];
 }
 
+const antrieb = u => (u.hasteT > 0 ? HASTE : 1) * (u.sturmT > 0 ? HASTE : 1);   // sturmT: der Sturmangriff im Modus „Raserei“, wo ohnehin alle angetrieben sind
 function updateEnt(g, u, dt) {
   const d = u.d;
   if (u.stub) return;
@@ -1234,12 +1240,13 @@ function updateEnt(g, u, dt) {
   }
   if (d.rampKeep) u.rampIdle = (u.rampIdle || 0) + dt;
   if (u.hasteT > 0) u.hasteT -= dt;
+  if (u.sturmT > 0) u.sturmT -= dt;
   if (u.abilityCd > 0) u.abilityCd -= dt;
   if (u.curseT > 0) u.curseT -= dt;
   if (u.ampT > 0) u.ampT -= dt;
   if (u.wardT > 0) u.wardT -= dt;
   if (u.hookCd > 0) u.hookCd -= dt;
-  if (u.life) { u.hp -= (u.maxHp / (u.life * (u.lifeF || 1))) * dt; if (u.hp <= 0) { die(g, u); return; } }
+  if (u.life) { u.hp -= (u.maxHp / (u.life * (u.lifeF || 1))) * dt; if (u.hp <= 0) { vergeht(g, u); return; } }
   if (d.hatch) { // das Ei: bleibt es heil, schlüpft die Einheit erneut
     u.hatchT -= dt;
     if (u.hatchT <= 0) {
@@ -1286,13 +1293,13 @@ function updateEnt(g, u, dt) {
         for (let i = 0; i < (s.count || 1); i++) {
           const e = list[i % list.length];
           g.projs.push({ x: u.x, y: u.y, ox: u.x, oy: u.y, sx: u.x, sy: u.y, tx: e.x, ty: e.y, targetId: e.id, speed: s.proj, dmg: dmg2, splash: s.splash || 0, slow: 0, stun: 0, root: s.root || 0, snare: s.snare || null, curse: null, burst: null,
-            side: u.side, hitsAir: !!s.hitsAir, from: s.from, rune: false, air: u.air || e.air, srcId: u.id });
+            side: u.side, hitsAir: !!s.hitsAir, from: s.from, rune: false, air: e.air, srcId: u.id });
         }
         emit(g, { t: 'shoot', from: s.from, side: u.side, x: u.x, y: u.y });
       }
     }
   }
-  const pace = (u.hasteT > 0 ? HASTE : 1) * (u.slowT > 0 ? SLOW_FACTOR : 1);   // Antrieb und Bremse wirken auch auf Nachschub und Kraftgewinn
+  const pace = antrieb(u) * (u.slowT > 0 ? SLOW_FACTOR : 1);   // Antrieb und Bremse wirken auch auf Nachschub und Kraftgewinn
   if (d.kraft) {
     u.kraftT -= dt * pace;
     if (u.kraftT <= 0) {
@@ -1321,7 +1328,7 @@ function updateEnt(g, u, dt) {
     u.ammoT += dt;
     if (u.ammoT >= d.ammo.reload) { u.ammoT = 0; u.ammo++; if (u.inRange) u.cd = Math.max(u.cd, u.atk); } // frisch geschmiedete Klinge: erst ausholen
   }
-  const rate = (u.hasteT > 0 ? HASTE : 1) * (u.slowT > 0 ? SLOW_FACTOR : 1);
+  const rate = antrieb(u) * (u.slowT > 0 ? SLOW_FACTOR : 1);
   u.cd = Math.max(0, u.cd - dt * rate * (u.cloakT > 0 ? u.cloakRate : 1));
   u.scan -= dt;
   if (u.snipeN > 0 && u.cd <= 0) { // Scharfschüsse (Runenform der Bolzenschützin): die ersten Schüsse reichen in ihrer Bahn über das ganze Feld
@@ -1331,7 +1338,7 @@ function updateEnt(g, u, dt) {
     if (best && bd > u.range) {
       u.snipeN--; u.cd = u.atk; u.anim = 0.3; u.face = best.x > u.x ? 1 : -1;
       g.projs.push({ x: u.x, y: u.y, ox: u.x, oy: u.y, sx: u.x, sy: u.y, tx: best.x, ty: best.y, targetId: best.id, speed: sn.proj, dmg: Math.round(sn.dmg * cardMult(u.lvl)), splash: 0, slow: 0, stun: 0, root: 0, curse: null, burst: null,
-        side: u.side, hitsAir: true, from: u.model, rune: true, air: u.air || best.air, srcId: u.id });
+        side: u.side, hitsAir: true, from: u.model, rune: true, air: best.air, srcId: u.id });
       emit(g, { t: 'shoot', from: u.model, side: u.side, x: u.x, y: u.y });
     }
   }
@@ -1673,7 +1680,7 @@ function updateProjs(g, dt) {
       p.x += p.vx * stepLen; p.y += p.vy * stepLen; p.left -= stepLen;
       if (p.carry) { // rollende Eiskugel: schleppt jede gegnerische Truppe in ihrer Bahn mit und gibt sie am Ende frei
         for (const e of g.ents) {
-          if (e.side === p.side || e.kind !== 'unit' || e.hp <= 0 || e.ghost || Math.hypot(e.x - p.x, e.y - p.y) > p.w / 2 + e.r) continue;
+          if (e.side === p.side || e.kind !== 'unit' || e.hp <= 0 || e.ghost || e.fest || Math.hypot(e.x - p.x, e.y - p.y) > p.w / 2 + e.r) continue;
           p.hit.add(e.id); e.x = clamp(e.x + p.vx * stepLen, 0.4, W - 0.4); e.y = clamp(e.y + p.vy * stepLen, 0.4, H - 0.4); stun(e, 0.15);
         }
         if (p.left <= 1e-6) { p.done = true; for (const id of p.hit) { const e = g.byId.get(id); if (e && e.hp > 0) { if (!e.air) e.y = offRiver(e.y); e.ox = e.x; e.oy = e.y; e.rt = null; } } }
@@ -1684,14 +1691,14 @@ function updateProjs(g, dt) {
         const rx = e.x - p.x, ry = e.y - p.y, along = rx * p.vx + ry * p.vy, across = Math.abs(rx * p.vy - ry * p.vx);
         if (across > p.w / 2 + e.r || along > e.r + 0.3 || along < -stepLen - e.r - 0.3) continue;
         p.hit.add(e.id);
-        if (p.knock && (p.knockAll ? e.kind === 'unit' : canKnock(e))) { // zurückstoßen (schwere Brocken bleiben stehen – außer vor der Walze)
+        if (p.knock && (p.knockAll ? e.kind === 'unit' && !e.fest : canKnock(e))) { // zurückstoßen (schwere Brocken bleiben stehen – außer vor der Walze)
           e.x = clamp(e.x + p.vx * p.knock, 0.4, W - 0.4); e.y = clamp(e.y + p.vy * p.knock, 0.4, H - 0.4);
           e.inRange = false; e.runT = 0; e.charging = false;
         }
         const close = p.near && Math.hypot(e.x - p.sx, e.y - p.sy) <= p.near.max, hd = close ? Math.round(p.dmg * p.near.f) : p.dmg;   // Evolution: wer nah am Werfer steht, bekommt mehr ab
         if (close && p.near.knock && !p.rev && canKnock(e)) { e.x = clamp(e.x + p.vx * p.near.knock, 0.4, W - 0.4); e.y = clamp(e.y + p.vy * p.near.knock, 0.4, H - 0.4); e.inRange = false; e.runT = 0; e.charging = false; }
         damage(g, e, e.kind === 'tower' ? hd * p.towerFactor : hd, p.side, p.srcId ? g.byId.get(p.srcId) : undefined);
-        emit(g, { t: 'hit', from: p.from, x: e.x, y: e.y, ...(p.rune && { rune: true }) });
+        emit(g, { t: 'hit', from: p.from, x: e.x, y: e.y, air: e.air, ...(p.rune && { rune: true }) });
       }
       if (p.left <= 1e-6) {
         if (p.back) { p.back = false; p.rev = true; p.vx = -p.vx; p.vy = -p.vy; p.left = p.len; p.hit = new Set(); } // kehrt um und trifft alle noch einmal
@@ -1709,7 +1716,7 @@ function updateProjs(g, dt) {
     if (d <= stepLen + 0.05) {
       const src = p.srcId ? g.byId.get(p.srcId) : undefined;
       if (alive && t.wardT > 0 && !p.bounced && src && src.hp > 0) { // Stille Wacht: das Geschoss fliegt zum Schützen zurück
-        p.bounced = true; p.targetId = src.id; p.srcId = t.id; p.side = t.side; p.sx = t.x; p.sy = t.y; p.tx = src.x; p.ty = src.y; p.hitsAir = true;
+        p.bounced = true; p.targetId = src.id; p.srcId = t.id; p.side = t.side; p.sx = t.x; p.sy = t.y; p.tx = src.x; p.ty = src.y; p.hitsAir = true; p.air = src.air;
         emit(g, { t: 'shield', x: t.x, y: t.y });
         continue;
       }
@@ -1733,7 +1740,7 @@ function updateProjs(g, dt) {
         if (p.curse && t.kind === 'unit') { t.curseT = p.curse.dur; t.curseSide = p.curse.side; t.curseUnit = p.curse.unit; t.curseLvl = p.curse.lvl; t.curseWait = p.curse.wait; t.curseHit1 = 0; }
         damage(g, t, p.dmg, p.side, src);
       }
-      emit(g, { t: 'hit', from: p.from, x: p.tx, y: p.ty, splash: p.splash, frost: !!p.slow, root: !!p.root, curse: !!p.curse, ...(p.rune && { rune: true }) });
+      emit(g, { t: 'hit', from: p.from, x: p.tx, y: p.ty, air: !!p.air, splash: p.splash, frost: !!p.slow, root: !!p.root, curse: !!p.curse, ...(p.rune && { rune: true }) });
     } else { p.x += (dx / d) * stepLen; p.y += (dy / d) * stepLen; }
   }
   if (g.projs.some(p => p.done)) g.projs = g.projs.filter(p => !p.done);

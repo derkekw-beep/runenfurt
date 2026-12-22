@@ -7,7 +7,7 @@
 //   restore(): stellt die Größe des Kampf-Zeichners wieder her (layout in main.js)
 import { scene, sceneForms } from './vorschau-szene.js';
 import { DT } from './sim.js';
-import { setTexMode, loadUnit, unitIndex, releaseUnits, loadedUnits } from './engine/sprites.js';
+import { setTexMode, loadUnit, uploadUnit, unitIndex, releaseUnits, loadedUnits } from './engine/sprites.js';
 
 const FORM_LABEL = { '': 'Normal', rune: 'Runenform', held: 'Als Held' };   // kurz: drei Knöpfe passen auch auf 320 Bildpunkte Breite
 
@@ -23,7 +23,7 @@ export function createPreview({ renderer, restore, arena, calm = () => false }) 
     renderer.reset();
     if (renderer.setPlain) renderer.setPlain(false);
     look.setView(null);
-    const keep = new Set(loadedUnits().filter(n => !c.mine.has(n)));   // nur freigeben, was die Vorschau selbst geladen hat
+    const keep = new Set(loadedUnits().filter(n => !c.mine.has(n)));   // nur freigeben, was die Vorschau selbst geladen hat – auch, was noch unterwegs ist
     releaseUnits(keep);
     restore();
   }
@@ -31,13 +31,14 @@ export function createPreview({ renderer, restore, arena, calm = () => false }) 
   // Bildfolgen der Szene laden und auf die Grafikkarte legen; fertig (oder gescheitert) → die Szene läuft los
   async function load(c, sc) {
     const fresh = new Set(await unitIndex().catch(() => [])), have = new Set(loadedUnits());
+    if (cur !== c || c.sc !== sc) return false;   // schon wieder zu: gar nicht erst laden
     const px = c.cv.width / (sc.view.x1 - sc.view.x0);
     setTexMode({ scale: px >= 72 ? 1 : px >= 54 ? 0.75 : 0.5, mask: px >= 72 ? 1 : 0.5, mips: false });
     const names = sc.units.filter(n => fresh.has(n) && !have.has(n));
     for (const n of names) c.mine.add(n);
     const defs = await Promise.all(names.map(n => loadUnit(n).catch(() => null)));
     if (cur !== c || c.sc !== sc) return false;
-    for (const d of defs) if (d && !d.up) { d.up = true; for (const t of [d.tex, d.mask]) { look.renderer.initTexture(t); if (t.image && t.image.getContext) t.image.width = t.image.height = 0; } }
+    for (const d of defs) uploadUnit(look.renderer, d);
     return true;
   }
 
@@ -75,7 +76,7 @@ export function createPreview({ renderer, restore, arena, calm = () => false }) 
       if (n >= 6) c.acc = 0;
     }
     const size = look.size();   // hat inzwischen jemand die Größe des Zeichners geändert (Fenster gedreht)? dann wieder auf den Ausschnitt stellen
-    if (size.width !== c.w || size.height !== c.h) renderer.resize(c.w, c.h, c.dpr, arena());
+    if (size.width !== c.w || size.height !== c.h) { renderer.resize(c.w, c.h, c.dpr, arena()); if (renderer.setInset) renderer.setInset(0, 0); }
     renderer.draw(g, sc.done ? 1 : Math.min(1, c.acc / DT), null, now);
     const x = c.ctx;
     x.globalAlpha = 1; x.drawImage(gl, 0, 0, c.cv.width, c.cv.height);

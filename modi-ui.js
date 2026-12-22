@@ -1,6 +1,6 @@
 // Auswahlseite der Spielmodi (Knopf „Modi“): vier Reiter – Ereignisse (täglich wechselnd), Serien (Herausforderungen),
 // Rangliste (Ligen), Bosse. Dazu die Kartenwahl der Dreierwahl und der Großen Auswahl und die Zeilen in der Abrechnung.
-// Die Regeln stehen in modi.js; main.js ruft sheet(), book(), result(), again(), dot() und benutzt runde() und reihe() für die Kartenwahl.
+// Die Regeln stehen in modi.js; main.js ruft sheet(), book(), result(), again(), dot() und benutzt runde(), reihe() und taub() für die Kartenwahl.
 // Aussehen: stil/modi.css. Was gerade läuft oder heute gilt, steht auf Pergament und trägt die eine Messingtaste; der Rest sind ruhige Zeilen.
 import { CARDS } from './cards.js';
 import * as M from './modi.js';
@@ -90,7 +90,7 @@ export function createModiUi(ctx) {
         for (const o of i.once) {
           const pt = ctx.rewardParts(o.r), b = el('button', `once${o.got ? ' got' : o.reached ? ' can' : ''}`, `${o.got ? '<span class="ico haken"></span>' : pt.ico}<small>${o.at} Siege</small>`);
           b.disabled = !o.reached || o.got; b.setAttribute('aria-label', `${o.at} Siege: ${pt.name.replace(/<[^>]+>/g, '')}${o.got ? ', abgeholt' : ''}`);
-          b.addEventListener('click', () => { const loot = M.weekClaim(p, o.at, day, P.grantReward); if (!loot) return; ctx.save(); ctx.collected(b, loot, 'Wochenereignis'); if (!loot.box) sheet('serien'); });
+          b.addEventListener('click', () => { const loot = M.weekClaim(p, o.at, day, P.grantReward); if (!loot) return; ctx.save(); ctx.collected(b, loot, 'Wochenereignis', () => sheet('serien')); });
           row.append(b);
         }
         box.append(row);
@@ -132,7 +132,7 @@ export function createModiUi(ctx) {
       if (l.hero && g.r.t !== 'hero') parts.push(`${l.hero} Heldenmünzen`);
       if (l.jk && g.r.t !== 'jk') for (const [r, n] of Object.entries(l.jk)) if (n) parts.push(`${viele(n, 'Joker', 'Joker')} (${P.RARITY_NAME[r] || r})`);
       if (l.potions) parts.push(viele(l.potions, 'Stärkungstrank', 'Stärkungstränke'));
-      const z = el('div', 'lootRow st', `<span class="lootIco">${pt.ico}</span><span><b>${pt.name}</b>${parts.length ? `<small>${parts.join(', ')}</small>` : ''}</span>`);
+      const z = el('div', 'lootRow st', `<span class="lootIco">${pt.ico}</span><span><b>${pt.name}</b>${g.at ? `<small>Einmalig für ${g.at} Siege</small>` : ''}${parts.length ? `<small>${parts.join(', ')}</small>` : ''}</span>`);
       z.style.setProperty('--t', `${80 + k * Math.min(120, 900 / got.length)}ms`);
       d.append(z);
     });
@@ -164,8 +164,8 @@ export function createModiUi(ctx) {
     M.LEAGUES.forEach((L, i) => {
       const once = r.once.find(o => o.league === i), sea = r.season.find(o => o.league === i), s = el('section', `lg${i === r.league ? ' here' : i < r.league ? ' done' : ''}`);
       s.append(el('div', 'lgName', `<span class="lgBadge"><b>${ROEM[i]}</b></span><b>${L.name}</b><small>${L.steps ? `${L.steps} Stufen${L.gold ? `, jede ${L.gold}. hält` : ''}` : 'Wertung statt Stufen'}</small>`));
-      if (once) s.append(ctx.mileRow('Einmalig', once.r, once.reached, once.got, p.arena, btn => { const loot = M.rankClaim(p, 'once', i, P.grantReward); if (loot) { ctx.collected(btn, loot, L.name); if (!loot.box) sheet('rang'); } }));
-      s.append(ctx.mileRow('Saison', sea.r, sea.reached, sea.got, p.arena, btn => { const loot = M.rankClaim(p, 'season', i, P.grantReward); if (loot) { ctx.collected(btn, loot, L.name); if (!loot.box) sheet('rang'); } }));
+      if (once) s.append(ctx.mileRow('Einmalig', once.r, once.reached, once.got, p.arena, btn => { const loot = M.rankClaim(p, 'once', i, P.grantReward); if (loot) ctx.collected(btn, loot, L.name, () => sheet('rang')); }));
+      s.append(ctx.mileRow('Saison', sea.r, sea.reached, sea.got, p.arena, btn => { const loot = M.rankClaim(p, 'season', i, P.grantReward); if (loot) ctx.collected(btn, loot, L.name, () => sheet('rang')); }));
       list.append(s);
     });
     body.append(list);
@@ -186,6 +186,8 @@ export function createModiUi(ctx) {
   }
 
   // ---- Bausteine der Kartenwahl (auch für die Kartenwahl in main.js) ----
+  // Die nächste Runde liegt an derselben Stelle: Das neue Blatt nimmt kurz nichts an, sonst wählt ein Doppeltipp gleich noch einmal, ungesehen
+  function taub(d) { d.style.pointerEvents = 'none'; setTimeout(() => { d.style.pointerEvents = ''; }, 350); return d; }
   // Kopf einer Runde: Name, Kerben für die Runden, ein Satz, was zu tun ist
   function runde(name, i, of, satz) {
     return el('header', 'draftKopf', `<h3>${name}</h3><span class="kerben" role="img" aria-label="Runde ${i + 1} von ${of}">${Array.from({ length: of }, (_, k) => `<i class="${k < i ? 'on' : k === i ? 'jetzt' : ''}"></i>`).join('')}</span><p>${satz}</p>`);
@@ -223,7 +225,7 @@ export function createModiUi(ctx) {
         const row2 = el('div', 'btns one');
         row2.append(taste('btn', 'Abbrechen', () => { sfx('click'); sheet(); })); d.append(row2);
       }
-      ctx.setDismiss(null); ctx.openSheet(d, false);
+      ctx.setDismiss(null); ctx.openSheet(taub(d), false);
     };
     step();
   }
@@ -238,10 +240,10 @@ export function createModiUi(ctx) {
     const draw = () => {
       if (!alive) return;
       const done = taken.length >= order.length, d = el('div', 'draft mega');
-      const mineTurn = !done && turn() === 0, left = done ? 0 : order.slice(taken.length).findIndex(s => s !== turn());
+      const mineTurn = !done && turn() === 0, rest = order.slice(taken.length), bis = rest.findIndex(s => s !== turn()), left = bis < 0 ? rest.length : bis;   // so viele Karten nimmt, wer gerade dran ist; beim letzten Zug kommt niemand mehr danach
       const kopf = el('div', 'megaKopf');
       kopf.append(el('h3', '', done ? 'Dein Deck steht' : 'Große Auswahl'));
-      kopf.append(el('p', 'megaTurn' + (mineTurn ? ' me' : ''), done ? 'Beide Decks stehen. Gleiche Stufe für beide.' : mineTurn ? `Du bist dran. Wähle ${left < 0 || left > 1 ? 'zwei Karten' : 'eine Karte'}.` : 'Dein Gegner wählt …'));
+      kopf.append(el('p', 'megaTurn' + (mineTurn ? ' me' : ''), done ? 'Beide Decks stehen. Gleiche Stufe für beide.' : mineTurn ? `Du bist dran. Wähle ${left > 1 ? 'zwei Karten' : 'eine Karte'}.` : 'Dein Gegner wählt …'));
       kopf.append(reihe('Du', decks[0], 8), reihe('Gegner', decks[1], 8, 'foe')); d.append(kopf);
       if (!done) {
         const grid = el('div', 'grid megaGrid');
@@ -259,7 +261,7 @@ export function createModiUi(ctx) {
       if (done) row.append(taste('btn primary', 'In den Kampf', () => { sfx('click'); alive = false; ctx.start({ ...opts, decks: [decks[0], decks[1]] }); }));
       d.append(row);
       const keep = document.querySelector('#sheet') ? document.querySelector('#sheet').scrollTop : 0;
-      ctx.setDismiss(null); ctx.openSheet(d, false);
+      ctx.setDismiss(null); ctx.openSheet(done ? taub(d) : d, false);
       document.querySelector('#sheet').scrollTop = keep;
     };
     const advance = () => {
@@ -303,5 +305,5 @@ export function createModiUi(ctx) {
   }
   const dot = () => { const p = ctx.profile(); return P.modeBonusOpen(p) || P.bossNext(p) >= 0 || M.openCount(p, ctx.today()) > 0 || ctx.survOpen() > 0; };
 
-  return { sheet, launch, book, result, again, dot, runde, reihe };
+  return { sheet, launch, book, result, again, dot, runde, reihe, taub };
 }

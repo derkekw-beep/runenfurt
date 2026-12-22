@@ -174,7 +174,7 @@ export function explain(id, lvl = 11) {   // ohne Angabe die Turnierstufe (sim.S
     const u = UNITS[c.unit], m = towerMult(lvl), md = towerDmg(lvl);
     out.push('Die Turmkarte bestimmt die Art deiner beiden Außentürme. Ihre Stufe gilt für beide; der Bergfried in der Mitte steigt stattdessen mit deinen Karten – sobald genug von ihnen eine Stufe erreicht haben.');
     out.push(`Jeder Außenturm hat ${n(u.hp * m)} Leben und schießt ${ALLE(u.atk)} für ${n(u.dmg * md)} Schaden auf das nächste Ziel im Umkreis von ${d(u.range)} Feldern – am Boden und in der Luft.`);
-    out.push('Wer noch auf der Brücke steht, ist außer Reichweite; erst ein Stück dahinter beginnt der Turm zu schießen.');
+    out.push('Er reicht bis auf die Brücke: Wer ein Stück über ihre Mitte hinaus ist, steht unter Beschuss.');
     if (u.ammo) out.push(`Er hält ${u.ammo.max} Klingen vorrätig und wirft sie in diesem Takt. Ohne Ziel kommt ${ALLE(u.ammo.reload)} eine Klinge nach; ist der Vorrat im Gefecht leer, wirft er nur noch ${ALLE(u.ammo.reload + u.atk)}.`);
     if (u.bless) out.push(`Segen: Etwa alle ${u.bless.every} Sekunden (im Gefecht und nach dem Verlust eines Turms langsamer, bis zu 38 s) steigt deine zäheste Truppe auf dem Feld um eine Stufe – 10 % mehr Leben und Schaden. Jede Truppe nur einmal; wer weniger als ein Drittel Leben hat, wird übergangen. Sind beide Außentürme gefallen, endet der Segen.`);
     if (id === 'geschuetzturm') out.push('Ein einzelner Schuss tötet schwache Schützen sofort, aber zwischen zwei Schüssen kommen Schwärme weit voran.');
