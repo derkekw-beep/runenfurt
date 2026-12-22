@@ -3,6 +3,7 @@
 import { UNITS, CARDS, RUNES, FORMS, TOWER_SPELL_FACTOR, HASTE, SLOW_FACTOR, sanitizeDeck } from './cards.js';
 import { evoTick, evoWorld, evoShot, evoImpact, evoStrike, evoHurt, evoDeath } from './evo.js';
 import { HERO_FORMS, formUse, formTick, formWorld, formShot, formStrike, formTowerF, formHurt, formFloor, formDeath, bannerUse } from './helden.js';
+import * as TK from './taktik.js';
 
 // Feldmaße wie im Genre üblich: 18 breit, 32 lang, der Fluss zwei Felder breit in der Mitte.
 export const W = 18, H = 32;
@@ -70,6 +71,7 @@ function spawn(g, type, side, x, y, extra, lvl = STD_LEVEL) {
   if (g.rifts && side === 0 && e.targets === 'buildings') e.targets = 'all';   // Riss-Arena: es gibt keine Gebäude zu jagen – Gebäudejäger kämpfen wie alle anderen
   g.ents.push(e);
   g.byId.set(e.id, e);
+  if (g.takt) TK.geboren(g, e);
   return e;
 }
 // Eine Einheit ohne Karte aufs Feld stellen – für die Kartenvorschau (Ziel-Attrappen) und für Werkzeuge
@@ -106,7 +108,7 @@ export function createGame({ decks, levels, seed = 1, duration = 180, overtime =
   const g = {
     sudden: !!rules.sudden, kraftFixed: rules.kraftFixed || 0, kraftPlan: Array.isArray(rules.kraftPlan) && rules.kraftPlan.length ? rules.kraftPlan : null, rageAll: !!rules.rage,
     waves: rules.waves ? { t: 6, n: 0, pool: rules.waves.pool, lvl: rules.waves.lvl || STD_LEVEL, endless: !!rules.waves.endless, goal: rules.waves.goal || 0, director: rules.waves.director || null, floor: rules.waves.floor || null } : null,
-    endless: !!(rules.waves && rules.waves.endless), rifts: !!(rules.waves && rules.waves.rifts),
+    endless: !!(rules.waves && rules.waves.endless), rifts: !!(rules.waves && rules.waves.rifts) || !!rules.ohneTuerme,
     seed: seed >>> 0, time: 0, duration, overtime, phase: 'main', over: false, winner: null,
     ents: [], projs: [], zones: [], events: [], dead: [], byId: new Map(), nextId: 1, sides: [], banners: [], whirls: [], arcs: [], gusts: [], nextGroup: 1,
   };
@@ -132,9 +134,11 @@ export function createGame({ decks, levels, seed = 1, duration = 180, overtime =
     }
     const mt = spawn(g, 'hauptturm', s, 9, my(MAIN_Y), { lane: -1 }, lv.tower);
     if (bare) { mt.stub = true; mt.dmg = 0; }   // Platzhalter: unsichtbar, unangreifbar, ohne Schuss und ohne Kollision
-    const hm = pick('towerHp') || 1;
+      const hm = pick('towerHp') || 1;
     if (hm !== 1) for (const e of g.ents) if (e.side === s) e.hp = e.maxHp = Math.round(e.maxHp * hm);
   }
+  g.regie = rules.regie || null; g.vorrat = rules.vorrat || null;   // vorrat: Figuren, die außer den Decks noch auftreten können (Zeichner lädt sie vor)
+  TK.start(TK_API, g, rules, levels);   // Furtsteine, Dienstgrade, Feldherren (taktik.js)
   return g;
 }
 
@@ -302,9 +306,10 @@ export function runeReady(g, side, id) {
 export function cardCost(g, side, id) {
   const c = CARDS[id];
   if (!c) return Infinity;
-  if (!c.mirror) return c.cost;
+  const ab = TK.nachlass(g, side), k = v => (ab ? Math.max(1, v - ab) : v);
+  if (!c.mirror) return k(c.cost);
   const last = g.sides[side].last;
-  return last ? CARDS[last].cost + 1 : Infinity;
+  return last ? k(CARDS[last].cost + 1) : Infinity;
 }
 
 // Wie lange braucht dieser Zauber von der Hand bis zum Einschlag bei (x, y)? Wurfzauber (fly) fliegen vom eigenen Hauptturm los:
@@ -389,10 +394,13 @@ export function playCard(g, side, handIdx, x, y) {
   if (S.runes.has(hid) && RUNES[hid]) S.cycle[hid] = runeReady(g, side, hid) ? 0 : (S.cycle[hid] || 0) + 1;
   S.kraft -= cost;
   S.spent += cost;
+  const eilig = TK.hinterhaltAus(g, side);   // Befehl „Hinterhalt“: billiger und sofort kampfbereit
+  TK.ausgespielt(g, side, cost);
   if (hc.hero) S.away.push(hid); else S.queue.push(hid); // ein Held kommt erst zurück in den Stapel, wenn er gefallen ist
   S.hand[handIdx] = null;   // der Platz bleibt leer, bis die Nachzieh-Sperre abgelaufen ist (refillHand)
   if (!hc.mirror && !hc.hero) S.last = hid;
   if (c.type === 'spell') {
+    S.zauber = (S.zauber || 0) + 1;
     const rc = R && R.spell ? { ...c, ...R.spell } : null;   // Runenform eines Zaubers: die Karte mit geänderten Regeln
     const home = c.fly ? mainTower(g, side) : null, src = home ? { fx: home.x, fy: home.y } : {};   // Wurfzauber fliegen vom Hauptturm los
     const delay = spellDelay(g, side, id, x, y);
@@ -408,7 +416,7 @@ export function playCard(g, side, handIdx, x, y) {
     const home = mainTower(g, side);
     for (const s of plan.spots) { // die Figuren eines Trupps erscheinen kurz nacheinander
       const d = UNITS[s.unit], dig = d.tunnel && home ? Math.hypot(s.x - home.x, s.y - home.y) / d.tunnel : 0; // wer gräbt, braucht vom eigenen Hauptturm bis zum Ziel seine Zeit
-      spawn(g, s.unit, side, s.x, s.y, { deployT: (d.deploy || 1) + s.wait, cardId: c.hero ? id : '', ...(dig ? { digT: dig, digAll: dig, digFrom: [home.x, home.y], hidden: true } : {}), ...(form ? { formId: form.id, formGroup: form.group, hero: true } : {}), pack }, lvl);
+      spawn(g, s.unit, side, s.x, s.y, { deployT: (eilig ? 0.15 : d.deploy || 1) + s.wait, cardId: c.hero ? id : '', ...(dig ? { digT: dig, digAll: dig, digFrom: [home.x, home.y], hidden: true } : {}), ...(form ? { formId: form.id, formGroup: form.group, hero: true } : {}), pack }, lvl);
     }
     emit(g, { t: 'deploy', side, x, y, card: id, rune: !!R, hero: !!c.hero || !!form, echo: !!hc.mirror });
   }
@@ -450,7 +458,7 @@ export function useAbility(g, side, cardId) {
   if (g.over || !st || !st.ready) return false;
   const S = g.sides[side], h = st.ent, a = st.ability, m = cardMult(h.lvl);
   if (st.form) { // Heldenform: die Wirkung selbst steht in helden.js
-    S.kraft -= a.cost; S.spent += a.cost;
+    S.kraft -= a.cost; S.spent += a.cost; TK.ausgespielt(g, side, a.cost);
     if (a.id === 'bannerruf') return bannerUse(FORM_API, g, side);
     h.abilityUsed = true; h.anim = 0.3;
     formUse(FORM_API, g, side, h, a);
@@ -458,7 +466,7 @@ export function useAbility(g, side, cardId) {
   }
   const inReach = (e, x, y) => e.side !== side && e.hp > 0 && !e.hidden && Math.hypot(e.x - x, e.y - y) - e.r <= a.radius;
   if (a.id === 'sturmlauf' && !g.ents.some(e => inReach(e, h.x, h.y))) return false; // niemand da, den er anspringen könnte
-  S.kraft -= a.cost; S.spent += a.cost;
+  S.kraft -= a.cost; S.spent += a.cost; TK.ausgespielt(g, side, a.cost);
   h.abilityCd = a.cd; h.anim = 0.3; h.abilityUsed = true;
   const hits = [];
   if (a.id === 'schlachtruf') {
@@ -548,6 +556,7 @@ function damage(g, e, amount, bySide, src) {
   if (e.wardT > 0) amount *= e.wardF;
   if (e.ampT > 0) amount *= e.ampF || 1;
   if (e.formMode) amount = formHurt(e, amount);
+  if (g.takt) amount *= TK.faktor(g, src, e);   // Waffe gegen Rüstung, Befehle
   if (src) e.lastBy = src.id;   // wer zuletzt traf (Überleben: Kräfte, die beim Fällen wirken)
   if (g.hitHook && src) { amount = g.hitHook(g, src, e, amount); if (g.over || e.hp <= 0) return; }   // Überleben: Kartenkräfte und Flüche, die an Treffern hängen
   if (e.shield > 0) { // der Schild fängt den Treffer ganz ab, auch wenn er dabei bricht
@@ -565,6 +574,7 @@ function damage(g, e, amount, bySide, src) {
   if (e.main && !e.active) { e.active = true; e.cd = 3.5; emit(g, { t: 'wake', side: e.side, x: e.x, y: e.y }); }
   if (e.hp > 0) return;
   die(g, e);
+  if (g.takt && e.hp <= 0) TK.gefallen(TK_API, g, e, src || null);
   if (e.kind !== 'tower') return;
   const foe = g.sides[1 - e.side];
   if (e.main) { foe.crowns = 3; finish(g, 1 - e.side); return; }
@@ -648,7 +658,7 @@ function snare(e, dur, f) {
 }
 
 // Wen ein Stoß versetzt: schwere Figuren bleiben stehen (noKnock an der Einheit, sonst ab Trefferfläche 0,75)
-const canKnock = e => e.kind === 'unit' && !e.buried && !(e.d.noKnock ?? e.r >= 0.75);
+const canKnock = e => e.kind === 'unit' && !e.buried && !e.fest && !(e.d.noKnock ?? e.r >= 0.75);
 
 // Stoß um die Einheit herum (Landung, Auftauchen). air: trifft auch Flieger, stun/slow: Dauer in Sekunden, tower: Anteil an Türmen (sonst voll)
 function groundPulse(g, u, dd) {
@@ -917,6 +927,10 @@ const bankOf = y => (y < RIVER_TOP ? -1 : y > RIVER_BOT ? 1 : 0);
 // Punkt aus dem Wasser ans nähere Ufer schieben
 const offRiver = y => (y > RIVER_TOP - 0.4 && y < RIVER_BOT + 0.4 ? (y < (RIVER_TOP + RIVER_BOT) / 2 ? RIVER_TOP - 0.4 : RIVER_BOT + 0.4) : y);
 // Was die Heldenformen (helden.js) vom Spielkern brauchen
+const TK_API = { spawn, damage, areaDamage, stun, emit, cardMult, offRiver, finish: (g, w) => finish(g, w) };
+// Befehl des Feldherrn (taktik.js); true, wenn er ausgeführt wurde
+export const kraftBonus = TK.kraftBonus;
+export const gibBefehl = (g, side) => TK.befehl(TK_API, g, side);
 const FORM_API = { spawn, damage, areaDamage, stun, emit, cardMult, offRiver, W, H };
 // … und die Runenformen der zweiten Gruppe (evo.js)
 const EVO_API = { spawn, damage, areaDamage, stun, emit, cardMult, offRiver, W, H, RIVER_TOP, RIVER_BOT, die, push, snare, zoneAt, blastAt, canKnock: e => canKnock(e) };
@@ -1154,7 +1168,7 @@ function updateEnt(g, u, dt) {
   if (u.ampT > 0) u.ampT -= dt;
   if (u.wardT > 0) u.wardT -= dt;
   if (u.hookCd > 0) u.hookCd -= dt;
-  if (u.life) { u.hp -= (u.maxHp / u.life) * dt; if (u.hp <= 0) { die(g, u); return; } }
+  if (u.life) { u.hp -= (u.maxHp / (u.life * (u.lifeF || 1))) * dt; if (u.hp <= 0) { die(g, u); return; } }
   if (d.hatch) { // das Ei: bleibt es heil, schlüpft die Einheit erneut
     u.hatchT -= dt;
     if (u.hatchT <= 0) {
@@ -1644,7 +1658,7 @@ export function step(g, dt = DT) {
   if (g.over) return;
   g.time += dt;
   const rate = kraftRate(g);
-  for (const S of g.sides) { refillHand(g, S, dt); S.kraft = Math.min(MAX_KRAFT, S.kraft + rate * dt * S.kraftMult); }   // wie im Vorbild: erst die Hand auffüllen, dann Kraft
+  for (const S of g.sides) { refillHand(g, S, dt); S.kraft = Math.min(MAX_KRAFT, S.kraft + rate * dt * S.kraftMult * TK.kraftBonus(g, S === g.sides[0] ? 0 : 1)); }   // wie im Vorbild: erst die Hand auffüllen, dann Kraft
   g.sides.forEach((S, side) => { // Boss-Verstärkung: am Hauptturm erscheinen regelmäßig Einheiten
     if (!S.passive) return;
     S.passiveT -= dt;
@@ -1704,6 +1718,8 @@ export function step(g, dt = DT) {
   for (let i = 0, n = g.ents.length; i < n; i++) { const e = g.ents[i]; if (e.hp > 0) updateEnt(g, e, dt); }
   separate(g);
   updateProjs(g, dt);
+  TK.schritt(TK_API, g, dt);
+  if (g.regie) g.regie.schritt(TK_API, g, dt);   // Feldzug: Wellen, Anführer, Siegbedingungen (feldzug.js)
   processDeaths(g);
   if (g.ents.some(e => e.hp <= 0)) {
     for (const e of g.ents) if (e.hp <= 0) g.byId.delete(e.id);
@@ -1712,6 +1728,7 @@ export function step(g, dt = DT) {
   if (g.over) return;
   const [a, b] = g.sides;
   if (g.endless) return;   // Überleben endet nur mit dem eigenen Hauptturm
+  if (g.regie && g.time >= g.duration) { const w = g.regie.ende(g); if (w != null) return finish(g, w); }
   if (g.phase === 'main' && g.time >= g.duration) {
     if (a.crowns !== b.crowns) finish(g, a.crowns > b.crowns ? 0 : 1);
     else if (g.waves) finish(g, 0); // durchgehalten

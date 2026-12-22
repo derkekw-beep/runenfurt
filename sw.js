@@ -1,293 +1,53 @@
-// Offline-Cache für den Spiel-Code. Spielstände liegen NICHT hier, sondern im localStorage.
-// Das Spiel kommt immer komplett aus dem Cache EINER Version – nie halb alt, halb neu.
-// Bei jeder Änderung die Versionsnummer erhöhen (macht tools/deploy.mjs).
-const VERSION = 'runenfurt-v22';
-// Die großen Bildfolgen der Figuren liegen in einem eigenen Speicher, der Versionen überdauert: Sie werden beim ersten
-// Gebrauch gespeichert (und vom Spiel im Hintergrund nachgeladen). Ihre Adresse trägt ?v=<Stand der Figur> – ändert sich
-// eine Figur, ändert sich die Adresse, und nur sie wird neu geholt. Die Liste unten pflegt tools/engine_dateien.mjs.
-const FIGUREN = 'runenfurt-figuren';
-const isFigure = url => url.pathname.includes('/engine/assets/units/') && !/(_k\.webp|index\.json|stand\.json)$/.test(url.pathname);
-const FILES = [
-  './',
-  './index.html',
-  './style.css',
-  './boot.js',
-  './main.js',
-  './vorschau.js',
-  './ueberleben.js',
-  './ueberleben-ui.js',
-  './modi.js',
-  './modi-ui.js',
-  './vorschau-szene.js',
-  './arenabild.js',
-  './helden.js', './evo.js',
-  './ui/arena-01.webp',
-  './ui/arena-02.webp',
-  './ui/arena-03.webp',
-  './ui/arena-04.webp',
-  './ui/arena-05.webp',
-  './ui/arena-06.webp',
-  './ui/arena-07.webp',
-  './ui/arena-08.webp',
-  './ui/arena-09.webp',
-  './ui/arena-10.webp',
-  './ui/arena-11.webp',
-  './ui/arena-12.webp',
-  './ui/arena-13.webp',
-  './ui/arena-14.webp',
-  './cards.js',
-  './sim.js',
-  './ai.js', './denken.js', './deckwuerfel.js', './metadecks.js',
-  './progress.js',
-  './render.js',
-  './render3d.js',
-  './models3d.js',
-  './scenery.js',
-  './lore.js',
-  './engine/actors.js',
-  './engine/deps.js',
-  './engine/fx.js',
-  './engine/ground.js',
-  './engine/halten.js',
-  './engine/look.js',
-  './engine/meshes.js',
-  './engine/registry.js',
-  './engine/rezepte.js',
-  './engine/sprites.js',
-  './engine/assets/props.json',
-  './ui/truhen/eisen.webp',
-  './ui/truhen/eisen_o.webp',
-  './ui/truhen/goldkiste.webp',
-  './ui/truhen/holz.webp',
-  './ui/truhen/holz_o.webp',
-  './ui/truhen/kronen.webp',
-  './ui/truhen/kronen_o.webp',
-  './ui/truhen/los1.webp',
-  './ui/truhen/los1_o.webp',
-  './ui/truhen/los2.webp',
-  './ui/truhen/los2_o.webp',
-  './ui/truhen/los3.webp',
-  './ui/truhen/los3_o.webp',
-  './ui/truhen/los4.webp',
-  './ui/truhen/los4_o.webp',
-  './ui/truhen/los5.webp',
-  './ui/truhen/los5_o.webp',
-  './ui/truhen/riesen.webp',
-  './ui/truhen/riesen_o.webp',
-  './ui/truhen/runen.webp',
-  './ui/truhen/runen_o.webp',
-  './ui/truhen/runenkiste.webp',
-  './ui/truhen/runenkiste_o.webp',
-  './ui/truhen/sieg.webp',
-  './ui/truhen/sieg_o.webp',
-  './ton/klang.json',
-  './ton/klang.mp3',
-  './engine/assets/fx/fx.json',
-  './engine/assets/fx/fx.webp',
-  './engine/assets/units/index.json',
-  './engine/assets/units/stand.json',
-  './engine/assets/units/armbrustwagen_k.webp',
-  './engine/assets/units/armbrustwagen_w_k.webp',
-  './engine/assets/units/aschenfunke_k.webp',
-  './engine/assets/units/aschenschwinge_k.webp',
-  './engine/assets/units/astriese_k.webp',
-  './engine/assets/units/aussenturm_k.webp',
-  './engine/assets/units/basaltriese_k.webp',
-  './engine/assets/units/blasrohrwicht_k.webp',
-  './engine/assets/units/blitzfaenger_k.webp',
-  './engine/assets/units/bolzenschuetzin_k.webp',
-  './engine/assets/units/brockenwerfer_k.webp',
-  './engine/assets/units/buschwicht_k.webp',
-  './engine/assets/units/distelritter_k.webp',
-  './engine/assets/units/donnerkaefer_k.webp',
-  './engine/assets/units/dornenkoloss_k.webp',
-  './engine/assets/units/dornwerfer_k.webp',
-  './engine/assets/units/eisbrocken_k.webp',
-  './engine/assets/units/eisenwaechter_k.webp',
-  './engine/assets/units/erdloch_k.webp',
-  './engine/assets/units/erzritter_k.webp',
-  './engine/assets/units/falterhueterin_k.webp',
-  './engine/assets/units/fasstraeger_k.webp',
-  './engine/assets/units/feldheilerin_k.webp',
-  './engine/assets/units/fernschleuder_k.webp',
-  './engine/assets/units/fluchweberin_k.webp',
-  './engine/assets/units/flugsamen_k.webp',
-  './engine/assets/units/flussmoench_k.webp',
-  './engine/assets/units/frostling_k.webp',
-  './engine/assets/units/frostschamane_k.webp',
-  './engine/assets/units/funkenpfahl_k.webp',
-  './engine/assets/units/funkenweberin_k.webp',
-  './engine/assets/units/funkling_k.webp',
-  './engine/assets/units/geschuetzturm_k.webp',
-  './engine/assets/units/gewitterkarren_k.webp',
-  './engine/assets/units/gewitterrochen_k.webp',
-  './engine/assets/units/glutei_k.webp',
-  './engine/assets/units/glutfalke_k.webp',
-  './engine/assets/units/glutling_k.webp',
-  './engine/assets/units/glutofen_k.webp',
-  './engine/assets/units/hammerschmied_k.webp',
-  './engine/assets/units/hornbulle_k.webp',
-  './engine/assets/units/irrwisch_k.webp',
-  './engine/assets/units/jungfuerst_k.webp',
-  './engine/assets/units/jungrochen_k.webp',
-  './engine/assets/units/kegler_k.webp',
-  './engine/assets/units/keiler_k.webp',
-  './engine/assets/units/kesselturm_k.webp',
-  './engine/assets/units/kiesel_k.webp',
-  './engine/assets/units/kieselhaufen_k.webp',
-  './engine/assets/units/klingentaenzerin_k.webp',
-  './engine/assets/units/klingenturm_k.webp',
-  './engine/assets/units/knallfrosch_k.webp',
-  './engine/assets/units/kraehe_k.webp',
-  './engine/assets/units/kraftkloss_k.webp',
-  './engine/assets/units/kraftkloss_k_k.webp',
-  './engine/assets/units/kraftkloss_m_k.webp',
-  './engine/assets/units/kraftquell_k.webp',
-  './engine/assets/units/kurbelbogen_k.webp',
-  './engine/assets/units/laternenfisch_k.webp',
-  './engine/assets/units/leibwaechterin_k.webp',
-  './engine/assets/units/maulwurfshuegel_k.webp',
-  './engine/assets/units/muellerbursche_k.webp',
-  './engine/assets/units/nachtfalter_k.webp',
-  './engine/assets/units/nebelschleicher_k.webp',
-  './engine/assets/units/panzerbaer_k.webp',
-  './engine/assets/units/panzerhornisse_k.webp',
-  './engine/assets/units/pulverwicht_k.webp',
-  './engine/assets/units/pulverwicht_k_k.webp',
-  './engine/assets/units/raeuber_k.webp',
-  './engine/assets/units/raeuberlager_k.webp',
-  './engine/assets/units/rankenreiterin_k.webp',
-  './engine/assets/units/rochen_k.webp',
-  './engine/assets/units/runenhuene_k.webp',
-  './engine/assets/units/schattenjaegerin_k.webp',
-  './engine/assets/units/schildknappe_k.webp',
-  './engine/assets/units/segelwicht_k.webp',
-  './engine/assets/units/segensturm_k.webp',
-  './engine/assets/units/seilwerfer_k.webp',
-  './engine/assets/units/sichelwerfer_k.webp',
-  './engine/assets/units/sonnenspiegel_k.webp',
-  './engine/assets/units/speerwache_k.webp',
-  './engine/assets/units/splitterjaeger_k.webp',
-  './engine/assets/units/sprengkaefer_k.webp',
-  './engine/assets/units/stammlaeufer_k.webp',
-  './engine/assets/units/steinhueter_k.webp',
-  './engine/assets/units/steinling_k.webp',
-  './engine/assets/units/steinschleuder_k.webp',
-  './engine/assets/units/steinwerferin_k.webp',
-  './engine/assets/units/stelzenkessel_k.webp',
-  './engine/assets/units/sternschuetzin_k.webp',
-  './engine/assets/units/stollenmeister_k.webp',
-  './engine/assets/units/sturmbruder_k.webp',
-  './engine/assets/units/tauling_k.webp',
-  './engine/assets/units/torknacker_k.webp',
-  './engine/assets/units/trommelschlaeger_k.webp',
-  './engine/assets/units/waldlaeufer_k.webp',
-  './engine/assets/units/wanderbusch_k.webp',
-  './engine/assets/units/wegelagerin_k.webp',
-  './engine/assets/units/weitschuetzin_k.webp',
-  './engine/assets/units/wicht_k.webp',
-  './engine/assets/units/windlaeufer_k.webp',
-  './engine/assets/units/wolfszwinger_k.webp',
-  './engine/assets/units/wuehler_k.webp',
-  './engine/assets/units/wueterich_k.webp',
-  './engine/assets/units/wurzelkoenig_k.webp',
-  './engine/assets/units/wurzelmutter_k.webp',
-  './engine/assets/units/zitterling_k.webp',
-  './engine/assets/units/zuendler_k.webp',
-  './engine/assets/units/zwingerwolf_k.webp',
-  './engine/assets/units/bolzenschuetzin.json',
-  './engine/assets/units/bolzenschuetzin.webp',
-  './engine/assets/units/bolzenschuetzin_m.webp',
-  './engine/assets/units/eisenwaechter.json',
-  './engine/assets/units/eisenwaechter.webp',
-  './engine/assets/units/eisenwaechter_m.webp',
-  './engine/assets/units/funkenweberin.json',
-  './engine/assets/units/funkenweberin.webp',
-  './engine/assets/units/funkenweberin_m.webp',
-  './engine/assets/units/kraehe.json',
-  './engine/assets/units/kraehe.webp',
-  './engine/assets/units/kraehe_m.webp',
-  './engine/assets/units/steinhueter.json',
-  './engine/assets/units/steinhueter.webp',
-  './engine/assets/units/steinhueter_m.webp',
-  './engine/assets/units/waldlaeufer.json',
-  './engine/assets/units/waldlaeufer.webp',
-  './engine/assets/units/waldlaeufer_m.webp',
-  './engine/assets/units/wicht.json',
-  './engine/assets/units/wicht.webp',
-  './engine/assets/units/wicht_m.webp',
-  './vendor/three.module.min.js',
-  './vendor/three.core.js',
-  './audio.js',
-  './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png',
-];
+// Offline-Speicher. Spielstände liegen NICHT hier, sondern im localStorage.
+// Zwei Speicher: KERN (Code, Schrift, Oberfläche, Klänge) kommt immer komplett aus EINER Version – nie halb alt, halb neu.
+// BILDER (Figuren, Karten, Arenen) sind groß und überdauern Versionen: Sie werden beim ersten Gebrauch abgelegt, jede Datei unter
+// ihrem Kürzel. Ändert sich ein Bild, ändert sich sein Kürzel, und nur dieses Bild wird neu geholt.
+// Versionsnummer und beide Listen schreibt werkstatt/auslieferung.py – nicht von Hand ändern.
+const VERSION = 'runenfurt-v22', BILDSPEICHER = 'runenfurt-bilder';
+const KERN = /*KERN*/["./", "ai.js", "arenabild.js", "audio.js", "boot.js", "cards.js", "deckwuerfel.js", "denken.js", "evo.js", "feldzug-ui.js", "feldzug.js", "helden.js", "index.html", "lore.js", "main.js", "manifest.webmanifest", "metadecks.js", "models3d.js", "modi-ui.js", "modi.js", "progress.js", "render.js", "render3d.js", "scenery.js", "sim.js", "taktik.js", "ueberleben-ui.js", "ueberleben.js", "vorschau-szene.js", "vorschau.js", "engine/actors.js", "engine/anzeige.js", "engine/arenen.js", "engine/assets/fx/boden.webp", "engine/assets/fx/fx.json", "engine/assets/fx/fx.webp", "engine/assets/fx/teilchen.webp", "engine/assets/props.json", "engine/assets/units/index.json", "engine/assets/units/stand.json", "engine/auswahl.js", "engine/bauten.js", "engine/deps.js", "engine/farben.js", "engine/fx.js", "engine/geschosse.js", "engine/ground.js", "engine/halten.js", "engine/koerper.js", "engine/look.js", "engine/meshes.js", "engine/registry.js", "engine/rezepte.js", "engine/sprites.js", "engine/steine.js", "engine/zeichner.js", "stil/feldzug.css", "stil/grund.css", "stil/kampf.css", "stil/karten.css", "stil/menue.css", "stil/modi.css", "stil/schrift/alegreya-sans-500.woff2", "stil/schrift/alegreya-sans-700.woff2", "stil/schrift/grenze-600.woff2", "stil/schrift/grenze-gotisch.woff2", "stil/wege.css", "stil/zeichen.css", "ui/arena-01.webp", "ui/arena-02.webp", "ui/arena-03.webp", "ui/arena-04.webp", "ui/arena-05.webp", "ui/arena-06.webp", "ui/arena-07.webp", "ui/arena-08.webp", "ui/arena-09.webp", "ui/arena-10.webp", "ui/arena-11.webp", "ui/arena-12.webp", "ui/arena-13.webp", "ui/arena-14.webp", "ui/stil/k_episch.webp", "ui/stil/k_gewoehnlich.webp", "ui/stil/k_held.webp", "ui/stil/k_legendaer.webp", "ui/stil/k_selten.webp", "ui/stil/k_turm.webp", "ui/stil/knopf.webp", "ui/stil/knopf_messing.webp", "ui/stil/knopf_moos.webp", "ui/stil/knopf_rune.webp", "ui/stil/knopf_siegel.webp", "ui/stil/leder.webp", "ui/stil/pergament.webp", "ui/stil/rahmen.webp", "ui/stil/rahmen_duenn.webp", "ui/stil/rahmen_messing.webp", "ui/stil/schiefer.webp", "ui/truhen/eisen.webp", "ui/truhen/eisen_o.webp", "ui/truhen/goldkiste.webp", "ui/truhen/holz.webp", "ui/truhen/holz_o.webp", "ui/truhen/kronen.webp", "ui/truhen/kronen_o.webp", "ui/truhen/los1.webp", "ui/truhen/los1_o.webp", "ui/truhen/los2.webp", "ui/truhen/los2_o.webp", "ui/truhen/los3.webp", "ui/truhen/los3_o.webp", "ui/truhen/los4.webp", "ui/truhen/los4_o.webp", "ui/truhen/los5.webp", "ui/truhen/los5_o.webp", "ui/truhen/riesen.webp", "ui/truhen/riesen_o.webp", "ui/truhen/runen.webp", "ui/truhen/runen_o.webp", "ui/truhen/runenkiste.webp", "ui/truhen/runenkiste_o.webp", "ui/truhen/sieg.webp", "ui/truhen/sieg_o.webp", "ton/klang.json", "ton/klang.mp3", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "vendor/three.core.js", "vendor/three.module.min.js"]/*Ende*/;
+const BILDER = /*BILDER*/{"ui/karten/eisenwaechter.webp":"7540c9e8","ui/karten/fasstraeger.webp":"d851ca19","ui/karten/kieselbande.webp":"ebaddeec","ui/karten/wurzelmutter.webp":"c44ad7d3","ui/karten/wurzelwichte.webp":"594b3aa9","ui/orte/07.webp":"63bbcdd4","engine/assets/arena/01.webp":"63bbcdd4","engine/assets/arena/01_m.webp":"f7bd43e7","engine/assets/arena/07.webp":"63bbcdd4","engine/assets/arena/07_m.webp":"f7bd43e7","engine/assets/units/armbrustwagen.json":"6ce38c36","engine/assets/units/armbrustwagen.webp":"55ccff90","engine/assets/units/armbrustwagen_k.webp":"3f303066","engine/assets/units/armbrustwagen_m.webp":"4d42db81","engine/assets/units/armbrustwagen_w_k.webp":"5570becf","engine/assets/units/aschenfunke.json":"1881041b","engine/assets/units/aschenfunke.webp":"561ca191","engine/assets/units/aschenfunke_k.webp":"913d3690","engine/assets/units/aschenfunke_m.webp":"246cae29","engine/assets/units/aschenschwinge.json":"3660d2f6","engine/assets/units/aschenschwinge.webp":"4b00f7a5","engine/assets/units/aschenschwinge_k.webp":"efd8b497","engine/assets/units/aschenschwinge_m.webp":"c70c0e34","engine/assets/units/astriese.json":"b5bd4496","engine/assets/units/astriese.webp":"fbf63bed","engine/assets/units/astriese_k.webp":"c5226ffb","engine/assets/units/astriese_m.webp":"108dc403","engine/assets/units/aussenturm.json":"ed54cb63","engine/assets/units/aussenturm.webp":"f09baa8e","engine/assets/units/aussenturm_k.webp":"978e9606","engine/assets/units/aussenturm_m.webp":"3e85b0e3","engine/assets/units/basaltriese.json":"66f353a7","engine/assets/units/basaltriese.webp":"97dc8a38","engine/assets/units/basaltriese_k.webp":"6247f550","engine/assets/units/basaltriese_m.webp":"303e4c6a","engine/assets/units/blasrohrwicht.json":"44a4bf12","engine/assets/units/blasrohrwicht.webp":"a1a07862","engine/assets/units/blasrohrwicht_k.webp":"d702ea9e","engine/assets/units/blasrohrwicht_m.webp":"6dc371f9","engine/assets/units/blitzfaenger.json":"2d4a3fb1","engine/assets/units/blitzfaenger.webp":"3f5dd506","engine/assets/units/blitzfaenger_k.webp":"e38bbd88","engine/assets/units/blitzfaenger_m.webp":"ab780156","engine/assets/units/bolzenschuetzin.json":"512ae171","engine/assets/units/bolzenschuetzin.webp":"6231fcde","engine/assets/units/bolzenschuetzin_k.webp":"47196db7","engine/assets/units/bolzenschuetzin_m.webp":"0e544040","engine/assets/units/brockenwerfer.json":"26f24dc2","engine/assets/units/brockenwerfer.webp":"b362a205","engine/assets/units/brockenwerfer_k.webp":"6f193bc0","engine/assets/units/brockenwerfer_m.webp":"90c3a701","engine/assets/units/buschwicht.json":"e6d21279","engine/assets/units/buschwicht.webp":"ba744666","engine/assets/units/buschwicht_k.webp":"2feed974","engine/assets/units/buschwicht_m.webp":"ecbe3c22","engine/assets/units/distelritter.json":"70baee65","engine/assets/units/distelritter.webp":"0b9e6fd8","engine/assets/units/distelritter_k.webp":"a4ee601e","engine/assets/units/distelritter_m.webp":"b268af62","engine/assets/units/donnerkaefer.json":"85ef0da9","engine/assets/units/donnerkaefer.webp":"0b98296e","engine/assets/units/donnerkaefer_k.webp":"4ad7bf1c","engine/assets/units/donnerkaefer_m.webp":"19e4e45a","engine/assets/units/dornenkoloss.json":"ce173207","engine/assets/units/dornenkoloss.webp":"c513fac3","engine/assets/units/dornenkoloss_k.webp":"325513a2","engine/assets/units/dornenkoloss_m.webp":"d6e78ca5","engine/assets/units/dornwerfer.json":"412d58cc","engine/assets/units/dornwerfer.webp":"55765548","engine/assets/units/dornwerfer_k.webp":"d4a509ba","engine/assets/units/dornwerfer_m.webp":"24083777","engine/assets/units/eisbrocken.json":"5c793c5f","engine/assets/units/eisbrocken.webp":"0c9fb589","engine/assets/units/eisbrocken_k.webp":"fd917254","engine/assets/units/eisbrocken_m.webp":"fb1bcbc6","engine/assets/units/eisenwaechter.json":"9df589bf","engine/assets/units/eisenwaechter.webp":"042c4927","engine/assets/units/eisenwaechter_k.webp":"2c4736e7","engine/assets/units/eisenwaechter_m.webp":"c9992e8f","engine/assets/units/erdloch_k.webp":"698e4b1b","engine/assets/units/erzritter.json":"29cb12da","engine/assets/units/erzritter.webp":"95ecedfb","engine/assets/units/erzritter_k.webp":"860588f3","engine/assets/units/erzritter_m.webp":"61c3737b","engine/assets/units/falterhueterin.json":"a25b06fc","engine/assets/units/falterhueterin.webp":"70159a47","engine/assets/units/falterhueterin_k.webp":"9d7118e8","engine/assets/units/falterhueterin_m.webp":"d3426c6d","engine/assets/units/fasstraeger.json":"a1d1f61c","engine/assets/units/fasstraeger.webp":"d450b676","engine/assets/units/fasstraeger_k.webp":"3a9ffce6","engine/assets/units/fasstraeger_m.webp":"7e80f732","engine/assets/units/feldheilerin.json":"0163cac4","engine/assets/units/feldheilerin.webp":"be20c1fb","engine/assets/units/feldheilerin_k.webp":"4533ea70","engine/assets/units/feldheilerin_m.webp":"3638ba02","engine/assets/units/fernschleuder_k.webp":"9de59a3f","engine/assets/units/fluchweberin.json":"048fb3bd","engine/assets/units/fluchweberin.webp":"853d3978","engine/assets/units/fluchweberin_k.webp":"ec050262","engine/assets/units/fluchweberin_m.webp":"06727dea","engine/assets/units/flugsamen.json":"48f9e7fa","engine/assets/units/flugsamen.webp":"8656d7eb","engine/assets/units/flugsamen_k.webp":"8eaeff12","engine/assets/units/flugsamen_m.webp":"41e3c32c","engine/assets/units/flussmoench.json":"fd168c85","engine/assets/units/flussmoench.webp":"b8ccfc0c","engine/assets/units/flussmoench_k.webp":"b5bd7bf1","engine/assets/units/flussmoench_m.webp":"c9d97219","engine/assets/units/frostling.json":"a3a04e60","engine/assets/units/frostling.webp":"c87f798c","engine/assets/units/frostling_k.webp":"7c2395c9","engine/assets/units/frostling_m.webp":"1e8f21c7","engine/assets/units/frostschamane.json":"9eaac417","engine/assets/units/frostschamane.webp":"17e1861b","engine/assets/units/frostschamane_k.webp":"4f844ce2","engine/assets/units/frostschamane_m.webp":"0506082d","engine/assets/units/funkenpfahl_k.webp":"22aebd6c","engine/assets/units/funkenweberin.json":"18843d62","engine/assets/units/funkenweberin.webp":"769cec7e","engine/assets/units/funkenweberin_k.webp":"39d34cdb","engine/assets/units/funkenweberin_m.webp":"497be0b5","engine/assets/units/funkling.json":"6ff69eac","engine/assets/units/funkling.webp":"fdc9550f","engine/assets/units/funkling_k.webp":"c7172822","engine/assets/units/funkling_m.webp":"d67ab240","engine/assets/units/geschuetzturm_k.webp":"31aa4e6c","engine/assets/units/gewitterkarren.json":"f222dc08","engine/assets/units/gewitterkarren.webp":"a976fccd","engine/assets/units/gewitterkarren_k.webp":"e10b177b","engine/assets/units/gewitterkarren_m.webp":"5caddde3","engine/assets/units/gewitterrochen.json":"27347215","engine/assets/units/gewitterrochen.webp":"6b38ac4d","engine/assets/units/gewitterrochen_k.webp":"fe68dad1","engine/assets/units/gewitterrochen_m.webp":"8ed3803f","engine/assets/units/glutei.json":"9a82a099","engine/assets/units/glutei.webp":"573c4cea","engine/assets/units/glutei_k.webp":"c5af796f","engine/assets/units/glutei_m.webp":"640c2e07","engine/assets/units/glutfalke.json":"113470ee","engine/assets/units/glutfalke.webp":"69b01f81","engine/assets/units/glutfalke_k.webp":"573c0275","engine/assets/units/glutfalke_m.webp":"192f0b2f","engine/assets/units/glutling.json":"6783c86a","engine/assets/units/glutling.webp":"d005f483","engine/assets/units/glutling_k.webp":"4cfb83d5","engine/assets/units/glutling_m.webp":"a3e446d0","engine/assets/units/glutofen.json":"987cb981","engine/assets/units/glutofen.webp":"4523c53e","engine/assets/units/glutofen_k.webp":"085c21c6","engine/assets/units/glutofen_m.webp":"04f5e3b5","engine/assets/units/hammerschmied.json":"feda3924","engine/assets/units/hammerschmied.webp":"d6a1f201","engine/assets/units/hammerschmied_k.webp":"d5463b8d","engine/assets/units/hammerschmied_m.webp":"b2e576ba","engine/assets/units/hornbulle.json":"18ead773","engine/assets/units/hornbulle.webp":"635642e4","engine/assets/units/hornbulle_k.webp":"cb1207c2","engine/assets/units/hornbulle_m.webp":"671f53a7","engine/assets/units/irrwisch.json":"7870bfd1","engine/assets/units/irrwisch.webp":"073b5a59","engine/assets/units/irrwisch_k.webp":"2cc99baf","engine/assets/units/irrwisch_m.webp":"fa61d3e4","engine/assets/units/jungfuerst.json":"fb2c7f16","engine/assets/units/jungfuerst.webp":"244a3e5e","engine/assets/units/jungfuerst_k.webp":"bd4f4c57","engine/assets/units/jungfuerst_m.webp":"06b5f93f","engine/assets/units/jungrochen.json":"53ef2bb6","engine/assets/units/jungrochen.webp":"5fe3e6d2","engine/assets/units/jungrochen_k.webp":"4511b8c5","engine/assets/units/jungrochen_m.webp":"63099786","engine/assets/units/kegler.json":"6792b3e2","engine/assets/units/kegler.webp":"61c5f8df","engine/assets/units/kegler_k.webp":"53d027fc","engine/assets/units/kegler_m.webp":"22304e5b","engine/assets/units/keiler.json":"51bafa59","engine/assets/units/keiler.webp":"75232b24","engine/assets/units/keiler_k.webp":"fed1cd95","engine/assets/units/keiler_m.webp":"a0d52291","engine/assets/units/kesselturm_k.webp":"bba6c5b3","engine/assets/units/kiesel.json":"cc0a6d14","engine/assets/units/kiesel.webp":"1ca50ed5","engine/assets/units/kiesel_k.webp":"26f2861c","engine/assets/units/kiesel_m.webp":"7d27de1b","engine/assets/units/kieselhaufen_k.webp":"80f2d834","engine/assets/units/klingentaenzerin.json":"ec4aad94","engine/assets/units/klingentaenzerin.webp":"f569ed5b","engine/assets/units/klingentaenzerin_k.webp":"25e7c3e6","engine/assets/units/klingentaenzerin_m.webp":"d44e8764","engine/assets/units/klingenturm_k.webp":"f4eb7e02","engine/assets/units/knallfrosch.json":"32fbd97a","engine/assets/units/knallfrosch.webp":"ad0b1ffc","engine/assets/units/knallfrosch_k.webp":"6c57d715","engine/assets/units/knallfrosch_m.webp":"34e38e61","engine/assets/units/kraehe.json":"a1ff5e7e","engine/assets/units/kraehe.webp":"5c63a046","engine/assets/units/kraehe_k.webp":"37b3e488","engine/assets/units/kraehe_m.webp":"fefe195d","engine/assets/units/kraftkloss.json":"6fa70a69","engine/assets/units/kraftkloss.webp":"487cda87","engine/assets/units/kraftkloss_k.json":"7cf0ab77","engine/assets/units/kraftkloss_k.webp":"7d34eef2","engine/assets/units/kraftkloss_k_k.webp":"7d34eef2","engine/assets/units/kraftkloss_k_m.webp":"905234ae","engine/assets/units/kraftkloss_m.json":"abe7d302","engine/assets/units/kraftkloss_m.webp":"56ca5ef6","engine/assets/units/kraftkloss_m_k.webp":"7d34eef2","engine/assets/units/kraftkloss_m_m.webp":"05b9c66d","engine/assets/units/kraftquell_k.webp":"42ad87ad","engine/assets/units/kurbelbogen_k.webp":"4e35a952","engine/assets/units/laternenfisch.json":"ba3b7d50","engine/assets/units/laternenfisch.webp":"20151227","engine/assets/units/laternenfisch_k.webp":"1934e6a6","engine/assets/units/laternenfisch_m.webp":"7c68e160","engine/assets/units/leibwaechterin.json":"79207bfd","engine/assets/units/leibwaechterin.webp":"3e01a3cb","engine/assets/units/leibwaechterin_k.webp":"0ab27626","engine/assets/units/leibwaechterin_m.webp":"482fd651","engine/assets/units/maulwurfshuegel_k.webp":"4225dc5f","engine/assets/units/muellerbursche.json":"a2042586","engine/assets/units/muellerbursche.webp":"d7386c21","engine/assets/units/muellerbursche_k.webp":"d535dcec","engine/assets/units/muellerbursche_m.webp":"a25c87a8","engine/assets/units/nachtfalter.json":"bf2c1740","engine/assets/units/nachtfalter.webp":"0769f1fe","engine/assets/units/nachtfalter_k.webp":"0a013c83","engine/assets/units/nachtfalter_m.webp":"ce7d4668","engine/assets/units/nebelschleicher.json":"6d48bb73","engine/assets/units/nebelschleicher.webp":"6096fcae","engine/assets/units/nebelschleicher_k.webp":"f9bb7528","engine/assets/units/nebelschleicher_m.webp":"44ce502b","engine/assets/units/panzerbaer.json":"b829064e","engine/assets/units/panzerbaer.webp":"d92bf2ba","engine/assets/units/panzerbaer_k.webp":"c8f21c28","engine/assets/units/panzerbaer_m.webp":"8d1c0505","engine/assets/units/panzerhornisse.json":"11492180","engine/assets/units/panzerhornisse.webp":"866db50d","engine/assets/units/panzerhornisse_k.webp":"c66f1765","engine/assets/units/panzerhornisse_m.webp":"73885d89","engine/assets/units/pulverwicht.json":"364f25e9","engine/assets/units/pulverwicht.webp":"e35e1fe0","engine/assets/units/pulverwicht_k.json":"c86cccf2","engine/assets/units/pulverwicht_k.webp":"c15929e6","engine/assets/units/pulverwicht_k_k.webp":"92ad3cd1","engine/assets/units/pulverwicht_k_m.webp":"6c151997","engine/assets/units/pulverwicht_m.webp":"2184a336","engine/assets/units/raeuber.json":"acea723a","engine/assets/units/raeuber.webp":"1bb33ca2","engine/assets/units/raeuber_k.webp":"1920f574","engine/assets/units/raeuber_m.webp":"5f8c4049","engine/assets/units/raeuberlager_k.webp":"53e7737c","engine/assets/units/rankenreiterin.json":"2c564e7a","engine/assets/units/rankenreiterin.webp":"be9335a5","engine/assets/units/rankenreiterin_k.webp":"eddd40c3","engine/assets/units/rankenreiterin_m.webp":"d797f9b8","engine/assets/units/rochen.json":"bb3a4843","engine/assets/units/rochen.webp":"bfbe1a40","engine/assets/units/rochen_k.webp":"c3672880","engine/assets/units/rochen_m.webp":"93e82ef5","engine/assets/units/runenhuene.json":"ab76a424","engine/assets/units/runenhuene.webp":"fb2c5b2f","engine/assets/units/runenhuene_k.webp":"589da65e","engine/assets/units/runenhuene_m.webp":"0ba823af","engine/assets/units/schattenjaegerin.json":"676f4020","engine/assets/units/schattenjaegerin.webp":"3727cf85","engine/assets/units/schattenjaegerin_k.webp":"d50c87d4","engine/assets/units/schattenjaegerin_m.webp":"8f496145","engine/assets/units/schildknappe.json":"9a4a8868","engine/assets/units/schildknappe.webp":"4fde5be4","engine/assets/units/schildknappe_k.webp":"38837225","engine/assets/units/schildknappe_m.webp":"38c85a62","engine/assets/units/segelwicht.json":"e051a726","engine/assets/units/segelwicht.webp":"c52ada16","engine/assets/units/segelwicht_k.webp":"54084909","engine/assets/units/segelwicht_m.webp":"9205f8fc","engine/assets/units/segensturm_k.webp":"58bcc1aa","engine/assets/units/seilwerfer.json":"5f52d1e4","engine/assets/units/seilwerfer.webp":"1bcf1f81","engine/assets/units/seilwerfer_k.webp":"06e63ab3","engine/assets/units/seilwerfer_m.webp":"a95d6fa6","engine/assets/units/sichelwerfer.json":"8fda003c","engine/assets/units/sichelwerfer.webp":"5fdba30c","engine/assets/units/sichelwerfer_k.webp":"14638617","engine/assets/units/sichelwerfer_m.webp":"a59de24d","engine/assets/units/sonnenspiegel_k.webp":"33c679c7","engine/assets/units/speerwache.json":"c0479f15","engine/assets/units/speerwache.webp":"a53150fd","engine/assets/units/speerwache_k.webp":"e195b92d","engine/assets/units/speerwache_m.webp":"1710f509","engine/assets/units/splitterjaeger.json":"1ef27a9a","engine/assets/units/splitterjaeger.webp":"11b09cc1","engine/assets/units/splitterjaeger_k.webp":"ee1227b8","engine/assets/units/splitterjaeger_m.webp":"6abe8559","engine/assets/units/sprengkaefer.json":"d04d2c73","engine/assets/units/sprengkaefer.webp":"f82543f5","engine/assets/units/sprengkaefer_k.webp":"80028c9f","engine/assets/units/sprengkaefer_m.webp":"69671aea","engine/assets/units/stammlaeufer.json":"25fa1ebb","engine/assets/units/stammlaeufer.webp":"de83321c","engine/assets/units/stammlaeufer_k.webp":"f14deee2","engine/assets/units/stammlaeufer_m.webp":"a1d2f4fe","engine/assets/units/steinhueter.json":"a0ce493b","engine/assets/units/steinhueter.webp":"0dcf032a","engine/assets/units/steinhueter_k.webp":"1c1b5aeb","engine/assets/units/steinhueter_m.webp":"04eea931","engine/assets/units/steinling.json":"92112b49","engine/assets/units/steinling.webp":"dc50115d","engine/assets/units/steinling_k.webp":"b30ec110","engine/assets/units/steinling_m.webp":"ed42c25e","engine/assets/units/steinschleuder_k.webp":"6dcd3492","engine/assets/units/steinwerferin.json":"a54f9a40","engine/assets/units/steinwerferin.webp":"88b37bea","engine/assets/units/steinwerferin_k.webp":"acdd0006","engine/assets/units/steinwerferin_m.webp":"d04f9675","engine/assets/units/stelzenkessel.json":"144d0fd8","engine/assets/units/stelzenkessel.webp":"0f8ad269","engine/assets/units/stelzenkessel_k.webp":"95919f15","engine/assets/units/stelzenkessel_m.webp":"f51075c1","engine/assets/units/sternschuetzin.json":"8a696a46","engine/assets/units/sternschuetzin.webp":"4653ee9b","engine/assets/units/sternschuetzin_k.webp":"c834021e","engine/assets/units/sternschuetzin_m.webp":"924878c0","engine/assets/units/stollenmeister.json":"57f46dd0","engine/assets/units/stollenmeister.webp":"ee7d5a08","engine/assets/units/stollenmeister_k.webp":"d7dd73a7","engine/assets/units/stollenmeister_m.webp":"e6b5708e","engine/assets/units/sturmbruder.json":"2e349494","engine/assets/units/sturmbruder.webp":"7f4efa8e","engine/assets/units/sturmbruder_k.webp":"93ab3036","engine/assets/units/sturmbruder_m.webp":"7ddb4752","engine/assets/units/tauling.json":"d29d3c62","engine/assets/units/tauling.webp":"78ed39f7","engine/assets/units/tauling_k.webp":"3ccda809","engine/assets/units/tauling_m.webp":"a6dcbec3","engine/assets/units/torknacker.json":"cd6d8555","engine/assets/units/torknacker.webp":"29530c93","engine/assets/units/torknacker_k.webp":"f950b6f1","engine/assets/units/torknacker_m.webp":"bb42988a","engine/assets/units/trommelschlaeger.json":"b720913a","engine/assets/units/trommelschlaeger.webp":"3e8989db","engine/assets/units/trommelschlaeger_k.webp":"47822276","engine/assets/units/trommelschlaeger_m.webp":"b0611c6a","engine/assets/units/waldlaeufer.json":"9515ac81","engine/assets/units/waldlaeufer.webp":"c5a87351","engine/assets/units/waldlaeufer_k.webp":"50aa2e6b","engine/assets/units/waldlaeufer_m.webp":"b1e16843","engine/assets/units/wanderbusch.json":"d69c680b","engine/assets/units/wanderbusch.webp":"5f4e56a2","engine/assets/units/wanderbusch_k.webp":"b25d467d","engine/assets/units/wanderbusch_m.webp":"12646f95","engine/assets/units/wegelagerin.json":"67bc19db","engine/assets/units/wegelagerin.webp":"32e37af2","engine/assets/units/wegelagerin_k.webp":"2b6f48d9","engine/assets/units/wegelagerin_m.webp":"bf8910f1","engine/assets/units/weitschuetzin.json":"e33c82b5","engine/assets/units/weitschuetzin.webp":"c7842d07","engine/assets/units/weitschuetzin_k.webp":"b9bc3091","engine/assets/units/weitschuetzin_m.webp":"55ea1759","engine/assets/units/wicht.json":"73cba6fe","engine/assets/units/wicht.webp":"2c506df9","engine/assets/units/wicht_k.webp":"aee30ca2","engine/assets/units/wicht_m.webp":"e3f5b43a","engine/assets/units/windlaeufer.json":"d9b84e0f","engine/assets/units/windlaeufer.webp":"5ce5cf48","engine/assets/units/windlaeufer_k.webp":"fef3887c","engine/assets/units/windlaeufer_m.webp":"6a0d6e8f","engine/assets/units/wolfszwinger_k.webp":"5cd54c42","engine/assets/units/wuehler.json":"d381060d","engine/assets/units/wuehler.webp":"dcaa7618","engine/assets/units/wuehler_k.webp":"91418070","engine/assets/units/wuehler_m.webp":"7bbfc8a4","engine/assets/units/wueterich.json":"c08fcd0c","engine/assets/units/wueterich.webp":"670feac7","engine/assets/units/wueterich_k.webp":"0dfd3c82","engine/assets/units/wueterich_m.webp":"cdc8b697","engine/assets/units/wurzelkoenig.json":"3dd6101a","engine/assets/units/wurzelkoenig.webp":"b9109126","engine/assets/units/wurzelkoenig_k.webp":"e08818dc","engine/assets/units/wurzelkoenig_m.webp":"bbaa6947","engine/assets/units/wurzelmutter.json":"01efc575","engine/assets/units/wurzelmutter.webp":"64d23453","engine/assets/units/wurzelmutter_k.webp":"01b20e06","engine/assets/units/wurzelmutter_m.webp":"e5855142","engine/assets/units/zitterling.json":"42ab9e57","engine/assets/units/zitterling.webp":"c900322e","engine/assets/units/zitterling_k.webp":"2e1532b1","engine/assets/units/zitterling_m.webp":"36411de2","engine/assets/units/zuendler.json":"0ec8e597","engine/assets/units/zuendler.webp":"efe55d91","engine/assets/units/zuendler_k.webp":"36b1d711","engine/assets/units/zuendler_m.webp":"1d173814","engine/assets/units/zwingerwolf.json":"6dadcdcd","engine/assets/units/zwingerwolf.webp":"63a3e239","engine/assets/units/zwingerwolf_k.webp":"afd46c56","engine/assets/units/zwingerwolf_m.webp":"70b8866d"}/*Ende*/;
+// Was die ersten Minuten zeigen, wird gleich mitgeladen
+const ZUERST = p => /^ui\/orte\/01|^engine\/assets\/arena\/01|^ui\/feldherren\/konrad/.test(p);
+const WURZEL = new URL('./', self.location).href;
+const bildUrl = p => `${WURZEL}${p}?k=${BILDER[p]}`;
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(VERSION)
-      .then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const c = await caches.open(VERSION); await c.addAll(KERN.map(f => new Request(f, { cache: 'reload' })));
+    const b = await caches.open(BILDSPEICHER); await Promise.all(Object.keys(BILDER).filter(ZUERST).map(async p => { if (!(await b.match(bildUrl(p)))) { try { const r = await fetch(WURZEL + p); if (r.ok) await b.put(bildUrl(p), r); } catch { /* kommt beim ersten Gebrauch */ } } }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== FIGUREN).map(k => caches.delete(k))))
-      .then(() => trimFigures())
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== VERSION && k !== BILDSPEICHER) await caches.delete(k);
+    const b = await caches.open(BILDSPEICHER), gilt = new Set(Object.keys(BILDER).map(bildUrl));
+    for (const q of await b.keys()) if (!gilt.has(q.url)) await b.delete(q);   // veraltete Bilder
+    await self.clients.claim();
+  })());
 });
 
-// Bildfolgen, deren Stand nicht mehr zur neuen Version passt, fliegen aus dem Figuren-Speicher
-async function trimFigures() {
-  try {
-    const res = await (await caches.open(VERSION)).match(new URL('./engine/assets/units/stand.json', self.location).href);
-    if (!res) return;
-    const stand = await res.json(), c = await caches.open(FIGUREN);
-    for (const req of await c.keys()) {
-      const u = new URL(req.url), name = u.pathname.split('/').pop().replace(/(_m)?\.(webp|json)$/, '');
-      if (stand[name] !== u.searchParams.get('v')) await c.delete(req);
-    }
-  } catch { /* beim nächsten Mal */ }
-}
-
-// Cache-Schlüssel ohne ?…, damit z. B. ./?speed=4 und ./ dasselbe sind
-const keyOf = url => {
-  const u = new URL(url);
-  u.search = '';
-  u.hash = '';
-  return u.href;
-};
-
 self.addEventListener('fetch', event => {
-  const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  if (isFigure(new URL(req.url))) {   // Bildfolge: aus dem Figuren-Speicher, sonst holen und dort ablegen
+  const req = event.request, u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== self.location.origin) return;
+  const pfad = decodeURIComponent((u.origin + u.pathname).slice(WURZEL.length));
+  if (BILDER[pfad]) {
     event.respondWith((async () => {
-      const c = await caches.open(FIGUREN), hit = (await c.match(req.url)) || (await (await caches.open(VERSION)).match(keyOf(req.url)));   // auch die fest gespeicherten Figuren des Startdecks
-      if (hit) return hit;
-      try { const res = await fetch(req); if (res.ok) event.waitUntil(c.put(req.url, res.clone()).catch(() => {})); return res; }   // waitUntil: das Ablegen läuft zu Ende, auch wenn die Seite die Antwort schon hat
-      catch { return new Response('null', { headers: { 'content-type': 'application/json', 'x-fehlt': '1' } }); }   // ohne Netz und nie gesehen: das Spiel zeichnet die Figur dann wie früher
-    })());
+      const b = await caches.open(BILDSPEICHER), key = bildUrl(pfad), hit = await b.match(key); if (hit) return hit;
+      const res = await fetch(req); if (res.ok) event.waitUntil(b.put(key, res.clone()).catch(() => {})); return res;   // waitUntil: das Ablegen läuft zu Ende, auch wenn die Seite die Antwort schon hat
+    })().catch(() => Response.error()));
     return;
   }
   event.respondWith((async () => {
-    const cache = await caches.open(VERSION);
-    const hit = await cache.match(keyOf(req.url));
-    if (hit) return hit;
-    if (req.mode === 'navigate') {
-      const page = (await cache.match(new URL('./index.html', self.location).href)) || (await cache.match(new URL('./', self.location).href));
-      if (page) return page;
-    }
-    try {
-      return await fetch(req);
-    } catch {
-      return Response.error();
-    }
+    const c = await caches.open(VERSION), hit = await c.match(WURZEL + pfad); if (hit) return hit;
+    if (req.mode === 'navigate') { const page = (await c.match(`${WURZEL}index.html`)) || (await c.match(WURZEL)); if (page) return page; }
+    try { return await fetch(req); } catch { return Response.error(); }
   })());
+});
+
+// „Für unterwegs laden“: Die Seite fragt, was es gibt und was schon da ist, und holt den Rest mit gewöhnlichen Anfragen
+self.addEventListener('message', event => {
+  if (!event.data || event.data.t !== 'bilder' || !event.ports[0]) return;
+  event.waitUntil((async () => { const b = await caches.open(BILDSPEICHER), da = new Set((await b.keys()).map(q => q.url)); event.ports[0].postMessage({ alle: Object.keys(BILDER), fehlen: Object.keys(BILDER).filter(p => !da.has(bildUrl(p))) }); })());
 });

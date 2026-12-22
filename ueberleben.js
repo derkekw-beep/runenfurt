@@ -2,8 +2,8 @@
 // Elite-Gegner, eine Bosswelle am Ende jeder Etappe, Aufträge mit Bonus, Punkte – und nach jeder zweiten Welle die Wahl
 // zwischen drei Segen, die den Lauf prägen (stärkere Karten, mehr Kraft, zähere Türme, Sonderkräfte).
 // Seit 2026-11-18 außerdem: nach jeder ungeraden Welle eine Kartenkraft (bis zu zwei je Karte, auch für Zauber und Gebäude), zu jeder
-// neuen Etappe ein Fluch zur Wahl (einer oder beide – mehr Gefahr, mehr Punkte), Ereignisse mitten in der Welle (Goldwicht,
-// Sternschnuppen, Kopfgeld, Nachschub, Großangriff), ein Kombo-Zähler für schnelle Folgen von Siegen und Bosse mit Erdstoß.
+// neuen Etappe ein Fluch zur Wahl (einer oder beide – mehr Gefahr, mehr Punkte), Ereignisse mitten in der Welle (Goldträger,
+// Feuerregen, Kopfgeld, Nachschub, Großangriff), ein Kombo-Zähler für schnelle Folgen von Siegen und Bosse mit Erdstoß.
 // Gefahrenstufen machen den Lauf härter und bringen mehr Punkte; die Tagesherausforderung hat einen festen Zufallskeim.
 //
 // Der Spielkern (sim.js) kennt davon nur einen Haken: rules.waves.director(g, dt) ersetzt den eingebauten Wellen-Ablauf.
@@ -28,11 +28,11 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 // ---- Gefahrenstufen: jede Stufe bringt ihren Fluch und alle darunter mit; je Stufe 25 % mehr Punkte -------------
 export const DANGER = [
-  { name: 'Harte Schale',  text: 'Alle Gegner sind eine Stufe höher.' },
-  { name: 'Eilige Meute',  text: 'Alle Gegner laufen 10 % schneller.' },
+  { name: 'Gestählt',      text: 'Alle Gegner sind eine Stufe höher.' },
+  { name: 'Hetzmeute',     text: 'Alle Gegner laufen 10 % schneller.' },
   { name: 'Karge Zeiten',  text: 'Du beginnst mit 2 Kraft; sie fließt 10 % langsamer.' },
   { name: 'Elitegarde',    text: 'Ab Welle 2 führt ein Elite-Gegner jede Welle an.' },
-  { name: 'Morsche Türme', text: 'Deine Türme haben ein Fünftel weniger Leben.' },
+  { name: 'Morsche Türme', text: 'Deine Türme haben 20 % weniger Leben.' },
 ];
 export const dangerMult = d => 1 + 0.25 * clamp(d | 0, 0, DANGER.length);
 
@@ -41,7 +41,7 @@ const unitOf = id => { const c = CARDS[id]; return UNITS[c.mix ? c.mix[0][0] : c
 export const THEMES = {
   gemischt:  { name: 'Gemischter Trupp', hint: 'Von allem etwas.', fits: () => true },
   schwarm:   { name: 'Schwarm',          hint: 'Viele kleine Gegner – Flächenschaden hilft.', fits: id => CARDS[id].count >= 3 },
-  luft:      { name: 'Flieger',          hint: 'Nur Fernkämpfer und Türme treffen sie.', fits: id => !!unitOf(id).air },
+  luft:      { name: 'Flieger',          hint: 'Nur Schützen und Türme treffen sie.', fits: id => !!unitOf(id).air },
   schuetzen: { name: 'Schützenreihe',    hint: 'Sie schießen aus der Ferne – geh nah heran.', fits: id => unitOf(id).range >= 4 && !unitOf(id).air },
   sturm:     { name: 'Sturmangriff',     hint: 'Schnell und über beide Brücken.', both: true, fits: id => unitOf(id).speed >= 1.8 && !unitOf(id).air },
   kolosse:   { name: 'Kolosse',          hint: 'Zäh und langsam – brauchen viel Schaden.', fits: id => unitOf(id).hp >= 1500 },
@@ -51,20 +51,20 @@ export const THEMES = {
 export const BOSS_KINDS = [
   { id: 'koloss',    name: 'Der Koloss',         text: 'Hält enorm viel aus.', fits: d => !d.air && d.hp >= 1500 },
   { id: 'brut',      name: 'Die Brutmutter',     text: 'Ruft doppelt so oft Verstärkung.', fits: d => !!d.spawn, fast: true },
-  { id: 'sturm',     name: 'Der Sturmbrecher',   text: 'Schnell – und rasend, sobald er angeschlagen ist.', fits: d => d.speed >= 1.8 && !d.air && d.hp >= 600 },
-  { id: 'schatten',  name: 'Der Himmelsschatten', text: 'Fliegt: Nur Fernkämpfer und Türme erreichen ihn.', fits: d => !!d.air },
+  { id: 'sturm',     name: 'Der Sturmbrecher',   text: 'Schnell – und rasend, sobald er blutet.', fits: d => d.speed >= 1.8 && !d.air && d.hp >= 600 },
+  { id: 'schatten',  name: 'Der Himmelsschatten', text: 'Fliegt: Nur Schützen und Türme erreichen ihn.', fits: d => !!d.air },
   { id: 'belagerer', name: 'Der Belagerer',      text: 'Geht geradewegs auf deine Türme los.', fits: d => d.targets === 'buildings' },
 ];
 export const ELITES = {
   gepanzert: { name: 'Gepanzert', text: 'trägt einen Schild' },
   rasend:    { name: 'Rasend',    text: 'läuft und schlägt schneller' },
   zaeh:      { name: 'Zäh',       text: 'hat mehr als doppeltes Leben' },
-  brut:      { name: 'Brütend',   text: 'zerfällt beim Tod in drei Kiesel' },
+  brut:      { name: 'Verseucht', text: 'zerfällt beim Tod in drei Skelette' },
 };
 export const QUESTS = {
   makellos: { name: 'Makellos',  text: n => `Überstehe ${n} Wellen dieser Etappe ohne Turmschaden` },
   eilig:    { name: 'Eilig',     text: n => `Räume ${n} Wellen dieser Etappe in unter 14 Sekunden` },
-  jaeger:   { name: 'Jagdfieber', text: n => `Besiege ${n} Gegner in dieser Etappe` },
+  jaeger:   { name: 'Blutzoll', text: n => `Fälle ${n} Gegner in dieser Etappe` },
 };
 
 // ---- Segen -------------------------------------------------------------------------------------------------------
@@ -77,25 +77,25 @@ export const BOONS = {
   kraftfluss:   { name: 'Kraftfluss',   rar: 0, max: 5, text: 'Deine Kraft fließt 10 % schneller.', on: g => { g.sides[0].kraftMult += 0.1; } },
   mauerwerk:    { name: 'Mauerwerk',    rar: 0, max: 0, text: 'Alle deine Türme heilen 30 % ihres Lebens.', ok: g => mine(g).some(t => t.hp < t.maxHp * 0.9), on: g => { for (const t of mine(g)) heal(g, t, 0.3); } },
   bollwerk:     { name: 'Bollwerk',     rar: 0, max: 4, text: 'Deine Türme bekommen 15 % mehr Leben.', on: g => { for (const t of mine(g)) { const d = Math.round(t.maxHp * 0.15); t.maxHp += d; t.hp += d; } } },
-  drill:        { name: 'Drill',        rar: 0, max: 0, text: (g, u, o) => `${CARDS[o.card].name} steigt für diesen Lauf um eine Stufe.`, on: (g, u, o) => lift(g, [o.card], 1) },
+  drill:        { name: 'Drill',        rar: 0, max: 0, text: (g, u, o) => `Karte „${CARDS[o.card].name}“ steigt für diesen Lauf um eine Stufe.`, on: (g, u, o) => lift(g, [o.card], 1) },
   eilmarsch:    { name: 'Eilmarsch',    rar: 0, max: 3, text: 'Deine Truppen laufen 8 % schneller.', on: g => { g.sides[0].speedMult += 0.08; } },
   vorrat:       { name: 'Vorrat',       rar: 0, max: 3, text: 'Sofort 4 Kraft – und jede Welle beginnt mit 1 Kraft extra.', on: (g, u) => { addKraft(g, 4); u.waveKraft += 1; } },
   turmschuetzen:{ name: 'Turmschützen', rar: 0, max: 3, text: 'Deine Türme schießen 12 % schneller.', on: g => { for (const t of mine(g)) t.atk *= 0.88; } },
   turmstaerke:  { name: 'Turmstärke',   rar: 0, max: 3, text: 'Deine Türme treffen 20 % härter.', on: g => { for (const t of mine(g)) t.dmg = Math.round(t.dmg * 1.2); } },
   schulung:     { name: 'Schulung',     rar: 1, max: 3, text: 'Alle deine Karten steigen für diesen Lauf um eine Stufe.', on: g => lift(g, deckOf(g), 1) },
-  wachposten:   { name: 'Wachposten',   rar: 1, max: 2, text: (g, u) => (u.boons.wachposten ? 'Die Wurzelwichte am Hauptturm kommen alle 11 statt 18 Sekunden.' : 'Alle 18 Sekunden erscheinen zwei Wurzelwichte an deinem Hauptturm.'), ok: () => !!UNITS.wicht,
+  wachposten:   { name: 'Wachposten',   rar: 1, max: 2, text: (g, u) => (u.boons.wachposten ? 'Die Goblins am Bergfried kommen alle 11 statt 18 Sekunden.' : 'Alle 18 Sekunden erscheinen zwei Goblins an deinem Bergfried.'), ok: () => !!UNITS.wicht,
                   on: (g, u) => { const S = g.sides[0]; S.passive = { unit: 'wicht', count: 2, every: u.boons.wachposten ? 11 : 18 }; S.passiveT = Math.min(S.passiveT || 99, 3); } },
   runenmacht:   { name: 'Runenmacht',   rar: 1, max: 1, text: 'Deine Runenkarten erscheinen jedes Mal in Runenform.', ok: g => g.sides[0].runes.size > 0 && !g.sides[0].runeAlways, on: g => { g.sides[0].runeAlways = true; } },
   blitzwacht:   { name: 'Blitzwacht',   rar: 1, max: 2, text: (g, u) => (u.boons.blitzwacht ? 'Der Blitz zu Wellenbeginn trifft fünf statt drei Gegner.' : 'Zu Beginn jeder Welle trifft ein Blitz die drei zähesten Gegner.'), on: () => {} },
   frostfalle:   { name: 'Frostfalle',   rar: 1, max: 1, text: 'Alle Gegner erscheinen fünf Sekunden lang verlangsamt.', on: () => {} },
-  letztewehr:   { name: 'Letzte Wehr',  rar: 1, max: 1, text: 'Fällt dein Hauptturm unter ein Drittel, heilt er einmal 40 % und betäubt alle Gegner drei Sekunden.', on: () => {} },
-  beutezug:     { name: 'Beutezug',     rar: 1, max: 2, text: 'Jeder besiegte Gegner bringt etwas Kraft.', on: () => {} },
+  letztewehr:   { name: 'Letzte Wehr',  rar: 1, max: 1, text: 'Fällt dein Bergfried unter ein Drittel, heilt er einmal 40 % und betäubt alle Gegner drei Sekunden.', on: () => {} },
+  beutezug:     { name: 'Beutezug',     rar: 1, max: 2, text: 'Jeder gefallene Gegner bringt etwas Kraft.', on: () => {} },
   wiederaufbau: { name: 'Wiederaufbau', rar: 1, max: 0, text: 'Ein gefallener Außenturm steht mit halbem Leben wieder auf.', ok: (g, u) => fallen(g, u).length > 0,
                   on: (g, u) => { const t = fallen(g, u)[0]; if (!t) return; const e = spawnUnit(g, t.type, 0, t.x, t.y, t.lvl, { lane: t.lane }); e.hp = Math.round(e.maxHp * 0.5); emit(g, { t: 'heal', x: e.x, y: e.y }); } },
   meisterschaft:{ name: 'Meisterschaft', rar: 2, max: 1, text: 'Alle deine Karten steigen für diesen Lauf um zwei Stufen.', on: g => lift(g, deckOf(g), 2) },
   doppelkraft:  { name: 'Kraftquelle',  rar: 2, max: 2, text: 'Deine Kraft fließt 25 % schneller.', on: g => { g.sides[0].kraftMult += 0.25; } },
   schutzbann:   { name: 'Schutzbann',   rar: 2, max: 1, text: 'Jede deiner Truppen erscheint mit einem Schild in Höhe eines Viertels ihres Lebens.', on: () => {} },
-  verstaerkung: { name: 'Verstärkung',  rar: 2, max: 1, text: 'Zu Beginn jeder Welle erscheint eine Truppe deines Decks kostenlos am Hauptturm.', on: () => {} },
+  verstaerkung: { name: 'Verstärkung',  rar: 2, max: 1, text: 'Zu Beginn jeder Welle erscheint eine Truppe deines Decks kostenlos am Bergfried.', on: () => {} },
 };
 export const RAR_NAME = ['Gewöhnlich', 'Selten', 'Episch'];
 export const PACT = { id: 'pakt', name: 'Dunkler Pakt', rar: 3, text: 'Alle Gegner steigen eine Stufe. Dafür wählst du gleich zwei Segen und bekommst 25 % mehr Punkte.' };
@@ -122,42 +122,42 @@ const foesLeft = g => g.ents.some(e => e.side === 1 && e.kind !== 'tower' && e.h
 // und Zwilling. Die Einzelliste der 150 Modifikatoren des Vorbilds steht nicht im Wiki; Namen und Zuschnitt sind eigene.
 //   fits(c, d): passt die Kraft zu dieser Karte? (c = Karte, d = ihre Einheit) · on(g, u, e): Wirkung auf eine frisch erschienene Einheit
 export const POWERS = {
-  raserei:   { name: 'Raserei',      rar: 0, text: 'läuft und schlägt dauerhaft 30 % schneller', fits: (c, d) => !d.building && d.dmg > 0, on: (g, u, e) => { e.hasteT = 1e9; e.pwHaste = true; } },
-  schild:    { name: 'Schildträger', rar: 0, text: 'erscheint mit einem Schild in Höhe von 30 % ihres Lebens', fits: (c, d) => !d.shield, on: (g, u, e) => { e.shield = e.maxShield = Math.round(e.maxHp * 0.3); } },
-  eile:      { name: 'Eilschritt',   rar: 0, text: 'läuft 75 % schneller', fits: (c, d) => !d.building && d.speed > 0 && d.speed < 2.2, on: (g, u, e) => { e.speed *= 1.75; } },
-  heil:      { name: 'Heilpuls',     rar: 1, text: 'heilt jede Sekunde 4 % ihres Lebens', fits: (c, d) => d.hp >= 600, on: (g, u, e) => { e.regen = 0.04; } },
+  raserei:   { name: 'Raserei',      rar: 0, text: 'dauerhaft 30 % schneller im Lauf und im Kampf', fits: (c, d) => !d.building && d.dmg > 0, on: (g, u, e) => { e.hasteT = 1e9; e.pwHaste = true; } },
+  schild:    { name: 'Schildträger', rar: 0, text: 'ein Schild in Höhe von 30 % des Lebens', fits: (c, d) => !d.shield, on: (g, u, e) => { e.shield = e.maxShield = Math.round(e.maxHp * 0.3); } },
+  eile:      { name: 'Eilschritt',   rar: 0, text: '75 % schneller im Lauf', fits: (c, d) => !d.building && d.speed > 0 && d.speed < 2.2, on: (g, u, e) => { e.speed *= 1.75; } },
+  heil:      { name: 'Heilpuls',     rar: 1, text: 'jede Sekunde heilen 4 % des Lebens', fits: (c, d) => d.hp >= 600, on: (g, u, e) => { e.regen = 0.04; } },
   laehm:     { name: 'Lähmschlag',   rar: 1, text: 'jeder Schuss lähmt das Ziel eine halbe Sekunde', fits: (c, d) => d.proj > 0 && !d.stunHit && !d.building, on: (g, u, e) => { e.d = { ...e.d, stunHit: 0.5 }; } },
-  gefolge:   { name: 'Gefolge',      rar: 1, text: 'bringt drei Kiesel mit', fits: (c, d) => !d.building && !d.air && c.unit !== 'kiesel', on: (g, u, e, first) => { if (first) for (let i = 0; i < 3; i++) mark(spawnUnit(g, 'kiesel', 0, clamp(e.x + (i - 1) * 0.7, 0.4, W - 0.4), e.y + 0.8, e.lvl, { deployT: e.deployT })); } },
-  brut:      { name: 'Totenbrut',    rar: 1, text: 'zerfällt beim Tod in drei Kiesel', fits: (c, d) => !d.deathSpawn && !d.building && c.unit !== 'kiesel' && d.hp >= 300, on: (g, u, e) => { e.d = { ...e.d, deathSpawn: { unit: 'kiesel', count: 3 } }; } },
-  bombe:     { name: 'Sterbebombe',  rar: 2, text: 'hinterlässt beim Tod eine Bombe: 230 Schaden im Umkreis von drei Feldern', fits: (c, d) => !d.deathDmg && !d.kamikaze, on: (g, u, e) => { e.d = { ...e.d, deathDmg: { dmg: 230, r: 3, knock: 1.5 } }; } },
-  berserker: { name: 'Berserker',    rar: 2, text: 'gerät unter halbem Leben in Raserei: 30 % schneller, 40 % mehr Schaden', fits: (c, d) => !d.building && d.dmg > 0 && d.hp >= 500, on: (g, u, e) => { e.bers = 1; } },
+  gefolge:   { name: 'Gefolge',      rar: 1, text: 'drei Skelette ziehen mit', fits: (c, d) => !d.building && !d.air && c.unit !== 'kiesel', on: (g, u, e, first) => { if (first) for (let i = 0; i < 3; i++) mark(spawnUnit(g, 'kiesel', 0, clamp(e.x + (i - 1) * 0.7, 0.4, W - 0.4), e.y + 0.8, e.lvl, { deployT: e.deployT })); } },
+  brut:      { name: 'Totenbrut',    rar: 1, text: 'aus jedem Gefallenen steigen drei Skelette', fits: (c, d) => !d.deathSpawn && !d.building && c.unit !== 'kiesel' && d.hp >= 300, on: (g, u, e) => { e.d = { ...e.d, deathSpawn: { unit: 'kiesel', count: 3 } }; } },
+  bombe:     { name: 'Totenladung',  rar: 2, text: 'beim Tod geht eine Bombe hoch: 230 Schaden im Umkreis von drei Feldern', fits: (c, d) => !d.deathDmg && !d.kamikaze, on: (g, u, e) => { e.d = { ...e.d, deathDmg: { dmg: 230, r: 3, knock: 1.5 } }; } },
+  berserker: { name: 'Todesmut',     rar: 2, text: 'unter halbem Leben Raserei: 30 % schneller, 40 % mehr Schaden', fits: (c, d) => !d.building && d.dmg > 0 && d.hp >= 500, on: (g, u, e) => { e.bers = 1; } },
   // seit 2026-11-16, nach der Liste des Chaos-Modus im Vorbild (je Karte dort: mehr Leben, schneller schlagen, weiter schießen, Flächenschaden, mehr Figuren …)
-  koloss:    { name: 'Koloss',       rar: 0, text: 'hat doppeltes Leben, läuft aber ein Viertel langsamer', fits: (c, d) => !d.building && d.hp >= 300, on: (g, u, e) => { e.hp = e.maxHp = e.maxHp * 2; e.speed *= 0.75; } },
-  hagel:     { name: 'Schnellfeuer', rar: 0, text: 'schlägt und schießt um die Hälfte schneller', fits: (c, d) => d.dmg > 0, on: (g, u, e) => { e.atk /= 1.5; } },
-  weitblick: { name: 'Weitblick',    rar: 0, text: 'reicht um die Hälfte weiter', fits: (c, d) => d.range >= 3, on: (g, u, e) => { e.range *= 1.5; e.sight = Math.max(e.sight || 0, e.range + 1); } },
-  spender:   { name: 'Kraftspender', rar: 0, text: 'gibt beim Aufstellen eine Kraft zurück', fits: (c, d) => c.cost >= 3, on: (g, u, e, first) => { if (first) addKraft(g, 1); } },
-  wucht:     { name: 'Wuchtschlag',  rar: 1, text: 'trifft alles im Umkreis von anderthalb Feldern', fits: (c, d) => !d.splash && d.dmg > 0 && !d.building, on: (g, u, e) => { e.splash = 1.5; } },
-  drilling:  { name: 'Drilling',     rar: 2, text: 'erscheint dreifach', fits: (c, d) => !d.building && c.cost <= 3, on: (g, u, e) => { for (const dx of [-0.7, 0.7]) mark(spawnUnit(g, e.type, 0, clamp(e.x + dx, 0.4, W - 0.4), e.y, e.lvl, { deployT: e.deployT })); } },
-  riese:     { name: 'Riesenwuchs',  rar: 2, text: 'hat doppeltes Leben und doppelten Schaden', fits: (c, d) => !d.building && d.dmg > 0 && c.cost >= 4, on: (g, u, e) => { e.hp = e.maxHp = e.maxHp * 2; e.dmg *= 2; } },
-  zwilling:  { name: 'Zwilling',     rar: 2, text: 'erscheint doppelt', fits: (c, d) => !d.building && c.cost <= 6, on: (g, u, e) => { mark(spawnUnit(g, e.type, 0, clamp(e.x + 0.7, 0.4, W - 0.4), e.y, e.lvl, { deployT: e.deployT })); } },
-  // seit 2026-11-18: verrücktere Kräfte – sie hängen an Treffern und am Fallen (onHit, onDie unten)
-  vampir:    { name: 'Blutsauger',   rar: 1, text: 'heilt sich um ein Drittel des Schadens, den sie anrichtet', fits: (c, d) => !d.building && d.dmg > 0, on: (g, u, e) => { e.vamp = 0.33; } },
+  koloss:    { name: 'Koloss',       rar: 0, text: 'doppeltes Leben, aber ein Viertel langsamer im Lauf', fits: (c, d) => !d.building && d.hp >= 300, on: (g, u, e) => { e.hp = e.maxHp = e.maxHp * 2; e.speed *= 0.75; } },
+  hagel:     { name: 'Schnellfeuer', rar: 0, text: 'Hiebe und Schüsse um die Hälfte schneller', fits: (c, d) => d.dmg > 0, on: (g, u, e) => { e.atk /= 1.5; } },
+  weitblick: { name: 'Weitblick',    rar: 0, text: 'um die Hälfte mehr Reichweite', fits: (c, d) => d.range >= 3, on: (g, u, e) => { e.range *= 1.5; e.sight = Math.max(e.sight || 0, e.range + 1); } },
+  spender:   { name: 'Kraftspender', rar: 0, text: 'beim Aufstellen kommt eine Kraft zurück', fits: (c, d) => c.cost >= 3, on: (g, u, e, first) => { if (first) addKraft(g, 1); } },
+  wucht:     { name: 'Wuchtschlag',  rar: 1, text: 'jeder Treffer gilt allem im Umkreis von anderthalb Feldern', fits: (c, d) => !d.splash && d.dmg > 0 && !d.building, on: (g, u, e) => { e.splash = 1.5; } },
+  drilling:  { name: 'Drilling',     rar: 2, text: 'jede Figur erscheint dreifach', fits: (c, d) => !d.building && c.cost <= 3, on: (g, u, e) => { for (const dx of [-0.7, 0.7]) mark(spawnUnit(g, e.type, 0, clamp(e.x + dx, 0.4, W - 0.4), e.y, e.lvl, { deployT: e.deployT })); } },
+  riese:     { name: 'Riesenwuchs',  rar: 2, text: 'doppeltes Leben und doppelter Schaden', fits: (c, d) => !d.building && d.dmg > 0 && c.cost >= 4, on: (g, u, e) => { e.hp = e.maxHp = e.maxHp * 2; e.dmg *= 2; } },
+  zwilling:  { name: 'Zwilling',     rar: 2, text: 'jede Figur erscheint doppelt', fits: (c, d) => !d.building && c.cost <= 6, on: (g, u, e) => { mark(spawnUnit(g, e.type, 0, clamp(e.x + 0.7, 0.4, W - 0.4), e.y, e.lvl, { deployT: e.deployT })); } },
+  // seit 2026-11-18: weitere Kräfte – sie hängen an Treffern und am Fallen (onHit, onDie unten)
+  vampir:    { name: 'Blutsauger',   rar: 1, text: 'ein Drittel des angerichteten Schadens heilt die eigenen Wunden', fits: (c, d) => !d.building && d.dmg > 0, on: (g, u, e) => { e.vamp = 0.33; } },
   kette:     { name: 'Kettenblitz',  rar: 2, text: 'jeder Treffer springt mit halber Wucht auf zwei weitere Gegner über', fits: (c, d) => d.dmg > 0 && !d.chain, on: (g, u, e) => { e.chainHit = 2; } },
   frosthieb: { name: 'Frosthieb',    rar: 0, text: 'jeder Treffer bremst das Ziel zwei Sekunden lang', fits: (c, d) => d.dmg > 0 && !d.slow, on: (g, u, e) => { e.frostHit = 2; } },
   gift:      { name: 'Giftklinge',   rar: 1, text: 'jeder Treffer vergiftet: drei Sekunden lang Schaden', fits: (c, d) => d.dmg > 0, on: (g, u, e) => { e.poisonHit = true; } },
-  dornen:    { name: 'Dornenpanzer', rar: 0, text: 'wer sie aus der Nähe schlägt, bekommt 40 % des Schadens zurück', fits: (c, d) => d.hp >= 400, on: (g, u, e) => { e.thorns = 0.4; } },
-  wieder:    { name: 'Wiedergeburt', rar: 2, text: 'steht nach dem ersten Fallen mit halbem Leben wieder auf', fits: (c, d) => !d.building && d.hp >= 300, on: (g, u, e) => { e.revive = true; } },
+  dornen:    { name: 'Dornenpanzer', rar: 0, text: 'wer aus der Nähe zuschlägt, bekommt 40 % des Schadens zurück', fits: (c, d) => d.hp >= 400, on: (g, u, e) => { e.thorns = 0.4; } },
+  wieder:    { name: 'Wiedergeburt', rar: 2, text: 'nach dem ersten Tod Rückkehr mit halbem Leben', fits: (c, d) => !d.building && d.hp >= 300, on: (g, u, e) => { e.revive = true; } },
   spreng:    { name: 'Sprengschlag', rar: 1, text: 'jeder dritte Treffer explodiert im Umkreis von zwei Feldern', fits: (c, d) => d.dmg > 0 && !d.building, on: (g, u, e) => { e.boomN = 3; e.boomC = 0; } },
-  ernte:     { name: 'Seelenernte',  rar: 1, text: 'jeder Gegner, den sie fällt, gibt ihr 8 % mehr Schaden (bis +80 %)', fits: (c, d) => d.dmg > 0, on: (g, u, e) => { e.reap = 0; } },
-  wachstum:  { name: 'Wachstum',     rar: 2, text: 'wächst mit jedem Gegner, den sie fällt: mehr Leben, mehr Schaden', fits: (c, d) => !d.building && d.dmg > 0, on: (g, u, e) => { e.grow = 0; } },
-  gold:      { name: 'Goldhand',     rar: 0, text: 'jeder Gegner, den sie fällt, bringt eine halbe Kraft und Extrapunkte', fits: (c, d) => d.dmg > 0, on: (g, u, e) => { e.goldHit = true; } },
+  ernte:     { name: 'Seelenernte',  rar: 1, text: 'jeder gefällte Gegner bringt 8 % mehr Schaden (bis +80 %)', fits: (c, d) => d.dmg > 0, on: (g, u, e) => { e.reap = 0; } },
+  wachstum:  { name: 'Wachstum',     rar: 2, text: 'mit jedem gefällten Gegner mehr Leben und mehr Schaden', fits: (c, d) => !d.building && d.dmg > 0, on: (g, u, e) => { e.grow = 0; } },
+  gold:      { name: 'Goldhand',     rar: 0, text: 'jeder gefällte Gegner bringt eine halbe Kraft und Extrapunkte', fits: (c, d) => d.dmg > 0, on: (g, u, e) => { e.goldHit = true; } },
   dauerbau:  { name: 'Dauerbau',     rar: 0, text: 'steht doppelt so lange', fits: (c, d) => !!d.building && d.life > 0, on: (g, u, e) => { e.life *= 2; } },
   // Zauber: wirken auf den Kreis, den der Zauber beim Ausspielen bekommt (zonePowers unten)
   nachhall:  { name: 'Nachhall',     rar: 2, spell: true, text: 'wirkt eine Sekunde später ein zweites Mal', fits: (c, d, id) => !c.dur && id !== 'trugbild' && id !== 'widerhall' },
   weite:     { name: 'Weitwurf',     rar: 0, spell: true, text: 'wirkt in einem um 40 % größeren Kreis', fits: c => !c.roll && !c.summon },
   eiszauber: { name: 'Eiszauber',    rar: 1, spell: true, text: 'friert alle getroffenen Gegner anderthalb Sekunden ein', fits: c => !c.summon && !c.heal },
   heilregen: { name: 'Heilregen',    rar: 1, spell: true, text: 'heilt deine Truppen im Kreis um ein Drittel ihres Lebens', fits: c => !c.roll },
-  rueckfluss:{ name: 'Rückfluss',    rar: 0, spell: true, text: 'trifft er drei Gegner oder mehr, gibt er zwei Kraft zurück', fits: c => !c.summon && !c.heal },
+  rueckfluss:{ name: 'Rückfluss',    rar: 0, spell: true, text: 'bei drei oder mehr getroffenen Gegnern kommen zwei Kraft zurück', fits: c => !c.summon && !c.heal },
 };
 export const MAX_POWERS = 2;   // so viele Kartenkräfte trägt eine Karte höchstens
 // Seltenheit je Wahl (Zeile = die wievielte Wahl des Laufs): gewöhnlich / selten / episch in Prozent – die Tabelle des Vorbilds
@@ -186,7 +186,7 @@ function offerPower(g) {
   emit(g, { t: 'boon', big: true, first: false, n: g.waves.n, kind: 'kraft' });
   return true;
 }
-// Kartenkräfte auf frisch erschienene eigene Einheiten legen; laufende Wirkungen (Heilpuls, Berserker)
+// Kartenkräfte auf frisch erschienene eigene Einheiten legen; laufende Wirkungen (Heilpuls, Todesmut)
 function powerTick(g, u, dt) {
   if (u.powerList.length) {
     const firsts = new Set();
@@ -212,14 +212,14 @@ function powerTick(g, u, dt) {
 
 // ---- Feldlaunen ---------------------------------------------------------------------------------------------------------
 // Wie die Feld-Zauber des Vorbilds (Wiki „Global Spell“): Ab der zweiten Etappe liegt über jeder Etappe eine Laune, die für BEIDE
-// Seiten gilt – Raserei (alles 30 % schneller, Kraft fließt ein Drittel schneller), Heilender Boden (alles heilt jede Sekunde),
+// Seiten gilt – Raserei (alles 30 % schneller, Kraft fließt ein Drittel schneller), Geweihter Boden (alles heilt jede Sekunde),
 // Gewitter (alle 15 Sekunden trifft ein Blitz die drei zähesten Truppen auf dem Feld), Schneesturm (alle 12 Sekunden friert alles
 // kurz ein). Die Bosswelle gehört noch dazu; mit der nächsten Etappe wechselt die Laune.
 export const MOODS = {
   raserei:   { name: 'Raserei',          text: 'Alles läuft und schlägt 30 % schneller – auch die Gegner. Deine Kraft fließt ein Drittel schneller.' },
-  heilboden: { name: 'Heilender Boden',  text: 'Alles auf dem Feld heilt jede Sekunde ein wenig – Truppen, Gebäude und Türme beider Seiten.' },
+  heilboden: { name: 'Geweihter Boden',  text: 'Alles auf dem Feld heilt jede Sekunde ein wenig – Truppen, Gebäude und Türme beider Seiten.' },
   gewitter:  { name: 'Gewitter',         text: 'Alle 15 Sekunden trifft ein Blitz die drei zähesten Truppen auf dem Feld – gleich, wem sie gehören.' },
-  schnee:    { name: 'Schneesturm',      text: 'Alle 12 Sekunden friert ein Kälteeinbruch alle Truppen kurz ein.' },
+  schnee:    { name: 'Schneesturm',      text: 'Alle 12 Sekunden erstarren alle Truppen kurz im Frost.' },
 };
 function setMood(g, u, id) {
   const S = g.sides[0];
@@ -257,14 +257,14 @@ function moodTick(g, u, dt) {
 export const CURSES = {
   eisenhaut: { name: 'Eisenhaut',   text: 'Gegner erscheinen mit einem Schild in Höhe eines Viertels ihres Lebens.' },
   blutdurst: { name: 'Blutdurst',   text: 'Gegner heilen sich um 30 % des Schadens, den sie anrichten.' },
-  spiegel:   { name: 'Spiegelbrut', text: 'Jeder dritte gefallene Gegner kehrt als Schemen mit einem Drittel Leben zurück.' },
+  spiegel:   { name: 'Wiedergänger', text: 'Jeder dritte gefallene Gegner kehrt als Schemen mit einem Drittel Leben zurück.' },
   spreng:    { name: 'Sprengsatz',  text: 'Gegner explodieren beim Fallen und treffen deine Truppen ringsum.' },
   wut:       { name: 'Letzte Wut',  text: 'Die letzten fünf Gegner einer Welle laufen und schlagen schneller.' },
   eiskralle: { name: 'Eiskralle',   text: 'Jeder Treffer der Gegner bremst deine Truppen.' },
   stachel:   { name: 'Stachelhaut', text: 'Wer Gegner aus der Nähe schlägt, bekommt ein Fünftel des Schadens zurück.' },
   nebel:     { name: 'Nebelmarsch', text: 'Gegner bleiben unsichtbar, bis sie den Fluss erreichen oder angreifen.' },
   horde:     { name: 'Horde',       text: 'Jede Welle ist ein Drittel größer.' },
-  flink:     { name: 'Flinke Füße', text: 'Gegner laufen 25 % schneller.' },
+  flink:     { name: 'Hetzjagd',    text: 'Gegner laufen 25 % schneller.' },
   kraftraub: { name: 'Kraftraub',   text: 'Jeder Treffer an deinen Türmen kostet dich etwas Kraft.' },
   riesen:    { name: 'Riesenwuchs', text: 'Der zäheste Trupp jeder Welle hat doppeltes Leben und anderthalbfachen Schaden.' },
 };
@@ -286,8 +286,8 @@ function nextChoice(g, u) {
 
 // ---- Ereignisse: ab Welle 3 bringt gut jede dritte gewöhnliche Welle eines mit (nie zwei Wellen hintereinander) -----------
 export const EVENTS = {
-  schatz:    { name: 'Goldwicht',      text: 'Ein Goldwicht huscht übers Feld. Fang ihn, bevor er nach 14 Sekunden verschwindet: 3 Kraft, Punkte und einmal Neu-Würfeln.' },
-  sterne:    { name: 'Sternschnuppen', text: 'Sterne fallen aufs Feld und treffen alles, was darunter steht – beide Seiten.' },
+  schatz:    { name: 'Goldträger',     text: 'Ein Goldträger flieht übers Feld. Fälle ihn, bevor er nach 14 Sekunden entkommt: 3 Kraft, Punkte und einmal Neu-Würfeln.' },
+  sterne:    { name: 'Feuerregen',     text: 'Feuer fällt vom Himmel und trifft alles, was darunter steht – beide Seiten.' },
   kopfgeld:  { name: 'Kopfgeld',       text: 'Auf einen Gegner ist ein Kopfgeld ausgesetzt (goldene Raute). Wer ihn fällt, bekommt 3 Kraft und Punkte.' },
   nachschub: { name: 'Nachschub',      text: 'Ein Versorgungszug kommt durch: 3 Kraft sofort, deine Türme heilen ein wenig.' },
   sturm:     { name: 'Großangriff',    text: 'Diese Welle ist anderthalbmal so groß – und bringt doppelte Punkte.' },
@@ -516,7 +516,7 @@ function startWave(g) {
     u.queue.push({ at: 1.2, unit: unitsOf(id)[0], x: RIFTS[2][0], y: RIFTS[2][1] + 1.2, lvl: Math.max(lvl, floorOf(g, id)) + 1, pts: 150 * stage, boss: { kind: kind.id, name: kind.name, stage, card: id }, card: id });
     bossName = kind.name;
   }
-  if (ev === 'schatz') {   // Goldwicht: ein flinker Einzelner aus dem Vorrat, der nicht kämpft
+  if (ev === 'schatz') {   // Goldträger: ein flinker Einzelner aus dem Vorrat, der nicht kämpft
     const quick = u.pool.filter(id => unitsOf(id).length === 1 && !unitOf(id).air && unitOf(id).speed >= 1.5), from = quick.length ? quick : u.pool.filter(id => unitsOf(id).length === 1);
     const id = (from.length ? from : u.pool)[Math.floor(rnd(u) * (from.length || u.pool.length))], [rx, ry] = RIFTS[rnd(u) < 0.5 ? 0 : 1];
     u.queue.push({ at: 2.5, unit: unitsOf(id)[0], x: rx, y: ry + 1, lvl, pts: 0, elite: '', card: id, treasure: true });
@@ -527,7 +527,7 @@ function startWave(g) {
   if (u.boons.verstaerkung) reinforce(g, u);
 }
 
-function reinforce(g, u) {   // Segen „Verstärkung“: eine Truppe des Decks kostenlos am Hauptturm
+function reinforce(g, u) {   // Segen „Verstärkung“: eine Truppe des Decks kostenlos am Bergfried
   const S = g.sides[0], ids = deckOf(g).filter(id => CARDS[id].type === 'troop' && !CARDS[id].hero && !CARDS[id].anywhere), mt = mainTower(g, 0);
   if (!ids.length || !mt || mt.hp <= 0) return;
   const id = ids[Math.floor(rnd(u) * ids.length)], us = unitsOf(id), x = mt.x + (rnd(u) < 0.5 ? -3 : 3);
@@ -743,7 +743,7 @@ function tick(g, dt) {
       emit(g, { t: 'burst', x: mt.x, y: mt.y, r: 7, side: 0, big: true }); emit(g, { t: 'surv', k: 'wehr' });
     }
   }
-  // Goldwicht: entkommt nach seiner Zeit · Sternschnuppen · Letzte Wut · Nebelmarsch
+  // Goldträger: entkommt nach seiner Zeit · Feuerregen · Letzte Wut · Nebelmarsch
   if (u.treasure) {
     const e = g.byId.get(u.treasure.id);
     if (!e || e.hp <= 0) u.treasure = null;

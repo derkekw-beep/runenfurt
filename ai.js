@@ -6,7 +6,8 @@
 // hat, und das Abwarten spielt er in einer Kopie des Felds mit den echten Regeln durch und nimmt, was am meisten bringt.
 // Die KI liest nie Hand, Nachziehkarte, Stapel oder Kraft des Gegners; ihr Gedächtnis liegt in ai.mem.
 import { CARDS, UNITS, RUNES, TOWER_SPELL_FACTOR } from './cards.js';
-import { W, H, RIVER_TOP, RIVER_BOT, POCKET, MAX_KRAFT, KRAFT_RATE, playCard, clampDeploy, cardCost, rnd, kraftRate, timeLeft, abilities, useAbility, mainTower } from './sim.js';
+import { W, H, RIVER_TOP, RIVER_BOT, POCKET, MAX_KRAFT, KRAFT_RATE, playCard, clampDeploy, cardCost, rnd, kraftRate, timeLeft, abilities, useAbility, gibBefehl, mainTower } from './sim.js';
+import { befehlLohnt } from './taktik.js';
 import { startThought, advanceThought, bestOf } from './denken.js';
 
 // think: Sekunden zwischen zwei Überlegungen · react: Reaktionszeit auf Neues · minAttack: Kraft für einen Angriff aus der Ruhe
@@ -842,6 +843,7 @@ export function aiUpdate(g, side, ai, dt) {
   }
   if (ai.t > 0) return false;
   ai.t = L.think * (0.7 + rnd(g) * 0.6);
+  if (rnd(g) < 0.3 + L.smart * 0.6 && befehlLohnt(g, side, L.smart)) gibBefehl(g, side);   // der Befehl kostet nichts und hält ihn nicht auf
   if (rnd(g) < 0.4 + L.smart * 0.6) { const id = aiAbility(g, side, ai); if (id && useAbility(g, side, id)) return true; }
   if (!L.ahead) {   // ohne Vorausdenken: der erste Einfall gilt
     const act = aiChoose(g, side, ai);

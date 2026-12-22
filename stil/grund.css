@@ -1,0 +1,103 @@
+/* Runenfurt – Grundlage der Oberfläche: Farben, Schrift, Tafeln, Tasten, Karten, Blätter.
+   Haltung: Feldlager eines Hauptmanns. Kaltes Eisen und nasser Schiefer tragen die Oberfläche, Messing heißt „hier kannst du handeln“,
+   Siegelrot gehört dem Feind, Violett allein den Runen. Farbe nur, wo sie etwas bedeutet. Materialbilder: werkstatt/oberflaeche/material.py */
+@font-face { font-family: "Runenfurt Titel"; src: url(schrift/grenze-gotisch.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Runenfurt Zahl"; src: url(schrift/grenze-600.woff2) format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Runenfurt Text"; src: url(schrift/alegreya-sans-500.woff2) format("woff2"); font-weight: 400 600; font-display: block; }
+@font-face { font-family: "Runenfurt Text"; src: url(schrift/alegreya-sans-700.woff2) format("woff2"); font-weight: 700 900; font-display: block; }
+:root {
+  --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --hud: 46px; --panel: 156px;
+  --grund: #131719; --tafel: #1d2326; --tafel2: #283034; --kante: #46525755; --eisen: #6f7b80;
+  --knochen: #ece3cf; --talg: #aea591; --messing: #cf9f57; --messing-h: #f0d29a; --siegel: #cc5141; --siegel-t: #6d221b; --rune: #ab8ce4; --blau: #7ba7e6; --moos: #9db56a;
+  --titel: "Runenfurt Titel", "Runenfurt Text", serif; --zahl: "Runenfurt Zahl", "Runenfurt Text", serif; --text: "Runenfurt Text", -apple-system, system-ui, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: #0d1011; min-height: calc(100% + env(safe-area-inset-top, 0px)); }   /* iPhone als Startbildschirm-App: sonst bleibt unten ein Streifen in Höhe des oberen Rands leer */
+html, body { margin: 0; height: 100%; color: var(--knochen); overflow: hidden; overscroll-behavior: none; font: 500 16px/1.38 var(--text); font-feature-settings: "lnum"; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+body { background: #0d1011; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; text-align: inherit; }
+input, textarea { font: inherit; -webkit-user-select: text; user-select: text; }
+b, strong { font-weight: 700; }
+p { margin: 0 0 10px; }
+h1, h2, h3, h4 { font-family: var(--titel); font-weight: 600; line-height: 1.05; margin: 0; letter-spacing: .005em; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--messing-h); outline-offset: 2px; }
+.small, small { font-size: 13px; line-height: 1.3; } .dim { color: var(--talg); } .center { text-align: center; }
+#probe { position: fixed; left: 0; top: 0; width: 0; height: 0; padding-top: var(--sat); padding-bottom: var(--sab); visibility: hidden; pointer-events: none; }
+.screen, #overlay, #fx { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); }
+.scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; } .scroll::-webkit-scrollbar { display: none; }
+
+/* Zeichen: Farbe je Bedeutung */
+.ico.coin { color: #dcae55; } .ico.gem, .ico.scherbe { color: var(--rune); } .ico.trophy, .ico.crown { color: var(--messing-h); }
+.ico.huge { display: block; width: 64px; height: 64px; margin: 6px auto 12px; color: var(--messing); }
+
+/* Tafel: eine Eisenplatte. .tafel trägt den Rahmen, .flach nicht */
+.tafel { position: relative; background: url(../ui/stil/schiefer.webp) 0 0 / 256px; border: 9px solid transparent; border-image: url(../ui/stil/rahmen_duenn.webp) 16 / 9px / 0 stretch; background-clip: padding-box; }
+
+/* Tasten: geschmiedete Platten. Messing = die eine Hauptsache des Bildschirms */
+.btn, .big { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 4px 8px; border: 12px solid transparent; border-image: url(../ui/stil/knopf.webp) 30 fill / 13px / 0 stretch; font-weight: 700; font-size: 16px; line-height: 1.1; text-align: center; color: var(--knochen); text-shadow: 0 1px 2px #000b; transition: transform .09s, filter .15s; overflow: hidden; }
+.btn > small, .big > small { font-weight: 500; font-size: 12.5px; opacity: .85; }
+.btn:active, .big:active, .press:active { transform: translateY(2px) scale(.985); filter: brightness(.86); }
+.btn.primary, .big, .btn.up { border-image-source: url(../ui/stil/knopf_messing.webp); color: #fff4dc; }
+.btn.danger, .btn.warn { border-image-source: url(../ui/stil/knopf_siegel.webp); } .btn.wild, .btn.wildBtn, .btn.rune { border-image-source: url(../ui/stil/knopf_rune.webp); } .btn.up { border-image-source: url(../ui/stil/knopf_moos.webp); }
+.btn:disabled, .btn.off { filter: grayscale(.8) brightness(.72); cursor: default; }
+.btn .ico { font-size: 20px; }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; } .btns.one { grid-template-columns: 1fr; } .btns .btn { width: 100%; }
+.rip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .rip i { position: absolute; width: var(--d); height: var(--d); margin: calc(var(--d) / -2); border-radius: 50%; background: radial-gradient(#ffefc842, transparent 62%); animation: rip .55s ease-out both; }
+@keyframes rip { from { transform: scale(.1); } to { transform: scale(1); opacity: 0; } }
+.round { width: 42px; height: 42px; display: grid; place-items: center; flex: none; }
+
+/* Umschalter: eine Leiste, die gewählte Fläche liegt erhaben */
+.seg { display: flex; padding: 3px; background: #0c0f10; box-shadow: inset 0 0 0 1px #3a444855, inset 0 2px 6px #000a; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px); }
+.seg button { flex: 1; min-height: 36px; padding: 0 8px; text-align: center; font-weight: 700; font-size: 15px; color: var(--talg); transition: color .15s, background .15s; } .seg.small button { min-height: 34px; font-size: 14px; }
+.seg button.on { color: var(--knochen); background: linear-gradient(#3a4549, #283034); box-shadow: inset 0 1px 0 #ffffff24, inset 0 -2px 0 var(--messing); }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 8px; } .chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; min-height: 34px; padding: 0 12px; font-weight: 700; font-size: 14px; color: var(--talg); background: #0f1314; box-shadow: inset 0 0 0 1px var(--kante); } .chips button.on { color: #17130c; background: var(--messing); }
+.dot { position: absolute; right: -3px; top: -3px; width: 12px; height: 12px; background: var(--siegel); box-shadow: 0 0 0 2px #0d1011; transform: rotate(45deg); }
+
+/* Überschrift einer Gruppe */
+.sub { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 20px 0 8px; } .sub b { font: 600 23px/1 var(--titel); } .sub span { font-size: 13px; color: var(--talg); text-align: right; }
+.notice { padding: 9px 12px; margin-bottom: 10px; background: #3a2a14; box-shadow: inset 3px 0 0 var(--messing); font-weight: 700; }
+
+/* Karte: Gemälde in voller Fläche, darüber der Rahmen der Seltenheit (Eisen, Kupfer, Violett, Messing, Banner) */
+.card { position: relative; display: block; width: 100%; aspect-ratio: 420 / 546; container-type: inline-size; --rahmen: url(../ui/stil/k_gewoehnlich.webp); isolation: isolate; }
+.card.r-selten { --rahmen: url(../ui/stil/k_selten.webp); } .card.r-episch { --rahmen: url(../ui/stil/k_episch.webp); } .card.r-legendaer { --rahmen: url(../ui/stil/k_legendaer.webp); } .card.r-held, .card.hero { --rahmen: url(../ui/stil/k_held.webp); }
+.card .bild { position: absolute; inset: 1.5%; overflow: hidden; background: #0c0f10; clip-path: polygon(7% 0, 93% 0, 100% 5%, 100% 95%, 93% 100%, 7% 100%, 0 95%, 0 5%); }
+.card .bild img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.card::after { content: ''; position: absolute; inset: 0; background: var(--rahmen) center / 100% 100% no-repeat; pointer-events: none; z-index: 1; }
+.card > span:not(.bild) { z-index: 2; }
+.card .cost { position: absolute; left: -4%; top: -4%; width: 29cqw; height: 29cqw; display: grid; place-items: center; font: 600 21cqw/1 var(--zahl); color: #f4ead2; text-shadow: 0 1px 2px #000; padding-bottom: 1.5cqw;
+  background: radial-gradient(circle at 42% 34%, #4f7fc4, #23457f 58%, #14294f); clip-path: polygon(50% 0, 96% 26%, 96% 74%, 50% 100%, 4% 74%, 4% 26%); }
+.card .name { position: absolute; left: 7%; right: 7%; bottom: 3.4%; height: 10.5%; display: flex; align-items: center; justify-content: center; font: 600 11.5cqw/1 var(--zahl); color: var(--knochen); white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.card .name.long { font-size: 10cqw; } .card .name.xlang { font-size: 8.3cqw; }
+.card .lv { position: absolute; right: 7%; bottom: 16.500%; padding: .5cqw 3cqw; font: 600 10.5cqw/1.1 var(--zahl); color: var(--messing-h); background: #0c0f10c9; text-shadow: none; } .card .lv i { font-style: normal; font-weight: 600; opacity: .7; }
+.card .rar { display: none; }
+.card .heroMark, .card .formMark, .card .runeMark { position: absolute; top: 5%; right: 5.500%; min-width: 15cqw; height: 15cqw; display: grid; place-items: center; font: 600 8.500cqw/1 var(--zahl); color: #fff6df; background: #8c2a22; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); padding: 0 1cqw 2cqw; }
+.card .heroMark { font-size: 0; } .card .heroMark::before, .card .formMark::before { content: ''; width: 9cqw; height: 9cqw; background: #ffe7b0; -webkit-mask: var(--zk) center / contain no-repeat; mask: var(--zk) center / contain no-repeat; --zk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M4 12l9 9L24 6l11 15 9-9-4 24H8z'/%3E%3C/svg%3E"); }
+.card .runeMark { top: auto; bottom: 16.500%; left: 6%; right: auto; height: 14cqw; min-width: 11cqw; background: #5b3f97; clip-path: polygon(50% 0, 100% 26%, 100% 100%, 0 100%, 0 26%); padding: 3cqw 1cqw 0; color: #efe5ff; } .card .runeMark::before { content: 'ᚱ'; font: 700 9cqw/1 serif; } .card .runeMark.off { background: #2b2636; color: #a79bc4; } .card .runeMark.off::before { content: none; } .card .runeMark i { font-style: normal; font-size: 7cqw; }
+.card .formMark.off { background: #33302a; } .card .formMark.off::before { background: #8d8468; }
+.card .wishMark { position: absolute; left: 7%; top: 30cqw; font-size: 0; } .card .wishMark::before { content: ''; display: block; width: 13cqw; height: 13cqw; background: var(--messing-h); clip-path: polygon(50% 0, 63% 36%, 100% 38%, 71% 61%, 82% 98%, 50% 77%, 18% 98%, 29% 61%, 0 38%, 37% 36%); }
+.card.locked .bild img { filter: grayscale(1) brightness(.42) contrast(1.1); } .card.locked .lv { left: 0; right: 0; bottom: 42%; text-align: center; background: none; color: var(--talg); font-size: 13cqw; } .card.locked .cost, .card.locked .name { opacity: .55; }
+.card .meter { position: absolute; left: 5%; right: 5%; bottom: -13%; height: 8.500cqw; background: #0a0d0e; box-shadow: inset 0 0 0 1px #434e52; } .card .meter i { position: absolute; left: 1px; top: 1px; bottom: 1px; background: linear-gradient(#93a0a5, #5e6a6e); max-width: calc(100% - 2px); } .card .meter::after { content: attr(data-n); position: absolute; inset: 0; display: grid; place-items: center; font: 600 8cqw/1 var(--zahl); color: #fff; text-shadow: 0 1px 1px #000; }
+.card.up .meter i { background: linear-gradient(#a9c36c, #64793a); } .card.up .meter { box-shadow: inset 0 0 0 1px #a9c36c; }
+.card.fx-rune::before, .card.fx-held::before, .card.fx-form::before { content: ''; position: absolute; inset: -2.500%; z-index: -1; background: #8b62dd; filter: blur(5px); opacity: .55; } .card.fx-held::before, .card.fx-form::before { background: #d9a848; opacity: .35; }
+.card .foil { position: absolute; inset: 2%; background: linear-gradient(115deg, transparent 38%, #fff3 48%, #ffe9b84d 51%, transparent 62%) var(--mx, 130%) 0 / 300% 100% no-repeat; mix-blend-mode: screen; pointer-events: none; opacity: 0; transition: opacity .2s; } .card.tilt .foil { opacity: 1; } .card .sparks, .card .fxRing { display: none; }
+.card.tilt { transform: perspective(500px) rotateX(var(--rx)) rotateY(var(--ry)); } .card .bild img { transition: transform .15s; } .card.tilt .bild img { transform: scale(1.06) translate(var(--tx), var(--ty)); }
+.card .pips { position: absolute; right: 7%; top: 5%; display: flex; gap: 2cqw; } .card .pips i { width: 9cqw; height: 9cqw; transform: rotate(45deg) scale(.75); background: #0c0f10d9; box-shadow: inset 0 0 0 1.500px var(--rune); } .card .pips i.on { background: var(--rune); }
+.card .runeNow, .card .abil { position: absolute; left: 6%; right: 6%; bottom: 16.500%; padding: 1.500cqw 1cqw; text-align: center; font: 700 8.500cqw/1.1 var(--text); background: #4a3280e6; color: #f1e8ff; } .card .abil { background: #6b4a1be0; color: #ffeac0; } .card .abil b { margin-right: 2cqw; font-family: var(--zahl); }
+#hand .card .lv, #next .card .lv { display: none; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px 9px; padding: 4px 3px 22px; }
+
+/* Blatt: Einblendung über dem Menü */
+#overlay { z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: #080a0bcc; padding: calc(var(--sat) + 12px) 0 0; animation: dunkel .18s; } @keyframes dunkel { from { background: transparent; } }
+#sheet { width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; background: linear-gradient(#262e32, #171c1e 180px), #171c1e; box-shadow: 0 -1px 0 #6f7b80, 0 -3px 0 #0a0c0d, 0 -4px 0 #4a5559, 0 -22px 60px #000b; padding: 20px 16px calc(var(--sab) + 16px); animation: hoch .26s cubic-bezier(.2, .9, .25, 1); }
+#overlay.center { align-items: center; padding: calc(var(--sat) + 12px) 12px calc(var(--sab) + 12px); } #overlay.center #sheet { padding: 18px 16px 16px; box-shadow: 0 0 0 1px #6f7b80, 0 0 0 3px #0a0c0d, 0 0 0 4px #4a5559, 0 22px 60px #000c; animation-name: auf; }
+@keyframes hoch { from { transform: translateY(60px); opacity: 0; } } @keyframes auf { from { transform: scale(.95); opacity: 0; } }
+#sheet h3 { font-size: 31px; margin-bottom: 12px; padding-right: 30px; } #sheet h4 { font-size: 22px; margin: 16px 0 6px; } #sheet p { color: #d9cfba; } #sheet p.small, #sheet .small { color: var(--talg); }
+.setRow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 50px; padding: 7px 0; border-bottom: 1px solid #3a444855; } .setRow .seg { min-width: 190px; } .setRow small { display: block; color: var(--talg); }
+input[type=range] { width: 100%; height: 34px; accent-color: var(--messing); }
+input[type=text], input:not([type]), textarea { width: 100%; min-height: 44px; padding: 8px 12px; color: var(--knochen); background: #0c0f10; border: 1px solid #56626688; border-radius: 0; }
+.spin { display: inline-block; width: 16px; height: 16px; border: 2px solid #fff5; border-top-color: #fff; border-radius: 50%; animation: dreh .8s linear infinite; } @keyframes dreh { to { transform: rotate(1turn); } }
+.shake { animation: wackeln .3s; } @keyframes wackeln { 25% { transform: translateX(-5px); } 60% { transform: translateX(4px); } } .bump { animation: stoss .3s; } @keyframes stoss { 40% { transform: scale(1.14); } }
+.keinGl { margin: auto; padding: 30px; max-width: 420px; } .keinGl h1 { font-size: 52px; margin-bottom: 14px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }

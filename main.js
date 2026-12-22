@@ -4,8 +4,7 @@ import * as sim from './sim.js';
 import { createAi, aiUpdate, LEVELS } from './ai.js';
 import * as P from './progress.js';
 import { HERO_FORMS } from './helden.js';
-import { createRenderer, drawCardArt } from './render.js';
-import { createRenderer3D } from './render3d.js';
+import { createRenderer } from './engine/zeichner.js';
 import { sfx, unlock, setSound, setVolume, SOUND_NAMES, samplesReady } from './audio.js';
 import { rollDeck, applyDeck, avgCost as deckAvg } from './deckwuerfel.js';
 import { META_STAND } from './metadecks.js';
@@ -17,6 +16,9 @@ import * as U from './ueberleben.js';
 import { createSurvUi } from './ueberleben-ui.js';
 import * as Modi from './modi.js';
 import { createModiUi } from './modi-ui.js';
+import * as Feld from './feldzug.js';
+import { createFeldzugUi } from './feldzug-ui.js';
+import { FELDHERREN, FELDHERR_IDS, RANG, WAFFEN, RUESTUNGEN, waffeVon, ruestungVon, befehlBereit } from './taktik.js';
 
 const $ = s => document.querySelector(s);
 const KEY = 'runenfurt-v1';
@@ -39,18 +41,16 @@ const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const dec = v => String(v).replace('.', ',');
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
-// ---- Zeichner: 3D mit three.js, ohne WebGL der einfache 2D-Zeichner ------------------------------
+// ---- Zeichner (engine/zeichner.js, three.js) -------------------------------------------------------
 const canvas = $('#arena');
-let renderer;
-try {
-  if (params.has('2d')) throw new Error('2D erzwungen');
-  renderer = createRenderer3D(canvas, $('#labels'));
-} catch {
-  const fresh = canvas.cloneNode(); canvas.replaceWith(fresh); // ein Canvas kann nur eine Art Kontext haben
-  renderer = createRenderer(fresh);
-  $('#labels').hidden = true;
+let renderer = null;
+try { renderer = createRenderer(canvas, $('#labels')); } catch { /* unten gemeldet */ }
+if (!renderer) { // ohne WebGL geht nichts: das sagen statt eines schwarzen Bildes
+  document.body.classList.add('ohneGl');
+  $('#menu').innerHTML = '<div class="keinGl"><h1>Runenfurt</h1><p>Dieses Gerät oder dieser Browser stellt keine 3D-Grafik (WebGL 2) bereit. Aktualisiere den Browser oder schalte die Hardwarebeschleunigung in seinen Einstellungen ein, dann startet das Spiel.</p></div>';
+  throw new Error('WebGL fehlt');
 }
-if (renderer.ready) await renderer.ready; // neue Bildfolgen und 3D-Teile (engine/assets) – höchstens wenige Sekunden
+if (renderer.ready) await renderer.ready;
 const field = $('#arena');
 const stage = createStage($('#stageCv')); // Bild der eigenen Arena im Hauptmenü
 
@@ -83,26 +83,24 @@ function applySettings() {
 }
 
 // ---- Kartenbilder ------------------------------------------------------------------------------
+const artUrl = id => `./ui/karten/${id}.webp`;
 const artCache = new Map();
+// Lädt ein Kartenbild vor und behält es, damit Karten ohne Aufblitzen erscheinen
 function art(id) {
-  if (!artCache.has(id)) {
-    const c = document.createElement('canvas'); c.width = 200; c.height = 264;
-    drawCardArt(c.getContext('2d'), id, 200, 264, renderer.snapshot(id, 200, 264));
-    artCache.set(id, c);
-  }
+  if (!artCache.has(id)) { const i = new Image(); i.decoding = 'async'; i.src = artUrl(id); artCache.set(id, i); }
   return artCache.get(id);
 }
 function cardEl(id, opt = {}) {
   const c = CARDS[id];
   const rar = P.rarity(id);
   const e = el(opt.tag || 'button', `card r-${rar}${c.hero ? ' hero' : ''}`);
-  const cv = document.createElement('canvas'); cv.width = 200; cv.height = 264;
-  cv.getContext('2d').drawImage(art(id), 0, 0);
-  e.append(cv);
+  const cv = el('span', 'bild'), im = new Image(); art(id); im.src = artUrl(id); im.alt = ''; im.draggable = false; im.decoding = 'sync';
+  cv.append(im); e.append(cv);
   if (c.type !== 'tower') e.append(el('span', 'cost', opt.cost != null ? opt.cost : c.mirror ? '+1' : c.cost)); // Türme kosten keine Kraft
-  e.append(el('span', c.name.length > 10 ? 'name long' : 'name', c.name));
+  e.append(el('span', c.name.length > 14 ? 'name xlang' : c.name.length > 11 ? 'name long' : 'name', c.name));
+  e.lastChild.style.setProperty('--n', Math.max(10, c.name.length));   // Schriftgröße nach Länge des Namens (stil/karten.css)
   if (opt.locked != null) { e.classList.add('locked'); e.append(el('span', 'lv', `Arena ${opt.locked + 1}`)); }
-  else if (opt.lvl) e.append(el('span', 'lv', `<i>St.</i> ${opt.lvl}`));   // im Karten-Reiter macht das Stilblatt daraus „Stufe“
+  else if (opt.lvl) e.append(el('span', 'lv', `<i>Stufe</i> ${opt.lvl}`));
   if (opt.meter) {
     const m = el('span', 'meter'); const i = el('i'); i.style.width = `${Math.min(100, opt.meter * 100)}%`; m.append(i); e.append(m);
     if (profile.cards[id]) { const u = P.upgradeInfo(profile, id); m.dataset.n = u.max ? '' : `${profile.cards[id].n}/${u.copies}`; }   // Stand im Balken (Karten-Reiter)
@@ -113,10 +111,10 @@ function cardEl(id, opt = {}) {
   // Runenform: Zeichen unten links – blass mit Scherbenstand, solange sie noch nicht erweckt ist
   const rune = opt.rune === undefined ? (opt.locked == null && profile.cards[id] ? P.runeInfo(profile, id) : RUNES[id] ? { have: 0, need: P.RUNE_SHARDS, done: false } : null) : opt.rune;
   // Beschriftete Marken: „Rune“ violett, „Held“ gold; blass heißt: die Karte hat diese Form, sie ist aber noch nicht freigeschaltet
-  if (rune) { const m = el('span', rune.done ? 'runeMark' : 'runeMark off', rune.done ? '' : `<i>${rune.have}/${rune.need}</i>`); m.title = rune.done ? 'Runenform erweckt' : `Runenform: ${rune.have} von ${rune.need} Scherben`; e.append(m); }
+  if (rune) { const m = el('span', rune.done ? 'runeMark' : 'runeMark off', rune.done ? '' : `<i>${rune.have}/${rune.need}</i>`); m.style.setProperty('--f', rune.have / rune.need); m.title = rune.done ? 'Runenform erweckt' : `Runenform: ${rune.have} von ${rune.need} Scherben`; e.append(m); }
   if (HERO_FORMS[id] && opt.rune !== null) e.append(el('span', opt.locked == null && profile.cards[id] && P.hasForm(profile, id) ? 'formMark' : 'formMark off', ''));
   if (opt.ability) e.append(el('span', 'abil', `<b>${opt.ability.cost}</b>${opt.ability.name}`)); // Held in der Hand: Fähigkeit und ihre Kosten
-  if (opt.wish) e.append(el('span', 'wishMark', '★'));
+  if (opt.wish) e.append(el('span', 'wishMark', 'Wunschkarte'));
   // Glanz (seit 2026-11-18): erweckte Runenform violett, Held und erweckte Heldenform golden – Holo-Schimmer, Funkeln, laufender Rahmen.
   // In der Hand zählt bei der Runenform nur, ob sie gerade bereit ist (alle Zyklen voll).
   const formFx = HERO_FORMS[id] && opt.rune !== null && opt.locked == null && profile.cards[id] && P.hasForm(profile, id);
@@ -184,7 +182,7 @@ function show(name) {
 // Die Bühne im Hauptmenü läuft nur, wenn man sie sieht: Reiter „Kampf“, kein Kampf, keine Einblendung, Seite im Vordergrund
 function stageSync() {
   const on = screen === 'menu' && tab === 'home' && overlay.hidden && fxLayer.hidden && !document.hidden;
-  if (on) { stage.setDeck(profile.deck, profile.arena); stage.start(); } else stage.stop();
+  if (on) { stage.setArena(profile.arena); stage.start(); } else stage.stop();
 }
 // Entfernte Karten ohne Vorbild (cards.js: GONE): einmal sagen, was zurückerstattet wurde
 const GONE_NAMES = { raufbold: 'Raufbold', ballistenturm: 'Ballistenturm', eisenmarschall: 'Eisenmarschall', sturmrufer: 'Sturmrufer' };
@@ -193,7 +191,7 @@ function goneNote() {
   if (!n || !overlay.hidden || !fxLayer.hidden) return false;
   profile.gone = null; save();
   const names = n.ids.map(id => GONE_NAMES[id] || id);
-  simpleSheet('Nur noch Karten des Vorbilds', el('div', 'chestCard', `<span class="ico cards huge"></span><p class="center">${names.length === 1 ? 'Eine eigene Karte ist' : 'Eigene Karten sind'} aus dem Spiel genommen: <b>${names.join(', ')}</b>. Deine Decks sind aufgefüllt – sieh sie dir im Reiter „Karten“ an.</p><p class="center">Zurück bekommst du <b><span class="ico coin"></span>${fmt(n.gold)} Gold</b>${n.shards ? ` und <b>${n.shards} freie Runenscherben</b>` : ''}.</p>`));
+  simpleSheet('Karten entfernt', el('div', 'chestCard', `<span class="ico cards huge"></span><p class="center">${names.length === 1 ? 'Eine Karte ist' : 'Einige Karten sind'} aus dem Spiel genommen: <b>${names.join(', ')}</b>. Deine Decks sind aufgefüllt – prüfe sie im Reiter „Karten“.</p><p class="center">Zurück bekommst du <b><span class="ico coin"></span>${fmt(n.gold)} Gold</b>${n.shards ? ` und <b>${n.shards} freie Runenscherben</b>` : ''}.</p>`));
   return true;
 }
 // Saisonwechsel: einmal sagen, was aus der alten Saison gutgeschrieben wurde
@@ -220,7 +218,7 @@ new MutationObserver(() => stageSync()).observe(overlay, { attributes: true, att
 new MutationObserver(() => stageSync()).observe(fxLayer, { attributes: true, attributeFilter: ['hidden'] });
 window.addEventListener('resize', () => stage.resize());
 function openSheet(node, center) { sheet.replaceChildren(node); overlay.classList.toggle('center', !!center); overlay.hidden = false; sheet.scrollTop = 0; }
-function closeSheet() { overlay.hidden = true; sheet.replaceChildren(); for (const c of overlay.querySelectorAll('.confetti')) c.remove(); }
+function closeSheet() { overlay.hidden = true; sheet.replaceChildren(); }
 let sheetDismiss = null; // Tippen neben das Blatt schließt es, wenn erlaubt
 overlay.addEventListener('click', e => { if (e.target === overlay && sheetDismiss) sheetDismiss(); });
 const closeBtn = (label = 'Schließen', then) => { const b = el('button', 'btn', label); b.addEventListener('click', () => { sfx('click'); closeSheet(); sheetDismiss = null; if (then) then(); }); return b; };
@@ -238,13 +236,13 @@ function simpleSheet(title, body, center = true) {
 const canUpgradeAny = () => Object.keys(profile.cards).some(id => P.upgradeInfo(profile, id).can);
 const untilMidnight = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const min = Math.max(1, Math.ceil((m - n) / 60000)); return `${Math.floor(min / 60)} Std. ${min % 60} Min.`; };
 
-// Was der Hauptturm für die nächste Stufe braucht (wie im Vorbild: so viele Karten auf mindestens dieser Stufe)
+// Was der Bergfried für die nächste Stufe braucht (wie im Vorbild: so viele Karten auf mindestens dieser Stufe)
 const towerNext = () => { const t = P.towerInfo(profile); return t.max ? 'höchste Stufe erreicht' : `Stufe ${t.lvl + 1}: ${t.have} von ${t.need} Karten auf Stufe ${t.at} oder höher`; };
 function renderTop() {
-  const ti = P.towerInfo(profile);   // Stufe des Hauptturms; der Balken zeigt, wie viele Karten für die nächste schon hoch genug sind
+  const ti = P.towerInfo(profile);   // Stufe des Bergfrieds; der Balken zeigt, wie viele Karten für die nächste schon hoch genug sind
   $('#lvlNum').textContent = ti.lvl;
   $('#xpFill').style.width = ti.max ? '100%' : `${100 * ti.have / ti.need}%`;
-  $('#lvlPill').setAttribute('aria-label', `Profil – Hauptturm Stufe ${ti.lvl}, ${towerNext()}`);
+  $('#lvlPill').setAttribute('aria-label', `Profil – Bergfried Stufe ${ti.lvl}, ${towerNext()}`);
   $('#goldNum').textContent = fmt(profile.gold);
   $('#gemNum').textContent = fmt(profile.gems);
   const dots = { shop: !profile.shop.gift, cards: canUpgradeAny(), home: P.questsOpen(profile) > 0 || profile.stash.length > 0, road: wayOpen() > 0, more: false };
@@ -254,23 +252,25 @@ function renderTop() {
 const passReady = () => P.passOpen(profile).length + (P.bankInfo(profile).can ? 1 : 0);
 const wayOpen = () => P.roadOpen(profile).length + passReady() + P.collOpen(profile).length;
 
-// Funken einer Schicksalstruhe als Rauten
-const fates = (s, of = 0) => `<span class="fz f${s}">${'◆'.repeat(s)}${of > s ? `<i>${'◆'.repeat(of - s)}</i>` : ''}</span>`;
+// Funken einer Schicksalstruhe: gefüllte Rauten, dahinter die noch fehlenden (Form im Stil: .fz)
+const fates = (s, of = 0) => `<span class="fz" role="img" aria-label="${s} ${s === 1 ? 'Funke' : 'Funken'}">${'<i class="an"></i>'.repeat(s)}${of > s ? '<i></i>'.repeat(of - s) : ''}</span>`;
 const JOKER_SHORT = { gewoehnlich: 'gewöhnliche Joker', selten: 'seltene Joker', episch: 'epische Joker', legendaer: 'legendäre Joker', held: 'Heldenjoker' };
 // Eine Belohnung beschreiben: Symbol, kurzer Name (für enge Felder) und ganzer Satz
 function rewardParts(r, arena = profile.arena) {
-  if (r.t === 'gold') return r.crate ? { ico: `<span class="chestIco goldkiste${r.crate > 1 ? ' voll' : ''}"></span>`, short: `${fmt(P.crateGold(arena, r.crate > 1))} Gold`, name: `${r.crate > 1 ? 'Volle Goldkiste' : 'Goldkiste'} · ${fmt(P.crateGold(arena, r.crate > 1))} Gold` } : { ico: '<span class="ico coin"></span>', short: `${fmt(r.n)} Gold`, name: `${fmt(r.n)} Gold` };
-  if (r.t === 'gems') return { ico: '<span class="ico gem"></span>', short: `${r.n} Splitter${r.wild ? ' + 1' : ''}`, name: `${r.n} Runensplitter${r.wild ? ' und eine Wanderscherbe' : ''}` };
+  if (r.t === 'gold') return r.crate ? { ico: `<span class="chestIco goldkiste${r.crate > 1 ? ' voll' : ''}"></span>`, short: `${fmt(P.crateGold(arena, r.crate > 1))} Gold`, name: `${r.crate > 1 ? 'Volle Goldkiste' : 'Goldkiste'} mit ${fmt(P.crateGold(arena, r.crate > 1))} Gold` } : { ico: '<span class="ico coin"></span>', short: `${fmt(r.n)} Gold`, name: `${fmt(r.n)} Gold` };
+  if (r.t === 'gems') return { ico: '<span class="ico gem"></span>', short: `${r.n} Splitter${r.wild ? ' + 1' : ''}`, name: `${fmt(r.n)} Runensplitter${r.wild ? ` und ${r.wild === 1 ? 'eine Wanderscherbe' : `${r.wild} Wanderscherben`}` : ''}` };
   if (r.t === 'lucky') return { ico: `<span class="chestIco los f${r.s}"></span>`, short: fates(r.s), name: `Schicksalstruhe ${fates(r.s)}` };
   if (r.t === 'runebox') return { ico: '<span class="chestIco runenkiste"></span>', short: 'Runenkiste', name: 'Runenkiste' };
-  if (r.t === 'jk') return { ico: `<span class="ico joker r-${r.r}"></span>`, short: `${P.jokerCount(r, arena)} Joker`, name: `${P.jokerCount(r, arena)} ${JOKER_SHORT[r.r]}` };
+  if (r.t === 'jk') return { ico: `<span class="ico joker r-${r.r}"></span>`, short: `${P.jokerCount(r, arena)} Joker`, name: `${P.jokerCount(r, arena)} ${P.jokerCount(r, arena) === 1 ? P.JOKER_NAME[r.r] : JOKER_SHORT[r.r]}` };
   if (r.t === 'hero') return { ico: '<span class="ico heldm"></span>', short: `${r.n} Heldenmünzen`, name: `${r.n} Heldenmünzen` };
   if (r.t === 'wild') return { ico: '<span class="ico wild"></span>', short: r.n > 1 ? `${r.n} Wanderscherben` : 'Wanderscherbe', name: r.n > 1 ? `${r.n} Wanderscherben` : 'Wanderscherbe' };
-  if (r.t === 'potion') return { ico: '<span class="ico trank"></span>', short: r.n > 1 ? `${r.n} Tränke` : 'Stärkungstrank', name: r.n > 1 ? `${r.n} Stärkungstränke` : 'Stärkungstrank' };
-  if (r.t === 'rune') return { ico: '<span class="ico shard"></span>', short: `${r.n} Scherben`, name: `${r.n} Runenscherben · ${CARDS[r.id].name}` };
-  if (r.t === 'choice') return { ico: '<span class="ico ncards"></span>', short: 'Kartenwahl', name: 'Kartenwahl' };
+  if (r.t === 'potion') return { ico: '<span class="ico trank"></span>', short: r.n > 1 ? `${r.n} Tränke` : 'Trank', name: r.n > 1 ? `${r.n} Stärkungstränke` : 'Stärkungstrank' };
+  if (r.t === 'rune') return { ico: '<span class="ico shard"></span>', short: `${r.n} Scherben`, name: `${r.n} Runenscherben für ${CARDS[r.id].name}` };
+  if (r.t === 'choice') return { ico: '<span class="ico ncards"></span>', short: 'Kartenwahl', name: 'Eine von zwei Karten' };
   return { ico: '', short: '', name: '' };
 }
+// Aufzählung in einem Satz: „a, b und c“
+const undListe = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}`);
 
 // Einsammeln: Münzen, Splitter, Joker … fliegen vom angetippten Feld in die Leiste, dort hüpft das Ziel
 const navBtn = t => $(`#nav [data-tab="${t}"]`);
@@ -475,32 +475,26 @@ function deckTools() {
 }
 function renderHome() {
   const a = P.ARENAS[profile.arena], next = P.ARENAS[profile.arena + 1];
-  $('#who').textContent = profile.name;
-  $('#deckName').textContent = profile.names[profile.slot];
+  feldUi.zeile();
   renderHomeDeck();
-  $('#deckInfo').textContent = `Ø ${dec(avgCost(profile.deck).toFixed(1))} Kraft`;
   renderDayRow();
   const w = profile.dayWins;
   $('#playInfo').innerHTML = w < P.DAY_CHESTS.length ? `Sieg bringt: Schicksalstruhe ${fates(P.DAY_CHESTS[w])}` : w < P.DAY_PRIZES ? `Sieg bringt: Siegprämie · heute ${w} von ${P.DAY_PRIZES}` : 'Heute alle Prämien geholt';
   const pi = P.passInfo(profile), ready = passReady();
   $('#passInfo').textContent = ready ? `${ready} bereit` : pi.done ? 'Stufe 90 ✓' : `Stufe ${pi.tier} · ${pi.into}/${pi.need}`;
-  $('#passFill').style.width = `${pi.done ? 100 : 100 * pi.into / pi.need}%`;
   $('#passDot').hidden = !ready; $('#passBtn').classList.toggle('go', ready > 0);
   $('#itemsInfo').textContent = profile.stash.length ? `${profile.stash.length} ${profile.stash.length === 1 ? 'Truhe' : 'Truhen'}` : `${fmt(P.jokerTotal(profile))} Joker`;
   $('#itemsDot').hidden = !profile.stash.length; $('#itemsBtn').classList.toggle('go', profile.stash.length > 0);
   $('#questBtn').classList.toggle('go', P.questsOpen(profile) > 0);
-  $('#arenaNo').textContent = `Arena ${profile.arena + 1}`;
   $('#arenaName').textContent = a.name;
   $('#trophyNum').textContent = fmt(profile.trophies);
   $('#trophyFill').style.width = next ? `${Math.max(0, Math.min(100, 100 * (profile.trophies - a.at) / (next.at - a.at)))}%` : '100%';
-  $('#arenaHint').textContent = next ? `Noch ${next.at - profile.trophies} Trophäen bis ${next.name}${next.unlock.length ? ' – dort warten neue Karten' : ''}` : 'Höchste Arena erreicht';
+  $('#arenaHint').textContent = next ? `Noch ${next.at - profile.trophies} bis ${next.name}` : 'Höher führt kein Weg mehr';
   for (const b of $('#levelSeg').children) b.classList.toggle('on', b.dataset.level === profile.level);
   const open = P.questsOpen(profile), left = profile.quests.filter(q => !q.claimed).length;
   $('#questInfo').textContent = open ? `${open} bereit` : left ? `${left} offen` : 'erledigt';
   $('#questDot').hidden = !open;
   $('#modeDot').hidden = !modiUi.dot();
-  const n = profile.wins + profile.losses + profile.draws;
-  $('#stats').textContent = n ? `${profile.wins} Siege · ${profile.losses} Niederlagen${profile.draws ? ` · ${profile.draws} Unentschieden` : ''}` : 'Zerstöre die Türme auf der anderen Seite der Furt.';
 }
 
 $('#levelSeg').addEventListener('click', e => { const l = e.target.dataset.level; if (!l) return; profile.level = l; save(); sfx('click'); renderHome(); });
@@ -511,8 +505,6 @@ $('#lvlPill').addEventListener('click', () => { sfx('click'); show('more'); });
 $('#questBtn').addEventListener('click', () => { sfx('click'); showQuests(); });
 $('#passBtn').addEventListener('click', () => { sfx('click'); wayView = 'pass'; roadSeen = false; show('road'); });
 $('#itemsBtn').addEventListener('click', () => { sfx('click'); showItems(); });
-$('#deckBtn').addEventListener('click', () => { sfx('click'); show('cards'); });
-$('#stageCv').addEventListener('pointerdown', e => { if (stage.poke(e.clientX, e.clientY)) sfx('click'); });
 $('#chestRow').addEventListener('click', e => { if (e.target.closest('.slot')) { sfx('click'); showFate(); } });
 
 // Tagessiege und Schicksalstruhen erklärt: was heute noch wartet, wie die Würfe fallen, was in den Truhen steckt
@@ -548,7 +540,7 @@ function showItems() {
   d.append(el('p', 'small hintLine', 'Fundorte: Runenkisten, Runenpfad, Schicksalstruhen mit vier und fünf Funken, Modus des Tages, Bosse, Laden und Saisonmarkt.'));
   d.append(el('div', 'sub', '<b>Weitere</b><span></span>'));
   const active = Object.keys(profile.boosts).filter(id => P.boosted(profile, id, Date.now()));
-  row('<span class="ico trank"></span>', 'Stärkungstränke', `${profile.potions}<small>/ ${P.POTION_CAP}</small>`, `heben eine Karte ${P.POTION_HOURS} Stunden auf die Stufe deines Hauptturms${active.length ? ` · gerade gestärkt: ${active.map(id => CARDS[id].name).join(', ')}` : ''}`);
+  row('<span class="ico trank"></span>', 'Stärkungstränke', `${profile.potions}<small>/ ${P.POTION_CAP}</small>`, `heben eine Karte ${P.POTION_HOURS} Stunden auf die Stufe deines Bergfrieds${active.length ? ` · gerade gestärkt: ${active.map(id => CARDS[id].name).join(', ')}` : ''}`);
   row('<span class="ico marke"></span>', 'Furtmarken', fmt(profile.season.marks), 'aus Spielmodi und Bosskämpfen · im Saisonmarkt (Laden) eintauschen · verfallen am Saisonende zu Gold');
   if (profile.stash.length) {
     d.append(el('div', 'sub', `<b>Truhenlager</b><span>${profile.stash.length} aus der Zeit der Truhenplätze</span>`));
@@ -589,7 +581,7 @@ function showQuests() {
 function showHelp(then) {
   const d = el('div', 'help', `<h3>So geht’s</h3>
 <ul>
-<li><b>Ziel:</b> Zerstöre mehr Türme als der Gegner. Fällt der <b>Hauptturm</b>, ist das Spiel sofort gewonnen.</li>
+<li><b>Ziel:</b> Zerstöre mehr Türme als der Gegner. Fällt der <b>Bergfried</b>, ist der Kampf sofort entschieden.</li>
 <li><b>Karten spielen:</b> Karte antippen und dann aufs Feld tippen – oder die Karte direkt aufs Feld ziehen. Truppen und Gebäude nur auf deine Hälfte, Zauber überallhin.</li>
 <li><b>Kraft:</b> Jede Karte kostet Kraft (blaue Zahl). Der Balken füllt sich von selbst, ab Minute 2 doppelt so schnell.</li>
 <li><b>Zeit:</b> 3 Minuten. Steht es dann gleich, gewinnt in der Verlängerung der nächste zerstörte Turm.</li>
@@ -598,7 +590,7 @@ function showHelp(then) {
 <li><b>Runenform:</b> Manche Karten lassen sich mit sechs Runenscherben erwecken. Danach erscheinen sie jedes zweite oder dritte Mal in einer stärkeren Form (violette Rauten auf der Karte).</li>
 <li><b>Fortschritt:</b> Siege bringen Trophäen, die ersten vier des Tages je eine Schicksalstruhe. Jede Krone füllt den Runenpfad der Saison; dazu kommen Trophäenweg, Sammlungsstufe und Tagesaufgaben. Im Laden gibt es täglich neue Angebote.</li>
 </ul>`);
-  const b = el('button', 'btn primary', then ? 'Los geht’s' : 'Alles klar');
+  const b = el('button', 'btn primary', then ? 'In den Kampf' : 'Verstanden');
   const row = el('div', 'btns one'); row.append(b); d.append(row);
   const done = () => { profile.seenHelp = true; save(); closeSheet(); sheetDismiss = null; if (then) then(); };
   b.addEventListener('click', () => { sfx('click'); done(); });
@@ -618,22 +610,32 @@ function renderDeck() {
   $('#upBox').hidden = !ups.length;
   $('#upSum').textContent = ups.length > 1 ? `${ups.length} Karten` : '';
   $('#upRow').replaceChildren(...ups.map(id => {
-    const b = el('button', 'upItem');
-    b.append(cardEl(id, { tag: 'div', lvl: profile.cards[id].lvl }), el('em', '', `<span class="ico coin"></span>${fmt(P.upgradeInfo(profile, id).gold)}`));
-    b.dataset.id = id;
+    const b = el('button', 'upItem press');
+    b.append(cardEl(id, { tag: 'div', rune: null }), el('em', '', `<span class="ico coin"></span>${fmt(P.upgradeInfo(profile, id).gold)}`));
+    b.dataset.id = id; b.setAttribute('aria-label', `${CARDS[id].name} auf Stufe ${profile.cards[id].lvl + 1} aufwerten`);
     return b;
   }));
-  $('#wishInfo').textContent = profile.wish ? `${CARDS[profile.wish].name} – in jeder Truhe` : 'noch keine gewählt';
-  $('#jokerNum').textContent = `${fmt(P.jokerTotal(profile))} Joker`;
-  const mast = P.masteryOpen(profile); // Kartenmeisterschaft: wartende Belohnungen auf einen Griff
+  // Feldherr über dem Deck: er zieht mit diesem Heer
+  const H = FELDHERREN[profile.feld.held] || FELDHERREN[FELDHERR_IDS[0]];
+  $('#fuehrer').innerHTML = `<span class="fh ${profile.feld.held}"></span><span><b>${H.name}</b><small><strong>${H.befehl}.</strong> ${H.text}</small></span><span class="ico pfeilR"></span>`;
+  $('#fuehrer').setAttribute('aria-label', `${H.name} führt dein Heer. Antippen, um den Feldherrn zu wechseln`);
+  // Vorrat: Wunschkarte, Joker und Sonderdinge, wartende Belohnungen der Kartenmeisterschaft
+  const w = profile.wish && CARDS[profile.wish] ? profile.wish : '';
+  $('#wishBtn').innerHTML = `${w ? `<img src="${artUrl(w)}" alt="">` : '<span class="ico star"></span>'}<span><b>Wunschkarte</b><small>${w ? `${CARDS[w].name} steckt in jeder Truhe` : 'Noch keine gewählt'}</small></span><span class="ico pfeilR"></span>`;
+  $('#jokerNum').textContent = [`${fmt(P.jokerTotal(profile))} Joker`, ...(profile.wild ? [`${profile.wild} ${profile.wild === 1 ? 'Wanderscherbe' : 'Wanderscherben'}`] : []), ...(profile.potions ? [`${profile.potions} ${profile.potions === 1 ? 'Trank' : 'Tränke'}`] : [])].join(', ');
+  const mast = P.masteryOpen(profile);
   $('#mastBtn').hidden = !mast.length;
-  $('#mastInfo').textContent = `${mast.length} ${mast.length === 1 ? 'Belohnung' : 'Belohnungen'} · ${fmt(mast.reduce((s, id) => s + P.masteryInfo(profile, id).next.gold, 0))} Gold`;
-  $('#avgCost').textContent = `Ø ${dec(avgCost(profile.deck).toFixed(1))} Kraft`;
+  $('#mastInfo').textContent = `${mast.length} ${mast.length === 1 ? 'Belohnung wartet' : 'Belohnungen warten'}: ${fmt(mast.reduce((s, id) => s + P.masteryInfo(profile, id).next.gold, 0))} Gold`;
   const seg = $('#slotSeg');
-  seg.replaceChildren(...Array.from({ length: P.DECK_SLOTS }, (_, i) => { const b = el('button', i === profile.slot ? 'on' : '', profile.names[i]); b.dataset.slot = i; return b; }));   // das gewählte noch einmal antippen: umbenennen und kopieren
+  seg.replaceChildren(...Array.from({ length: P.DECK_SLOTS }, (_, i) => { const b = el('button', i === profile.slot ? 'on' : '', `${esc(profile.names[i])}<small>${dec(avgCost(profile.decks[i]).toFixed(1))} Kraft im Schnitt</small>`); b.dataset.slot = i; return b; }));   // das gewählte noch einmal antippen: umbenennen und kopieren
+  $('#heer').classList.toggle('waehlt', !!swap);
   const hint = $('#swapHint');
   hint.hidden = !swap;
-  if (swap) hint.textContent = `Tippe die Deck-Karte an, die ${CARDS[swap].name} ersetzen soll.`;
+  if (swap) {
+    const no = el('button', 'zurueck', '<span class="ico zu"></span>'); no.setAttribute('aria-label', 'Abbrechen');
+    no.addEventListener('click', () => { sfx('click'); swap = null; renderDeck(); });
+    hint.replaceChildren(cardEl(swap, { tag: 'div', rune: null, fx: '' }), el('span', '', `Welche Karte weicht für <b>${CARDS[swap].name}</b>?`), no);
+  }
   const meter = id => { const c = profile.cards[id], u = P.upgradeInfo(profile, id); return u.max ? 0 : Math.max(0.001, c.n / u.copies); };
   const dg = $('#deckGrid'); dg.replaceChildren(); dg.classList.remove('calm'); $('#collGrid').classList.remove('calm');
   profile.deck.forEach((id, i) => {
@@ -643,38 +645,47 @@ function renderDeck() {
     if (swap) e.classList.add('pick');
     if (sl) {
       e.classList.add('dslot', `slot-${sl.kind}`); if (!open) e.classList.add('slot-closed'); if (form || rune || hero) e.classList.add('live');
-      e.dataset.slot = !open ? `ab Arena ${sl.arena + 1}` : form ? 'Held aktiv' : hero ? 'Held' : rune ? 'Rune aktiv' : sl.name;   // steht unter der Karte: was dieser Platz gerade bewirkt
+      e.append(el('span', 'platz', !open ? `ab Arena ${sl.arena + 1}` : form || hero ? 'Als Held' : rune ? 'In Runenform' : sl.name));   // steht unter der Karte: was dieser Platz gerade bewirkt
     }
     if (P.hasRune(profile, id) && !P.runeActive(profile, id)) e.classList.add('rune-asleep'); // erweckt, aber nicht auf einem Runenplatz
     dg.append(e);
   });
-  let legend = $('#slotLegend');
-  if (!legend) { legend = el('p', 'slotLegend'); legend.id = 'slotLegend'; dg.after(legend); legend.addEventListener('click', () => legend.classList.toggle('open')); }   // die lange Erklärung erst auf Antippen
-  legend.innerHTML = P.SPECIAL_SLOTS.map((sl, i) => `<span class="${P.slotOpen(profile, i) ? '' : 'off'}"><i class="k ${sl.kind}"></i>Platz ${i + 1}: ${sl.name}${P.slotOpen(profile, i) ? '' : ` (ab Arena ${sl.arena + 1})`}</span>`).join('')
-    + '<small><b>Karte gedrückt halten und ziehen:</b> auf eine Deck-Karte gelegt, tauscht sie mit ihr den Platz oder ersetzt sie.<br>Goldene Krone an der Karte: Sie hat eine Heldenform. Violette Raute: Sie hat eine Runenform. Blass heißt: noch nicht freigeschaltet.<br>Die Runenform spielt nur auf dem Runenplatz und dem freien Platz, Helden und Heldenformen nur auf dem Heldenplatz und dem freien Platz.</small>';
-  // Türme: die gewählte Art gilt für beide Außentürme; der Hauptturm steigt mit den Kartenstufen
-  { const t = P.towerInfo(profile); $('#towerInfo').textContent = t.max ? `Hauptturm: Stufe ${t.lvl}` : `Hauptturm: Stufe ${t.lvl} · nächste: ${t.have} / ${t.need} Karten ab Stufe ${t.at}`; }
+  // Türme: die gewählte Art gilt für beide Außentürme; der Bergfried steigt mit den Kartenstufen
+  { const t = P.towerInfo(profile); $('#towerInfo').textContent = `Bergfried Stufe ${t.lvl}`; $('#towerText').textContent = `Die gewählte Art steht auf beiden Seiten.${t.max ? '' : ` Der Bergfried steigt, sobald ${t.need} Karten Stufe ${t.at} haben, bisher sind es ${t.have}.`}`; }
   $('#towerGrid').replaceChildren(...TOWER_IDS.map(id => {
     if (!profile.cards[id]) return cardEl(id, { locked: P.unlockArena(id) });
     const e = cardEl(id, { lvl: profile.cards[id].lvl, meter: meter(id), wish: profile.wish === id });
-    if (profile.towerSel === id) { e.classList.add('sel'); e.append(el('span', 'selMark', '✓')); }
+    if (profile.towerSel === id) { e.classList.add('sel'); e.append(el('span', 'platz', 'Aufgestellt')); }
     return e;
   }));
   const chips = $('#filterChips');
   chips.replaceChildren(...Object.entries(FILTERS).map(([k, [label]]) => { const b = el('button', k === filter ? 'on' : '', label); b.dataset.f = k; return b; }));
-  $('#sortChips').replaceChildren(el('small', '', 'Sortieren'), ...Object.entries(SORTS).map(([k, [label]]) => { const b = el('button', k === sort ? 'on' : '', label); b.dataset.s = k; return b; }));
+  $('#sortChips').replaceChildren(...Object.entries(SORTS).map(([k, [label]]) => { const b = el('button', k === sort ? 'on' : '', label); b.dataset.s = k; return b; }));
   const cg = $('#collGrid'); cg.replaceChildren();
   const all = P.ARENAS.flatMap(a => a.unlock).filter(id => CARDS[id].type !== 'tower' && !profile.deck.includes(id) && FILTERS[filter][1](CARDS[id], id));
-  if (SORTS[sort][1]) { const own = all.filter(id => profile.cards[id]).sort(SORTS[sort][1]), rest = all.filter(id => !profile.cards[id]).sort(SORTS[sort][1]); all.splice(0, all.length, ...own, ...rest); } // eigene Karten zuerst
-  for (const id of all) cg.append(profile.cards[id] ? cardEl(id, { lvl: profile.cards[id].lvl, meter: meter(id), wish: profile.wish === id }) : cardEl(id, { locked: P.unlockArena(id) }));
-  if (!all.length) cg.append(el('p', 'empty', 'Keine weiteren Karten in dieser Auswahl.'));
+  const own = all.filter(id => profile.cards[id]), rest = all.filter(id => !profile.cards[id]);   // eigene Karten zuerst
+  if (SORTS[sort][1]) { own.sort(SORTS[sort][1]); rest.sort(SORTS[sort][1]); }
+  for (const id of own) cg.append(cardEl(id, { lvl: profile.cards[id].lvl, meter: meter(id), wish: profile.wish === id }));
+  if (!own.length) cg.append(el('p', 'empty', rest.length ? 'Aus dieser Auswahl hast du noch keine weitere Karte.' : 'Alle Karten dieser Auswahl stehen in deinem Deck.'));
+  if (rest.length) cg.append(el('p', 'teiler', `<b>Noch nicht gefunden</b>${rest.length === 1 ? 'Eine Karte wartet' : `${rest.length} Karten warten`} in späteren Arenen.`));
+  for (const id of rest) cg.append(cardEl(id, { locked: P.unlockArena(id) }));
   $('#collCount').textContent = `${Object.keys(profile.cards).filter(id => CARDS[id].type !== 'tower').length} von ${CARD_IDS.length} Karten`;
 }
 $('#upRow').addEventListener('click', e => { const b = e.target.closest('.upItem'); if (b) doUpgrade(b.dataset.id, false); });
+$('#fuehrer').addEventListener('click', () => { sfx('click'); feldUi.wahl(() => { closeSheet(); sheetDismiss = null; renderDeck(); }); });
+$('#deckBtn').addEventListener('click', () => { sfx('click'); deckTools(); });
+// Was die ersten drei Plätze des Decks bewirken
+$('#platzBtn').addEventListener('click', () => {
+  sfx('click');
+  const what = { rune: 'Eine Karte mit erweckter Runenform spielt sie nur hier aus.', hero: 'Nur hier darf ein Held stehen. Auch eine Karte mit freigeschalteter Heldenform zieht hier als Held aus.', wild: 'Nimmt eins von beidem: Runenform, Held oder Heldenform.' };
+  const d = el('div', 'plaetze', P.SPECIAL_SLOTS.map((sl, i) => `<div class="pz ${sl.kind}${P.slotOpen(profile, i) ? '' : ' zu'}"><i>${i + 1}</i><span><b>${sl.name}</b><small>${what[sl.kind]}${P.slotOpen(profile, i) ? '' : ` Öffnet sich in Arena ${sl.arena + 1}.`}</small></span></div>`).join('')
+    + '<div class="pz zeichen"><i class="ico held"></i><span><b>Krone am Rand</b><small>Die Karte hat eine Heldenform. Grau heißt: noch nicht freigeschaltet.</small></span></div><div class="pz zeichen"><i class="ico rune"></i><span><b>Rune am Rand</b><small>Die Karte hat eine Runenform. Der Stein färbt sich mit jeder Scherbe, bis die Form erwacht.</small></span></div><p class="small">Zum Umstellen eine Karte gedrückt halten und auf eine andere ziehen.</p>');
+  simpleSheet('Die Plätze im Heer', d, false);
+});
 $('#wishBtn').addEventListener('click', () => {
   sfx('click');
   if (profile.wish) { showCard(profile.wish); return; }
-  simpleSheet('Wunschkarte', el('p', 'center', 'Wähle eine Karte, die du schneller aufwerten willst: Sie steckt dann in <b>jeder Truhe</b> und bekommt dort den größten Stapel.<br><br>Tippe dazu eine Karte an und wähle „Als Wunschkarte“.'));
+  simpleSheet('Wunschkarte', el('p', '', 'Eine Karte, die du schneller aufwerten willst, steckt als Wunschkarte in <b>jeder Truhe</b> und bekommt dort den größten Stapel. Tippe dazu eine Karte an und wähle „Als Wunschkarte“.'), false);
 });
 $('#jokerBtn').addEventListener('click', () => { sfx('click'); showItems(); });
 $('#mastBtn').addEventListener('click', () => { // alle gemeisterten Schritte abholen (eine Karte kann mehrere haben)
@@ -694,7 +705,7 @@ $('#deckGrid').addEventListener('click', e => {
     if (!P.canPlace(profile, swap, at)) { // Helden stehen nur auf dem Heldenplatz und dem freien Platz
       const hp = P.heroPlaces(profile.arena);
       sfx('error'); flash(c);
-      $('#swapHint').textContent = hp.length ? `Ein Held steht nur auf dem Heldenplatz${hp.length > 1 ? ' oder dem freien Platz' : ''} – tippe die Karte dort an.` : `Der Heldenplatz öffnet sich in Arena ${P.SPECIAL_SLOTS[1].arena + 1}.`;
+      $('#swapHint > span').textContent = hp.length ? `Ein Held steht nur auf dem Heldenplatz${hp.length > 1 ? ' oder dem freien Platz' : ''}. Tippe die Karte dort an.` : `Der Heldenplatz öffnet sich in Arena ${P.SPECIAL_SLOTS[1].arena + 1}.`;
       return;
     }
     profile.deck[at] = swap; swap = null; save(); renderDeck(); return;
@@ -733,9 +744,8 @@ function ddDown(e) {
 }
 function ddBegin(d) {
   d.live = true;
-  if (swap) { swap = null; $('#swapHint').hidden = true; for (const c of deckGrid.children) c.classList.remove('pick'); }
+  if (swap) { swap = null; $('#swapHint').hidden = true; $('#heer').classList.remove('waehlt'); for (const c of deckGrid.children) c.classList.remove('pick'); }
   const f = d.card.cloneNode(true); f.classList.remove('pick', 'shake'); f.classList.add('float', 'lift');
-  const from = d.card.querySelector('canvas'), to = f.querySelector('canvas'); if (from && to) to.getContext('2d').drawImage(from, 0, 0);   // das Bild einer Zeichenfläche wandert beim Klonen nicht mit
   f.style.width = `${d.card.offsetWidth}px`; f.style.height = `${d.card.offsetHeight}px`;
   document.body.append(f); d.el = f;
   d.card.classList.add('dragSrc'); document.body.classList.add('ddLive');
@@ -807,7 +817,7 @@ for (const g of [deckGrid, collGrid]) g.addEventListener('contextmenu', e => e.p
 $('#tabCards').addEventListener('click', e => { if (performance.now() < ddClick) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 const SPEED_NAME = v => (v <= 1.0 ? 'Langsam' : v <= 1.4 ? 'Mittel' : v <= 2.0 ? 'Schnell' : 'Sehr schnell'); // 0,9 · 1,2 · 1,8 · 2,4 Felder je Sekunde
-const SPAWN_NAME = new Proxy({ wicht: ['Wicht', 'Wichte'] }, { get: (t, k) => t[k] || UNIT_NAMES[k] || [k, k] }); // Kurzformen für die Wertetabelle
+const SPAWN_NAME = new Proxy({ wicht: ['Goblin', 'Goblins'] }, { get: (t, k) => t[k] || UNIT_NAMES[k] || [k, k] }); // Kurzformen für die Wertetabelle
 function statRows(id, lvl) {
   const c = CARDS[id], m = sim.cardMult(lvl), up = lvl < P.MAX_LEVEL ? sim.cardMult(lvl + 1) : 0;
   const rows = [];
@@ -837,7 +847,7 @@ function statRows(id, lvl) {
     if (c.amp) rows.push(['Gegner nehmen', `+${Math.round((c.amp - 1) * 100)} % Schaden`, '']);
     if (c.curse) rows.push(['Gefallene werden', SPAWN_NAME[c.curse][1], '']);
     if (c.clone) { rows.push(['Verdoppelt', 'eigene Truppen im Kreis', '']); rows.push(['Abbild', '1 Leben, voller Schaden', '']); }
-    if (c.pulses) { scaled('Stoß bei 1 Gegner', c.pulses.dmg[0]); scaled('bei 2 bis 4', c.pulses.dmg[1]); scaled('ab 5', c.pulses.dmg[2]); rows.push(['Stöße', `${c.pulses.n} · jede Sekunde`, '']); }
+    if (c.pulses) { scaled('Stoß bei 1 Gegner', c.pulses.dmg[0]); scaled('bei 2 bis 4', c.pulses.dmg[1]); scaled('ab 5', c.pulses.dmg[2]); rows.push(['Stöße', `${c.pulses.n} · alle ${dec(c.pulses.every)} s`, '']); }
     if (c.summonOver) { rows.push(['Bringt', `${c.summonOver.count} ${SPAWN_NAME[c.summonOver.unit][1]}`, '']); rows.push(['Takt', `alle ${dec(c.summonOver.every)} s einer`, '']); scaled(`${SPAWN_NAME[c.summonOver.unit][0]}: Schaden`, UNITS[c.summonOver.unit].dmg); scaled(`${SPAWN_NAME[c.summonOver.unit][0]}: Leben`, UNITS[c.summonOver.unit].hp); }
     if (c.rollSpawn) { rows.push(['Bringt', `${c.rollSpawn.count} ${SPAWN_NAME[c.rollSpawn.unit][0]}`, '']); scaled(`${SPAWN_NAME[c.rollSpawn.unit][0]}: Leben`, UNITS[c.rollSpawn.unit].hp); }
     if (c.ownSide) rows.push(['Wirken', 'nur auf eigener Seite', '']);
@@ -851,7 +861,7 @@ function statRows(id, lvl) {
     if (c.knock) rows.push(['Rückstoß', `${dec(c.knock)} Felder${c.knockOut ? ' von der Mitte weg' : ''}`, '']);
     if (c.pull) rows.push(['Zieht', 'Truppen zur Mitte', '']);
     if (!c.roll && c.radius) rows.push(['Radius', `${dec(c.radius)} Felder`, '']);
-    if (c.fly) rows.push(['Fliegt vom Hauptturm', `${dec(c.fly)} Felder je Sekunde`, '']);
+    if (c.fly) rows.push(['Fliegt vom Bergfried', `${dec(c.fly)} Felder je Sekunde`, '']);
     return rows;
   }
   const u = UNITS[c.unit], s = u.spawn ? UNITS[u.spawn.unit] : null;
@@ -934,7 +944,7 @@ function showCard(id) {
   // Werte: bei einer eigenen Karte unter der Höchststufe steht in jeder Zeile, die wächst, „alt → neu“ mit dem Zuwachs
   const rows = statRows(id, lvl), nextRows = own && lvl < P.MAX_LEVEL ? statRows(id, lvl + 1) : null;
   if (nextRows) panes.werte.append(el('div', 'lvlLine', `<span>Stufe ${lvl}</span><i>→</i><b>Stufe ${lvl + 1}</b><small>Vorschau der Aufwertung</small>`));
-  // Werteliste: kompakt in zwei Spalten, farbig nach Art des Werts; die Werte einer zweiten Einheit („Dornwerfer: …“) stehen als eigene Gruppe darunter
+  // Werteliste: kompakt in zwei Spalten, farbig nach Art des Werts; die Werte einer zweiten Einheit („Speergoblin: …“) stehen als eigene Gruppe darunter
   const KINDS = [[/Leben|Schild/, 'hp'], [/Schaden|Stich|Stoß|Heil|Blitz|Rückschlag|Splitter/, 'dmg'], [/tempo|Takt|schneller/i, 'spd'], [/Reichweite|Radius|Weite|Rollt|Breite|Fliegt/, 'rng'], [/Ziele|Trifft|Anzahl|Bringt/, 'tgt']];
   const cellOf = ([k, v, plus], i, label) => {
     const nv = nextRows && nextRows[i] && nextRows[i][0] === k ? nextRows[i][1] : v, kind = (KINDS.find(([re]) => re.test(label)) || [0, 'misc'])[1], wide = String(v).replace(/<[^>]+>/g, '').length > 15 ? ' wide' : '';
@@ -980,10 +990,10 @@ function showCard(id) {
     if (m.next) mb.append(el('div', `meterBig${m.can ? ' ok' : ''}`, `<i style="width:${Math.min(100, 100 * m.played / m.next.need)}%"></i>`));
     if (m.can) { const b = el('button', 'btn primary', `Abholen <span class="ico coin"></span>${m.next.gold}`); b.addEventListener('click', () => { const r = P.claimMastery(profile, id); if (!r) return; save(); collectFx(b, r); render(); showCard(id); }); mb.append(b); }
     panes.werte.append(mb);
-    // Stärkungstrank: drei Stunden lang zählt die Karte im Kampf mit der Stufe des Hauptturms
+    // Stärkungstrank: drei Stunden lang zählt die Karte im Kampf mit der Stufe des Bergfrieds
     const now = Date.now(), on = P.boosted(profile, id, now), tl = P.towerLevel(profile);
     if (on || profile.potions > 0) {
-      const pb = el('div', `extra potionBox${on ? ' on' : ''}`, `<b><span class="ico trank"></span>Stärkungstrank</b><small>${on ? `wirkt noch ${Math.max(1, Math.ceil((profile.boosts[id] - now) / 60000))} Min. · die Karte kämpft auf Stufe ${P.boostLevel(profile, id, now)}` : tl > lvl ? `hebt die Karte ${P.POTION_HOURS} Stunden lang auf Stufe ${tl} (Stufe deines Hauptturms)` : `wirkt erst, wenn dein Hauptturm (Stufe ${tl}) über der Karte liegt`}</small>`);
+      const pb = el('div', `extra potionBox${on ? ' on' : ''}`, `<b><span class="ico trank"></span>Stärkungstrank</b><small>${on ? `wirkt noch ${Math.max(1, Math.ceil((profile.boosts[id] - now) / 60000))} Min. · die Karte kämpft auf Stufe ${P.boostLevel(profile, id, now)}` : tl > lvl ? `hebt die Karte ${P.POTION_HOURS} Stunden lang auf Stufe ${tl} (Stufe deines Bergfrieds)` : `wirkt erst, wenn dein Bergfried (Stufe ${tl}) über der Karte liegt`}</small>`);
       if (!on) { const b = el('button', 'btn', `Trank einsetzen <em>${profile.potions}</em>`); b.disabled = tl <= lvl; b.addEventListener('click', () => { if (!P.usePotion(profile, id, Date.now())) { sfx('error'); return; } save(); sfx('rune'); render(); showCard(id); }); pb.append(b); }
       panes.werte.append(pb);
     }
@@ -1024,7 +1034,7 @@ function showCard(id) {
       b.disabled = on;
       b.addEventListener('click', () => { P.setTower(profile, id); save(); sfx('deploy'); render(); showCard(id); });
       btns.append(b);
-      d.insertBefore(el('p', 'center small', `Gilt für beide Außentürme. Der Hauptturm steigt mit deinen Karten: jetzt Stufe ${P.towerLevel(profile)}, ${towerNext()}.`), d.querySelector('.upline, .notice') || null);
+      d.insertBefore(el('p', 'center small', `Gilt für beide Außentürme. Der Bergfried steigt mit deinen Karten: jetzt Stufe ${P.towerLevel(profile)}, ${towerNext()}.`), d.querySelector('.upline, .notice') || null);
     } else if (!profile.deck.includes(id)) {
       const b = el('button', 'btn', 'Ins Deck');
       b.addEventListener('click', () => { sfx('click'); swap = id; closeSheet(); show('cards'); $('#tabCards .scroll').scrollTop = 0; });
@@ -1060,7 +1070,7 @@ function doUpgrade(id, reopen) {
   const changes = before.map((a, i) => [a[0], a[1], after[i] ? after[i][1] : a[1]]).filter(c => c[1] !== c[2]).slice(0, 4);
   const notes = [];
   if (r.shards) notes.push(P.hasRune(profile, id) ? ['rune', 'Runenform erweckt!'] : ['shard', `+${r.shards} Runenscherben · ${P.runeInfo(profile, id).have} / ${P.RUNE_SHARDS}`]);
-  if (r.tower) notes.push(['turm', `Hauptturm Stufe ${r.tower.lvl} – dazu ${fmt(r.tower.cards)} Karten für den Wachturm und ${fmt(r.tower.gold)} Gold`]);   // nicht „lvl“: so heißt schon die Raute der Kopfzeile
+  if (r.tower) notes.push(['turm', `Bergfried Stufe ${r.tower.lvl} – dazu ${fmt(r.tower.cards)} Karten für den Wachturm und ${fmt(r.tower.gold)} Gold`]);   // nicht „lvl“: so heißt schon die Raute der Kopfzeile
   playUpgrade(id, from, r.lvl, changes, notes, () => { render(); if (reopen) showCard(id); });
 }
 // Runenform erweckt: dieselbe Bühne in Violett
@@ -1128,113 +1138,109 @@ function bought(src, got) {
 }
 // Kasse der Kauf-Simulation: Angebot, Preis, deutlicher Hinweis – dann eine kurze „Zahlung“ und die Gutschrift
 function simCheckout(o, src) {
-  const parts = o.give.map(r => rewardParts(r, profile.arena));
-  const d = el('div', 'simPay');
-  d.append(el('h3', '', 'Kauf-Simulation'), el('div', 'simItem', `<span class="packIcons">${parts.map(pt => pt.ico).join('')}</span><b>${o.name}</b><small>${parts.map(pt => pt.name).join(' · ')}</small>`),
-    el('div', 'simPrice', `<span>Preis</span><b>${P.euro(o.cents)}</b>`), el('p', 'simHint', 'Das ist nur gespielt: Es wird kein Geld abgebucht und nichts gespeichert außer der Summe in deinem Profil.'));
-  const btns = el('div', 'btns'), no = el('button', 'btn', 'Abbrechen'), yes = el('button', 'btn primary', `Kaufen · ${P.euro(o.cents)}`);
+  const d = el('div', 'kasse', `<h3>${o.pack ? o.name : `${fmt(o.give[0].n)} Runensplitter`}</h3>`);
+  for (const r of o.give) { const pt = rewardParts(r, profile.arena); d.append(el('div', 'mile lose', `<span class="wb">${pt.ico}</span><span class="what">${pt.name}</span>`)); }
+  d.append(el('div', 'kasseSumme', `<span>Zu zahlen</span><b>${P.euro(o.cents)}</b>`), el('p', 'small', 'Das ist nur gespielt. Es wird kein Geld abgebucht und nichts gespeichert außer der Summe in deinem Profil.'));
+  const btns = el('div', 'btns'), no = el('button', 'btn', 'Abbrechen'), yes = el('button', 'btn primary', 'Kaufen (gespielt)');
   no.addEventListener('click', () => { sfx('click'); closeSheet(); });
   yes.addEventListener('click', () => {
     if (yes.disabled) return;
-    yes.disabled = no.disabled = true; yes.innerHTML = '<span class="spin"></span>Zahlung wird geprüft …'; sfx('click');
-    setTimeout(() => { const got = P.buySim(profile, o.id); closeSheet(); if (got) { toast(`Gekauft (simuliert): ${o.name}`, 1800); sfx('kasse'); bought($(`[data-sim="${o.id}"]`) || src, got); } }, 1100);
+    yes.disabled = no.disabled = true; yes.innerHTML = '<span class="spin"></span>Einen Moment'; sfx('click');
+    setTimeout(() => { const got = P.buySim(profile, o.id); closeSheet(); if (got) { toast(`Gekauft: ${o.pack ? o.name : `${fmt(o.give[0].n)} Runensplitter`}`, 1800); sfx('kasse'); bought($(`[data-sim="${o.id}"]`) || src, got); } }, 1100);
   });
   btns.append(no, yes); d.append(btns);
   openSheet(d);
 }
+// Drei Stände: der Krämer (Gold und Splitter), der Saisonmarkt (Furtmarken) und die Schatzkammer (Kauf-Simulation)
+let shopView = 'kraemer';
+const LAEDEN = { kraemer: 'Krämer', markt: 'Saisonmarkt', schatz: 'Schatzkammer' };
+$('#shopSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sfx('tab'); shopView = b.dataset.laden; renderShop(); $('#shopBody').scrollTop = 0; });
+// Preisschild aus Pergament; „arm“ heißt: dafür reicht es gerade nicht
+const preis = (ico, n, arm) => `<em class="preis${arm ? ' arm' : ''}">${ico ? `<span class="ico ${ico}"></span>` : ''}${typeof n === 'number' ? fmt(n) : n}</em>`;
+const vergeben = text => `<em class="vergeben">${text}</em>`;
+// Eine Ware als Zeile: Bild, Name, ein Satz, Preis. kauf() liefert die Beute oder null, wenn es nicht reicht.
+function ware(ico, name, text, ende, kauf) {
+  const b = el('button', 'ware', `<span class="wb">${ico}</span><span class="wt"><b>${name}</b><small>${text}</small></span>${ende}`);
+  if (kauf) b.addEventListener('click', () => { if (kauf(b) === null) { sfx('error'); flash(b); } }); else { b.disabled = true; b.classList.add('fort'); }
+  return b;
+}
+const shopHead = (body, t, s) => body.append(el('div', 'sub', `<b>${t}</b><span>${s || ''}</span>`));
 function renderShop() {
-  const body = $('#shopBody'); body.replaceChildren();
-  const head = (t, s) => body.append(el('div', 'sub', `<b>${t}</b><span>${s || ''}</span>`));
-  head('Tagesgeschenk', `neu in ${untilMidnight()}`);
-  const gift = el('button', `offer wide${profile.shop.gift ? ' sold' : ''}`, `<span class="chestIco los f1"></span><span><b>${P.giftGold(profile)} Gold · ${P.GIFT_GEMS} Runensplitter · Schicksalstruhe</b><small>${profile.shop.gift ? 'Heute schon abgeholt' : 'Jeden Tag einmal gratis'}</small></span><em>${profile.shop.gift ? '✓' : 'Abholen'}</em>`);
-  gift.disabled = profile.shop.gift;
-  gift.addEventListener('click', () => { const r = P.claimGift(profile); if (!r) return; save(); collectFx(gift, { gold: r.gold, gems: r.gems }); lootSheet('Schicksalstruhe', r.lucky, 'aus dem Tagesgeschenk', 'los'); });
-  body.append(gift);
+  $('#shopSeg').replaceChildren(...Object.entries(LAEDEN).map(([k, label]) => { const b = el('button', k === shopView ? 'on' : '', label); b.dataset.laden = k; return b; }));
+  const body = $('#shopBody'); body.replaceChildren(); body.dataset.laden = shopView;
+  ({ kraemer: renderKraemer, markt: renderMarkt, schatz: renderSchatz })[shopView](body);
+}
+function renderKraemer(body) {
+  const zahlt = r => { if (!r) return null; save(); sfx('buy'); return r; };
+  // Tagesgeschenk: solange es daliegt, die Hauptsache des Ladens; danach nur noch eine Zeile
+  if (profile.shop.gift) body.append(el('p', 'gabeWeg', `<span class="ico haken"></span>Das Tagesgeschenk ist abgeholt. Das nächste liegt in ${untilMidnight()} bereit.`));
+  else {
+    const gift = el('div', 'gabe', `<span class="chestIco los f1"></span><span><b>Heute liegt bereit</b><small>${P.giftGold(profile)} Gold, ${P.GIFT_GEMS} Runensplitter und eine Schicksalstruhe</small></span>`), b = el('button', 'btn primary', 'Abholen');
+    b.addEventListener('click', () => { const r = P.claimGift(profile); if (!r) return; save(); collectFx(gift, { gold: r.gold, gems: r.gems }); lootSheet('Schicksalstruhe', r.lucky, 'aus dem Tagesgeschenk', 'los'); });
+    gift.append(b); body.append(gift);
+  }
 
-  head('Angebote des Tages', 'Karten gegen Gold');
-  const grid = el('div', 'offers');
+  shopHead(body, 'Angebote des Tages', `Neue Karten in ${untilMidnight()}`);
+  const grid = el('div', 'auslage');
   for (const o of P.shopOffers(profile)) {
-    const b = el('button', `offer${o.sold ? ' sold' : ''}`);
-    b.append(cardEl(o.id, { tag: 'div' }), el('b', 'n', `× ${o.n}`), el('em', profile.gold < o.gold && !o.sold ? 'poor' : '', o.sold ? 'Gekauft' : `<span class="ico coin"></span>${fmt(o.gold)}`));
-    b.addEventListener('click', () => {
-      if (o.sold) return;
-      if (profile.gold < o.gold) { sfx('error'); flash(b); return; }
-      const r = P.buyOffer(profile, o.i);
-      if (r) { save(); sfx('buy'); collectFx(b, r); render(); }
-    });
+    const b = el('button', `posten${o.sold ? ' fort' : ''}`), arm = profile.gold < o.gold;
+    b.append(cardEl(o.id, { tag: 'div', rune: null }), el('span', 'stk', `${o.n} Stück`)); b.insertAdjacentHTML('beforeend', o.sold ? vergeben('Gekauft') : preis('coin', o.gold, arm)); b.disabled = o.sold;
+    b.addEventListener('click', () => { const r = arm ? null : zahlt(P.buyOffer(profile, o.i)); if (!r) { sfx('error'); flash(b); return; } collectFx(b, r); render(); });
     grid.append(b);
   }
   body.append(grid);
 
-  head('Truhen und Kisten', 'gegen Runensplitter');
-  const chests = el('div', 'offers two');
+  shopHead(body, 'Truhen', 'Je mehr Funken zu Beginn, desto wertvoller der Inhalt');
+  const regal = el('div', 'regal');
   P.SHOP_BOXES.forEach((x, i) => {
-    const pt = rewardParts(x);
-    const b = el('button', 'offer chestOffer', `${pt.ico}<b>${x.t === 'runebox' ? 'Runenkiste' : 'Schicksalstruhe'}</b><small>${x.t === 'runebox' ? '1, 2 oder 6 Runenscherben' : `beginnt mit ${fates(x.s)}`}</small><em class="${profile.gems < x.gems ? 'poor' : ''}"><span class="ico gem"></span>${x.gems}</em>`);
-    b.addEventListener('click', () => {
-      if (profile.gems < x.gems) { sfx('error'); flash(b); return; }
-      collected(b, P.buyBox(profile, i));
-    });
-    chests.append(b);
+    const b = el('button', 'fach', `${rewardParts(x).ico}<span class="brett"></span><small>${x.t === 'runebox' ? 'Runenkiste' : fates(x.s, 5)}</small>${preis('gem', x.gems, profile.gems < x.gems)}`);
+    b.setAttribute('aria-label', x.t === 'runebox' ? `Runenkiste mit 1, 2 oder 6 Runenscherben für ${x.gems} Runensplitter` : `Schicksalstruhe mit ${x.s} Funken für ${x.gems} Runensplitter`);
+    b.addEventListener('click', () => { if (profile.gems < x.gems) { sfx('error'); flash(b); return; } collected(b, P.buyBox(profile, i)); });
+    regal.append(b);
   });
-  body.append(chests);
+  body.append(regal);
 
-  head('Sonderdinge', `${profile.wild} Wanderscherben · ${profile.potions} Tränke`);
-  const full = profile.wild >= P.WILD_CAP;
-  const wild = el('button', `offer wide${profile.shop.wild || full ? ' sold' : ''}`, `<span class="ico wild big"></span><span><b>Wanderscherbe</b><small>${profile.shop.wild ? 'Heute schon gekauft' : full ? `Vorrat voll (${P.WILD_CAP})` : 'Passt auf jede Karte mit Runenform · eine am Tag'}</small></span><em class="${profile.gems < P.WILD_PRICE && !profile.shop.wild ? 'poor' : ''}">${profile.shop.wild ? '✓' : `<span class="ico gem"></span>${P.WILD_PRICE}`}</em>`);
-  wild.id = 'wildOffer';
-  wild.addEventListener('click', () => { if (profile.shop.wild || full) return; const r = P.buyWild(profile); if (r) { save(); sfx('buy'); collectFx(wild, r); render(); } else { sfx('error'); flash(wild); } });
-  body.append(wild);
-  const pfull = profile.potions >= P.POTION_CAP;
-  const potion = el('button', `offer wide${pfull ? ' sold' : ''}`, `<span class="ico trank big"></span><span><b>Stärkungstrank</b><small>${pfull ? `Vorrat voll (${P.POTION_CAP})` : `Hebt eine Karte ${P.POTION_HOURS} Stunden auf die Stufe deines Hauptturms`}</small></span><em class="${profile.gems < P.POTION_PRICE ? 'poor' : ''}"><span class="ico gem"></span>${P.POTION_PRICE}</em>`);
-  potion.id = 'potionOffer';
-  potion.addEventListener('click', () => { if (pfull) return; const r = P.buyPotion(profile); if (r) { save(); sfx('buy'); collectFx(potion, r); render(); } else { sfx('error'); flash(potion); } });
-  body.append(potion);
-  const gold = el('button', 'offer wide', `<span class="ico coin big"></span><span><b>${P.GOLD_PACK.gold} Gold</b><small>Für Aufwertungen und Angebote</small></span><em class="${profile.gems < P.GOLD_PACK.gems ? 'poor' : ''}"><span class="ico gem"></span>${P.GOLD_PACK.gems}</em>`);
-  gold.addEventListener('click', () => { const r = P.buyGold(profile); if (r) { save(); sfx('buy'); collectFx(gold, r); render(); } else { sfx('error'); flash(gold); } });
-  body.append(gold);
+  shopHead(body, 'Vorräte');
+  const voll = profile.wild >= P.WILD_CAP, pvoll = profile.potions >= P.POTION_CAP, dann = f => b => { const r = zahlt(f()); if (!r) return null; collectFx(b, r); render(); return r; };
+  const wild = ware('<span class="ico wild"></span>', 'Wanderscherbe', profile.shop.wild ? 'Morgen gibt es wieder eine.' : voll ? 'Mehr kannst du nicht tragen.' : `Passt auf jede Karte mit Runenform. Eine am Tag, du hast ${profile.wild}.`, profile.shop.wild ? vergeben('Gekauft') : voll ? vergeben('Voll') : preis('gem', P.WILD_PRICE, profile.gems < P.WILD_PRICE), profile.shop.wild || voll ? null : dann(() => P.buyWild(profile))); wild.id = 'wildOffer';
+  const potion = ware('<span class="ico trank"></span>', 'Stärkungstrank', pvoll ? 'Mehr kannst du nicht tragen.' : `Hebt eine Karte ${P.POTION_HOURS} Stunden lang auf die Stufe deines Bergfrieds. Du hast ${profile.potions}.`, pvoll ? vergeben('Voll') : preis('gem', P.POTION_PRICE, profile.gems < P.POTION_PRICE), pvoll ? null : dann(() => P.buyPotion(profile))); potion.id = 'potionOffer';
+  body.append(wild, potion, ware('<span class="ico coin"></span>', `${P.GOLD_PACK.gold} Gold`, 'Für Aufwertungen und Angebote.', preis('gem', P.GOLD_PACK.gems, profile.gems < P.GOLD_PACK.gems), dann(() => P.buyGold(profile))));
 
-  // Kartenpakete gegen Runensplitter
-  head('Kartenpakete', 'gegen Runensplitter');
-  const packs = el('div', 'offers two');
+  shopHead(body, 'Pakete');
   for (const o of P.PACKS) {
-    const parts = o.give.map(r => rewardParts(r, profile.arena));
-    const b = el('button', 'offer packOffer', `<span class="packIcons">${parts.map(pt => pt.ico).join('')}</span><b>${o.name}</b><small>${parts.map(pt => pt.name).join(' · ')}</small><em class="${profile.gems < o.gems ? 'poor' : ''}"><span class="ico gem"></span>${o.gems}</em>`);
-    b.addEventListener('click', () => { if (profile.gems < o.gems) { sfx('error'); flash(b); toast('Zu wenig Runensplitter – in der Schatzkammer gibt es welche'); return; } bought(b, P.buyPack(profile, o.id)); });
-    packs.append(b);
+    const parts = o.give.map(r => rewardParts(r, profile.arena)), bild = parts.find(pt => pt.ico.includes('chestIco')) || parts[0];
+    body.append(ware(bild.ico, o.name, `${undListe(parts.map(pt => pt.name))}`, preis('gem', o.gems, profile.gems < o.gems), b => { if (profile.gems < o.gems) { toast('Dafür fehlen dir Runensplitter'); return null; } bought(b, P.buyPack(profile, o.id)); return true; }));
   }
-  body.append(packs);
-
-  // Schatzkammer: Kauf-Simulation – Preise wie in einem echten Laden, aber es fließt kein Geld
-  head('Schatzkammer', 'Kauf-Simulation');
-  body.append(el('p', 'simNote', `Hier kaufst du wie mit echtem Geld – nur gespielt. Es wird nichts abgebucht. Bisher „ausgegeben“: <b>${P.euro(profile.sim.spent)}</b>`));
-  const store = el('div', 'offers two');
-  for (const o of P.storeInfo(profile)) {
-    const parts = o.give.map(r => rewardParts(r, profile.arena));
-    const b = el('button', `offer simOffer${o.pack ? ' pack' : ''}${o.sold ? ' sold' : ''}`, `${o.tag ? `<i class="tag">${o.tag}</i>` : ''}<span class="packIcons">${o.pack ? parts.map(pt => pt.ico).join('') : '<span class="ico gem xl"></span>'}</span><b>${o.pack ? o.name : fmt(o.give[0].n)}</b><small>${o.pack ? parts.map(pt => pt.name).join(' · ') : o.name}</small><em class="euro">${o.sold ? 'Gekauft' : P.euro(o.cents)}</em>`);
-    b.dataset.sim = o.id; b.disabled = o.sold;
-    b.addEventListener('click', () => simCheckout(o, b));
-    store.append(b);
-  }
-  body.append(store);
-
-  // Saisonmarkt: Furtmarken aus Spielmodi und Bosskämpfen gegen Sonderdinge; die besten Stücke öffnen sich erst nach und nach
-  const s = profile.season;
-  head('Saisonmarkt', `noch ${P.seasonLeft(profile.day)} ${P.seasonLeft(profile.day) === 1 ? 'Tag' : 'Tage'}`);
-  body.append(el('div', 'marketHead', `<span class="ico marke big"></span><span><b>${fmt(s.marks)} Furtmarken</b><small>Siege in Spielmodi (${P.MARKS.mode}, die ersten ${P.MARKS.modeWins} am Tag), Modus des Tages (+${P.MARKS.day}), Bosse (${P.MARKS.boss}), alle Tagesaufgaben (${P.MARKS.quests})</small></span>`));
-  const market = el('div', 'offers three'); market.id = 'market';
-  for (const m of P.marketInfo(profile)) {
-    const pt = rewardParts(m), gone = m.left <= 0;
-    const b = el('button', `offer marketOffer${gone ? ' sold' : ''}${m.locked ? ' locked' : ''}`, `${pt.ico}<b>${m.t === 'lucky' ? `Schicksalstruhe ${pt.short}` : pt.short}</b><small>${m.locked ? `öffnet nach ${fmt(m.gate)} ausgegebenen Marken (${fmt(s.spent)})` : gone ? 'ausverkauft' : `noch ${m.left} von ${m.max}`}</small><em class="${!gone && !m.locked && s.marks < m.price ? 'poor' : ''}"><span class="ico marke"></span>${m.price}</em>`);
-    b.addEventListener('click', () => {
-      if (gone) return;
-      if (!m.can) { sfx('error'); flash(b); return; }
-      sfx('buy'); collected(b, P.buyMarket(profile, m.i));
-    });
-    market.append(b);
+  body.append(el('p', 'fine', 'Runensplitter findest du auf dem Runenpfad, dem Trophäenweg, für Sammlungsstufen, Aufgaben und neue Arenen.'));
+}
+// Saisonmarkt: Furtmarken aus Spielmodi und Bosskämpfen gegen Sonderdinge; die besten Stücke öffnen sich erst nach und nach
+function renderMarkt(body) {
+  const s = profile.season, tage = P.seasonLeft(profile.day);
+  body.append(el('div', 'marktKopf', `<span class="ico marke"></span><b>${fmt(s.marks)}</b><span><strong>Furtmarken</strong><small>Der Markt schließt in ${tage} ${tage === 1 ? 'Tag' : 'Tagen'}. Was übrig ist, wird zu Gold.</small></span>`));
+  const market = el('div', 'waren'); market.id = 'market';
+  const stand = m => {
+    const pt = rewardParts(m), leer = m.left <= 0;
+    return ware(pt.ico, pt.name, leer ? 'Für diese Saison ausverkauft.' : m.left === 1 ? 'Das letzte Stück.' : `Noch ${m.left} auf Lager.`, leer ? vergeben('Weg') : m.locked ? `<em class="preis zu"><span class="ico lock"></span>${fmt(m.price)}</em>` : preis('marke', m.price, s.marks < m.price), leer ? null : b => { if (!m.can) return null; sfx('buy'); collected(b, P.buyMarket(profile, m.i)); return true; });
+  };
+  const all = P.marketInfo(profile);
+  for (const m of all) if (!m.locked) market.append(stand(m));
+  for (const gate of [...new Set(all.filter(m => m.locked).map(m => m.gate))].sort((a, b) => a - b)) {
+    market.append(el('div', 'schranke', `<b>Unter Verschluss</b><span>Öffnet, sobald du ${fmt(gate)} Marken ausgegeben hast. Bisher sind es ${fmt(s.spent)}.</span><i style="--w:${Math.min(100, 100 * s.spent / gate)}%"></i>`));
+    for (const m of all) if (m.locked && m.gate === gate) { const w = stand(m); w.classList.add('zu'); market.append(w); }
   }
   body.append(market);
-  body.append(el('p', 'fine', 'Runensplitter und Furtmarken bekommst du nur im Spiel: auf dem Runenpfad, dem Trophäenweg, für Sammlungsstufen, Aufgaben und neue Arenen. Übrige Furtmarken werden am Saisonende zu Gold. Echtes Geld gibt es hier nicht.'));
+  shopHead(body, 'So verdienst du Marken');
+  body.append(el('dl', 'tafelwerk', [[`Sieg in einem Spielmodus, die ersten ${P.MARKS.modeWins} am Tag`, P.MARKS.mode], ['Modus des Tages, zusätzlich', P.MARKS.day], ['Einen Boss besiegen', P.MARKS.boss], ['Alle drei Tagesaufgaben', P.MARKS.quests]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')));
+}
+// Schatzkammer: Kauf-Simulation – Preise wie in einem echten Laden, aber es fließt kein Geld
+function renderSchatz(body) {
+  body.append(el('div', 'schatzKopf', `<b>Hier fließt kein Geld</b><small>Die Schatzkammer spielt einen echten Laden nur nach. Nichts wird abgebucht. ${profile.sim.spent ? `Bisher hast du ${P.euro(profile.sim.spent)} „ausgegeben“.` : ''}</small>`));
+  const all = P.storeInfo(profile), marke = o => (o.tag ? ` <i class="tag">${o.tag}</i>` : '');
+  const zeile = (o, ico, name, text) => { const w = ware(ico, name, text, o.sold ? vergeben('Gekauft') : preis('', P.euro(o.cents)), o.sold ? null : b => { sfx('click'); simCheckout(o, b); return true; }); w.dataset.sim = o.id; return w; };
+  shopHead(body, 'Runensplitter');
+  all.filter(o => !o.pack).forEach((o, i) => body.append(zeile(o, `<span class="haufen h${i}">${'<span class="ico gem"></span>'.repeat(i + 1)}</span>`, `<span class="menge">${fmt(o.give[0].n)}</span>`, `${o.name}${marke(o)}`)));
+  shopHead(body, 'Ausrüstung');
+  for (const o of all.filter(q => q.pack)) { const parts = o.give.map(r => rewardParts(r, profile.arena)); body.append(zeile(o, parts[parts.length - 1].ico, `${o.name}${marke(o)}`, undListe(parts.map(pt => pt.name)))); }
 }
 function flash(node) { node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); }
 
@@ -1243,62 +1249,62 @@ let roadSeen = false, wayView = 'pass';
 const WAYS = { road: 'Trophäenweg', pass: 'Runenpfad', coll: 'Sammlung' };
 function renderRoad() {
   const counts = { road: P.roadOpen(profile).length, pass: passReady(), coll: P.collOpen(profile).length };
-  $('#waySeg').replaceChildren(...Object.entries(WAYS).map(([k, label]) => { const b = el('button', k === wayView ? 'on' : '', `${label}${counts[k] ? `<em>${counts[k]}</em>` : ''}`); b.dataset.way = k; return b; }));
+  $('#waySeg').replaceChildren(...Object.entries(WAYS).map(([k, label]) => { const b = el('button', k === wayView ? 'on' : '', `${label}${counts[k] ? ` <em>${counts[k]}</em>` : ''}`); b.dataset.way = k; return b; }));
   const body = $('#roadBody'); body.replaceChildren(); body.dataset.way = wayView;
   const target = wayView === 'pass' ? renderPass(body) : wayView === 'coll' ? renderColl(body) : renderTrophyRoad(body);
   if (!roadSeen) { roadSeen = true; if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'center' })); else body.scrollTop = 0; }
 }
 $('#waySeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sfx('click'); wayView = b.dataset.way; roadSeen = false; renderRoad(); });
 
-// Meilenstein-Zeile für Trophäenweg und Sammlung
+// Fortschritt als schmale Schiene; der Text steht daneben, nicht darauf
+const strecke = (teil, cls = '') => `<div class="strecke${cls ? ` ${cls}` : ''}"><i style="width:${Math.max(0, Math.min(100, 100 * teil))}%"></i></div>`;
+// Meilenstein-Zeile für Trophäenweg, Sammlung, Rangliste und Überleben
 function mileRow(at, r, can, got, arena, claim) {
-  const pt = rewardParts(r, arena), row = el('div', `mile${got ? ' got' : can ? ' can' : ''}`);
-  row.append(el('span', 'at', at), el('span', 'what', `${pt.ico}<span>${pt.name}</span>`));
-  const b = el('button', 'btn primary', got ? '✓' : can ? (r.t === 'choice' ? 'Wählen' : 'Abholen') : '');
-  b.disabled = !can || got;
-  b.addEventListener('click', () => claim(b));
-  row.append(b);
+  const pt = rewardParts(r, arena), row = el('div', `mile${got ? ' got' : can ? ' can' : ''}`, `<span class="wb">${pt.ico}</span><span class="what"><small class="at">${at}</small><span>${pt.name}</span></span>`);
+  if (can && !got) { const b = el('button', 'btn primary', r.t === 'choice' ? 'Wählen' : 'Abholen'); b.addEventListener('click', () => claim(b)); row.append(b); }
+  else if (got) row.append(el('span', 'ico haken'));
   return row;
 }
 function renderTrophyRoad(body) {
-  body.append(el('div', 'sub', `<b>Trophäenweg</b><span>Bestmarke ${fmt(profile.best)}</span>`));
-  let here = null, firstOpen = null;
+  const now = P.ARENAS[profile.arena], nx = P.ARENAS[profile.arena + 1];
+  body.append(el('div', 'wegKopf', `<h2><span class="ico trophy"></span>${fmt(profile.trophies)}</h2><p>${nx ? `Noch ${fmt(Math.max(0, nx.at - profile.trophies))} Trophäen bis ${nx.name}.` : 'Höher führt kein Weg mehr.'}${profile.best > profile.trophies ? ` Deine Bestmarke liegt bei ${fmt(profile.best)}.` : ''}</p>${strecke(nx ? (profile.trophies - now.at) / (nx.at - now.at) : 1)}`));
+  let here = null, firstOpen = null, stand = false;
   P.ARENAS.forEach((a, i) => {
-    const reached = profile.arena >= i;
-    const box = el('div', `arenaStep${reached ? ' reached' : ''}${profile.arena === i ? ' now' : ''}`);
-    box.append(el('div', 'ah', `<small>Arena ${i + 1} · ${fmt(a.at)} <span class="ico trophy"></span></small><b>${a.name}</b>`));
+    const reached = profile.arena >= i, next = P.ARENAS[i + 1];
+    const box = el('section', `etappe${reached ? ' da' : ' zu'}${profile.arena === i ? ' jetzt' : ''}`), bild = el('div', 'etBild', `<div><h3>${a.name}</h3><small>${reached ? (profile.arena === i ? 'Hier steht dein Lager' : 'Durchquert') : `Ab ${fmt(a.at)} Trophäen`}</small></div>`), im = new Image();
+    im.loading = 'lazy'; im.alt = ''; im.addEventListener('error', () => im.remove()); im.src = `./ui/orte/${String(i + 1).padStart(2, '0')}.webp`; bild.prepend(im); box.append(bild);
     const thumbs = el('div', 'thumbs');
-    for (const id of a.unlock) { const t = cardEl(id, { tag: 'button' }); if (!reached) t.classList.add('locked'); thumbs.append(t); }
+    for (const id of a.unlock) { const t = cardEl(id, { tag: 'button', rune: null }); if (!reached) t.classList.add('locked'); t.setAttribute('aria-label', CARDS[id].name); thumbs.append(t); }
     box.append(thumbs);
-    body.append(box);
-    if (profile.arena === i) here = box;
-    const next = P.ARENAS[i + 1];
-    for (const r of P.ROAD) {
-      if (r.at <= a.at || (next && r.at > next.at)) continue;
+    const L = P.ROAD.filter(r => r.at > a.at && !(next && r.at > next.at)), alle = L.length && L.every(r => profile.road.includes(r.at));
+    if (alle) box.append(el('p', 'etFertig', '<span class="ico haken"></span>Alle Belohnungen dieser Strecke sind abgeholt.'));
+    else for (const r of L) {
       const can = profile.best >= r.at, got = profile.road.includes(r.at);
-      const row = mileRow(`${fmt(r.at)} <span class="ico trophy"></span>`, r, can, got, Math.min(profile.arena, P.arenaIndex(r.at)), b => {
+      if (!can && !stand) { stand = true; box.append(el('div', 'standort', `<span>Deine Bestmarke: ${fmt(profile.best)}</span>`)); }
+      const row = mileRow(`Bei ${fmt(r.at)} Trophäen`, r, can, got, Math.min(profile.arena, P.arenaIndex(r.at)), b => {
         if (r.t === 'choice') { showChoice(r.at); return; }
         collected(b, P.claimRoad(profile, r.at));
       });
-      body.append(row);
+      box.append(row);
       if (can && !got && !firstOpen) firstOpen = row;
     }
+    body.append(box);
+    if (profile.arena === i) here = bild;
   });
   return firstOpen || here; // zur ersten abholbereiten Belohnung springen, sonst zur eigenen Arena
 }
 // Kartenwahl auf dem Trophäenweg: eine von zwei Karten
 function showChoice(at) {
-  const pair = P.roadChoice(at), d = el('div', 'draft');
-  d.append(el('h3', '', 'Kartenwahl'), el('p', 'center', 'Welche Karte nimmst du mit? Die andere bleibt liegen.'));
-  const row = el('div', 'draftRow');
+  const pair = P.roadChoice(at), d = el('div', 'wahlPaar', '<h3>Eine darfst du behalten</h3><p>Die andere bleibt am Wegrand liegen.</p>');
+  const row = el('div', 'paar');
   pair.forEach((c, k) => {
-    const b = el('button', 'draftPick'), own = profile.cards[c.id], u = own ? P.upgradeInfo(profile, c.id) : null;
-    b.append(cardEl(c.id, { tag: 'div', lvl: own ? own.lvl : 0 }), el('b', '', `× ${c.n}`), el('small', '', u && !u.max ? `du hast ${own.n} von ${u.copies}` : u ? 'Höchste Stufe' : ''));
+    const b = el('button', 'press'), own = profile.cards[c.id], u = own ? P.upgradeInfo(profile, c.id) : null;
+    b.append(cardEl(c.id, { tag: 'div', lvl: own ? own.lvl : 0 }), el('b', '', `${c.n} Stück`), el('small', '', u && !u.max ? `Du hast ${own.n} von ${u.copies} für die nächste Stufe.` : u ? 'Schon auf der höchsten Stufe.' : 'Noch nicht in deiner Sammlung.'));
     b.addEventListener('click', () => { const loot = P.claimRoad(profile, at, Math.random, k); if (!loot) return; closeSheet(); sheetDismiss = null; collected(b, loot); });
     row.append(b);
   });
   d.append(row);
-  const btns = el('div', 'btns one'); btns.append(closeBtn('Später')); d.append(btns);
+  const btns = el('div', 'btns one'); btns.append(closeBtn('Später entscheiden')); d.append(btns);
   sheetDismiss = () => { closeSheet(); sheetDismiss = null; };
   openSheet(d, true);
 }
@@ -1306,36 +1312,33 @@ function showChoice(at) {
 // Runenpfad: 90 Stufen, links die freie Wegspur, rechts die Runenspur
 function renderPass(body) {
   const s = profile.season, pi = P.passInfo(profile), open = P.passOpen(profile), left = P.seasonLeft(profile.day), runeId = P.seasonRune(s.id);
-  const head = el('div', 'passHead');
-  head.append(el('div', 'pt', `<div><small>Saison</small><b>${P.seasonName(s.id)}</b><em>noch ${left} ${left === 1 ? 'Tag' : 'Tage'}</em></div><div class="tierBadge"><small>Stufe</small><b>${pi.tier}</b></div>`));
-  head.append(el('div', `meterBig crownMeter${pi.done ? ' ok' : ''}`, `<i style="width:${pi.done ? 100 : 100 * pi.into / pi.need}%"></i><span>${pi.done ? 'Alle 90 Stufen geschafft' : `${pi.into} / ${pi.need} Kronen bis Stufe ${pi.tier + 1}`}</span>`));
-  head.append(el('p', 'small', `Jede Krone aus einem Kampf zählt – auch bei einer Niederlage. Die ersten ${P.BONUS_WINS} Siege des Tages bringen ${P.BONUS_CROWNS} Bonuskronen.`));
-  const btns = el('div', 'passBtns');
-  const all = el('button', 'btn primary', open.length ? `Alles abholen <em>${open.length}</em>` : 'Nichts abzuholen'); all.id = 'passAll'; all.disabled = !open.length;
+  const head = el('div', 'wegKopf', `<h2>${P.seasonName(s.id)}</h2><p>${pi.done ? 'Alle 90 Stufen geschafft.' : `Stufe ${pi.tier}. Noch ${pi.need - pi.into} ${pi.need - pi.into === 1 ? 'Krone' : 'Kronen'} bis Stufe ${pi.tier + 1}.`} Der Pfad endet in ${left} ${left === 1 ? 'Tag' : 'Tagen'}.</p>${strecke(pi.done ? 1 : pi.into / pi.need, 'zehn')}`);
+  const cost = P.skipCost(profile), btns = el('div', 'btns');
+  const all = el('button', 'btn primary', open.length === 1 ? 'Belohnung abholen' : `${open.length} Belohnungen abholen`); all.id = 'passAll'; all.hidden = !open.length;
   all.addEventListener('click', () => { const loot = P.claimPassAll(profile); if (!loot) return; save(); sfx('chest'); const b = el('div'); b.append(lootBox(`${loot.n} Belohnungen vom Runenpfad`, loot)); simpleSheet('', b); render(); });
-  const cost = P.skipCost(profile), skip = el('button', 'btn', pi.done ? 'Pfad geschafft' : `Nächste Stufe <span class="ico gem"></span>${cost}`); skip.id = 'passSkip'; skip.disabled = pi.done || profile.gems < cost;
+  const skip = el('button', 'btn', `Stufe kaufen <span class="ico gem"></span>${cost}`); skip.id = 'passSkip'; skip.disabled = profile.gems < cost; skip.hidden = pi.done;
   skip.addEventListener('click', () => { if (P.skipTier(profile)) { save(); sfx('buy'); roadSeen = false; render(); } else sfx('error'); });
-  btns.append(all, skip); head.append(btns);
-  const rune = el('div', `runeTrack${s.open ? ' on' : ''}`, `<span class="runeMark"></span><span><b>Runenspur${s.open ? ' · freigeschaltet' : ''}</b><small>Runenform der Saison: <u>${CARDS[runeId].name}</u> (${P.RUNE_SHARDS} Scherben auf Stufe 1), dazu Joker aller Seltenheiten, Schicksalstruhen ${fates(3)} und ${fates(5)}, Runenkisten, volle Goldkisten.${s.open ? '' : ' Schon erreichte Stufen zählen mit.'}</small></span>`);
+  btns.append(all, skip); btns.classList.toggle('one', all.hidden || skip.hidden); head.append(btns); body.append(head);
   if (!s.open) {
-    const b = el('button', 'btn primary', `Freischalten <span class="ico gem"></span>${P.PASS_PRICE}`); b.id = 'passBuy'; b.disabled = profile.gems < P.PASS_PRICE;
+    const rune = el('div', 'runenspur'), t = el('div', '', `<b>Die Runenspur</b><small>Stufe 1 erweckt die Runenform von ${CARDS[runeId].name}. Weiter hinten liegen Joker aller Seltenheiten, Truhen mit drei und fünf Funken und volle Goldkisten. Erreichte Stufen zählen mit.</small>`);
+    const b = el('button', 'btn rune', `Freischalten <span class="ico gem"></span>${P.PASS_PRICE}`); b.id = 'passBuy'; b.disabled = profile.gems < P.PASS_PRICE;
     b.addEventListener('click', () => { if (P.buyPass(profile)) { save(); sfx('rune'); roadSeen = false; render(); } else sfx('error'); });
-    rune.append(b);
-    if (profile.gems < P.PASS_PRICE) rune.append(el('small', 'need', `Es fehlen ${P.PASS_PRICE - profile.gems} Runensplitter – die Wegspur bringt je Saison ${P.PASS_PRICE}.`));
+    t.append(b); if (profile.gems < P.PASS_PRICE) t.append(el('small', 'dim', `Dir fehlen ${P.PASS_PRICE - profile.gems} Runensplitter. Die freie Spur bringt je Saison ${P.PASS_PRICE}.`));
+    rune.append(cardEl(runeId, { tag: 'div', rune: { done: true, have: P.RUNE_SHARDS, need: P.RUNE_SHARDS } }), t); body.append(rune);
   }
-  head.append(rune);
-  body.append(head);
-  body.append(el('div', 'passCols', '<b>Wegspur</b><i></i><b>Runenspur</b>'));
+  body.append(el('p', 'small dim', `Jede Krone aus einem Kampf zählt, auch wenn du verlierst. Die ersten ${P.BONUS_WINS} Siege des Tages bringen ${P.BONUS_CROWNS} zusätzlich.`));
+  body.append(el('div', 'passCols', `<b>Freie Spur</b><b>Runenspur${s.open ? '' : ' <span class="ico lock"></span>'}</b>`));
   let target = null;
   const cell = (track, tier) => {
     const r = P.passReward(track, tier, s.id);
     if (!r) return el('span', 'pcell none');
     const list = track === 'rune' ? s.rune : s.free, got = list.includes(tier), reached = tier <= pi.tier, shut = track === 'rune' && !s.open, can = reached && !got && !shut;
-    const pt = rewardParts(r), b = el('button', `pcell ${track}${got ? ' got' : can ? ' can' : reached ? ' shut' : ''}`, `${pt.ico}<small>${pt.short}</small>${got ? '<i class="tick">✓</i>' : shut ? '<i class="lockMark"></i>' : ''}`);
-    b.title = pt.name;
+    const pt = rewardParts(r), b = el('button', `pcell ${track}${got ? ' got' : can ? ' can' : shut ? ' shut' : ''}`, `<span class="wb">${pt.ico}</span><small>${got ? '<span class="ico haken"></span>' : ''}${pt.short}</small>`), klar = pt.name.replace(/<[^>]+>/g, '').trim();
+    b.setAttribute('aria-label', `${track === 'rune' ? 'Runenspur' : 'Freie Spur'}, Stufe ${tier}: ${klar}${got ? ', abgeholt' : can ? ', abholen' : ''}`);
     b.addEventListener('click', () => {
-      if (can) { sfx('click'); collected(b, P.claimPass(profile, track, tier)); return; }
-      sfx('click'); toastWay(`${track === 'rune' ? 'Runenspur' : 'Wegspur'}, Stufe ${tier}: ${pt.name.replace(/<[^>]+>/g, '')}${got ? ' – abgeholt' : shut ? ' – Runenspur noch nicht freigeschaltet' : reached ? '' : ` – noch ${(tier - pi.tier) * P.PASS_CROWNS - pi.into} Kronen`}`);
+      sfx('click');
+      if (can) { collected(b, P.claimPass(profile, track, tier)); return; }
+      toastWay(`Stufe ${tier}: ${klar}. ${got ? 'Schon abgeholt.' : shut ? 'Dafür musst du die Runenspur freischalten.' : `Noch ${(tier - pi.tier) * P.PASS_CROWNS - pi.into} Kronen.`}`);
     });
     if (can && !target) target = b;
     return b;
@@ -1344,16 +1347,15 @@ function renderPass(body) {
   let nowRow = null;
   for (let t = 1; t <= P.PASS_TIERS; t++) {
     const row = el('div', `prow${t <= pi.tier ? ' reached' : ''}${t === pi.tier + 1 ? ' now' : ''}`);
-    row.append(cell('free', t), el('b', 'pt', String(t)), cell('rune', t));
+    row.append(cell('free', t), el('b', 'stele', String(t)), cell('rune', t));
     list.append(row);
     if (t === pi.tier + 1 || (pi.done && t === P.PASS_TIERS)) nowRow = row;
   }
   body.append(list);
   // Kronenspeicher: nach Stufe 90 füllen Kronen ihn weiter
-  const bank = P.bankInfo(profile), bk = el('div', `bank${bank.can ? ' can' : ''}`, `<span class="chestIco los f1"></span><span><b>Kronenspeicher</b><small>Nach Stufe ${P.PASS_TIERS}: je ${P.BANK_CROWNS} Kronen eine Schicksalstruhe, eine am Tag. ${pi.done ? `${bank.into} / ${P.BANK_CROWNS} Kronen${bank.ready ? ` · ${bank.ready} bereit` : ''}` : 'Noch verschlossen.'}</small></span>`);
-  const bb = el('button', 'btn primary', bank.can ? 'Abholen' : bank.ready ? 'morgen' : ''); bb.disabled = !bank.can;
-  bb.addEventListener('click', () => collected(bb, P.claimBank(profile)));
-  bk.append(bb); body.append(bk);
+  const bank = P.bankInfo(profile), bk = el('div', `mile speicher${bank.can ? ' can' : ''}`, `<span class="wb"><span class="chestIco los f1"></span></span><span class="what"><span>Kronenspeicher</span><small>${pi.done ? `${bank.into} von ${P.BANK_CROWNS} Kronen bis zur nächsten Schicksalstruhe.${bank.ready && !bank.can ? ' Die nächste gibt es morgen.' : ''}` : `Hinter Stufe ${P.PASS_TIERS} bringen je ${P.BANK_CROWNS} Kronen eine Schicksalstruhe, eine am Tag.`}</small></span>`);
+  if (bank.can) { const bb = el('button', 'btn primary', 'Abholen'); bb.addEventListener('click', () => collected(bb, P.claimBank(profile))); bk.append(bb); }
+  body.append(bk);
   if (bank.can && !target) target = bk;
   return target ? target.closest('.prow') || target : nowRow;
 }
@@ -1363,20 +1365,15 @@ function toastWay(text) { let t = $('#wayToast'); if (!t) { t = el('div', 'wayTo
 // Sammlungsstufe: jede Kartenstufe zählt eins, jede Runenform fünf; alle zehn Stufen eine Belohnung
 function renderColl(body) {
   const lvl = P.collLevel(profile), open = P.collOpen(profile), next = Math.max(P.COLL_FIRST, (Math.floor(lvl / P.COLL_STEP) + 1) * P.COLL_STEP);
-  const head = el('div', 'passHead');
-  head.append(el('div', 'pt', `<div><small>Deine Sammlung</small><b>Sammlungsstufe ${fmt(lvl)}</b><em>von ${fmt(P.COLL_MAX)}</em></div><div class="tierBadge coll"><small>bereit</small><b>${open.length}</b></div>`));
-  head.append(el('div', 'meterBig', `<i style="width:${100 * (lvl - (next - P.COLL_STEP)) / P.COLL_STEP}%"></i><span>${lvl} / ${next} bis zur nächsten Belohnung</span>`));
-  head.append(el('p', 'small', 'Jede Kartenstufe zählt einen Punkt – auch die erste einer neuen Karte –, jede erweckte Runenform fünf. Alle zehn Punkte wartet eine Belohnung.'));
-  body.append(head);
-  const rows = [...open, ...Array.from({ length: 10 }, (_, k) => next + k * P.COLL_STEP).filter(n => n <= P.COLL_MAX)];
+  body.append(el('div', 'wegKopf', `<h2>Sammlungsstufe ${fmt(lvl)}</h2><p>${next <= P.COLL_MAX ? `Noch ${next - lvl} bis zur nächsten Belohnung.` : 'Mehr gibt es nicht zu sammeln.'} Jede Kartenstufe zählt einen Punkt, auch die erste einer neuen Karte. Jede erweckte Runenform zählt fünf.</p>${strecke((lvl - (next - P.COLL_STEP)) / P.COLL_STEP, 'zehn')}`));
+  if (open.length) body.append(el('div', 'sub', `<b>Liegt bereit</b><span>${open.length} ${open.length === 1 ? 'Belohnung' : 'Belohnungen'}</span>`));
   let first = null;
-  for (const n of rows) {
-    const can = n <= lvl, row = mileRow(`Stufe ${n}`, P.collReward(n), can, false, profile.arena, b => collected(b, P.claimColl(profile, n)));
-    body.append(row);
-    if (can && !first) first = row;
-  }
-  body.append(el('p', 'fine', `Abgeholt: ${profile.coll.length} Belohnungen. Zu sehen sind die offenen und die nächsten zehn.`));
-  return first;
+  for (const n of open) { const row = mileRow(`Stufe ${n}`, P.collReward(n), true, false, profile.arena, b => collected(b, P.claimColl(profile, n))); body.append(row); if (!first) first = row; }
+  const vor = Array.from({ length: 10 }, (_, k) => next + k * P.COLL_STEP).filter(n => n <= P.COLL_MAX);
+  if (vor.length) body.append(el('div', 'sub', '<b>Als Nächstes</b>'));
+  for (const n of vor) body.append(mileRow(`Stufe ${n}`, P.collReward(n), false, false, profile.arena, null));
+  if (profile.coll.length) body.append(el('p', 'fine', `${profile.coll.length} Belohnungen hast du schon abgeholt.`));
+  return null;
 }
 $('#roadBody').addEventListener('click', e => { const c = e.target.closest('.thumbs .card'); if (c) { sfx('click'); showCard(c.dataset.id); } });
 
@@ -1391,7 +1388,7 @@ function renderMore() {
     ['Trophäen', fmt(profile.trophies)], ['Bestmarke', fmt(profile.best)], ['Kämpfe', fmt(n)], ['Siegquote', n ? `${Math.round(100 * profile.wins / n)} %` : '–'],
     ['Siege', fmt(profile.wins)], ['Drei-Kronen-Siege', fmt(st.three)], ['Längste Siegesserie', fmt(st.bestStreak)], ['Kronen gesamt', fmt(st.crowns)],
     ['Karten gespielt', fmt(st.cards)], ['Lieblingskarte', fav ? CARDS[fav[0]].name : '–'],
-    ['Hauptturm', `Stufe ${pl.lvl}`], ['Nächste Turmstufe', pl.max ? 'erreicht' : `${pl.have} / ${pl.need} Karten ab Stufe ${pl.at}`],
+    ['Bergfried', `Stufe ${pl.lvl}`], ['Nächste Turmstufe', pl.max ? 'erreicht' : `${pl.have} / ${pl.need} Karten ab Stufe ${pl.at}`],
   ].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('')));
   body.append(card);
   const list = el('div', 'list');
@@ -1460,7 +1457,7 @@ function showRoll() {
   if (!r) { toast('Dafür brauchst du mindestens acht Karten.', 2200); return; }
   rolled.push(r.deck);
   const miss = r.swaps.length, far = miss > 4;
-  const proof = r.wr ? ` Im Vorbild gewann es zuletzt ${String(r.wr).replace('.', ',')} % seiner ${fmt(r.battles)} Kämpfe in der höchsten Arena (Stand ${META_STAND.split('-').reverse().join('.')}).` : '';
+  const proof = r.wr ? ` Die Vorlage gewann zuletzt ${String(r.wr).replace('.', ',')} % seiner ${fmt(r.battles)} Kämpfe in der höchsten Arena (Stand ${META_STAND.split('-').reverse().join('.')}).` : '';
   const note = (r.full ? 'Ein bewährtes Deck – alle acht Karten hast du.'
     : far ? `Für „${r.name}“ fehlen dir noch ${miss} Karten – das Deck ist aus deinen ähnlichsten Karten gebaut.`
     : `Ein bewährtes Deck. ${miss === 1 ? 'Eine Karte fehlt dir noch' : `${miss} Karten fehlen dir noch`} – an ihrer Stelle: ${r.swaps.map(([a, b]) => `<b>${CARDS[b].name}</b> statt ${CARDS[a].name}`).join(', ')}.`) + proof;
@@ -1589,25 +1586,24 @@ function startDraft(extra = {}) {   // extra: weitere Angaben für startBattle (
     const i = picks.length, d = el('div', 'draft');
     if (i === 4) {
       const [mine, foe] = P.draftDecks(pairs, picks, rnd);
-      d.append(el('h3', '', 'Dein Deck'), el('p', 'center small', 'Vier gewählt, vier vom Gegner bekommen. Beide Seiten spielen auf gleicher Stufe.'));
+      d.append(el('h3', '', 'Dein Deck steht'), el('p', 'small', 'Vier hast du gewählt, vier hat dir der Gegner überlassen. Beide Seiten spielen auf gleicher Stufe.'));
       const grid = el('div', 'grid'); for (const id of mine) grid.append(cardEl(id, { tag: 'div' })); d.append(grid);
-      const row = el('div', 'btns'), go = el('button', 'btn primary', 'Los geht’s');
+      const row = el('div', 'btns'), go = el('button', 'btn primary', 'In den Kampf');
       go.addEventListener('click', () => { sfx('click'); startBattle({ mode: 'wahl', ...extra, decks: [mine, foe] }); });
       row.append(closeBtn('Abbrechen'), go); d.append(row);
     } else {
-      d.append(el('h3', '', 'Kartenwahl'), el('p', 'center', `Runde ${i + 1} von 4 – welche Karte nimmst du? Die andere bekommt dein Gegner.`));
+      d.append(modiUi.runde('Kartenwahl', i, 4, 'Nimm eine Karte. Die andere bekommt dein Gegner.'));
       const row = el('div', 'draftRow');
       pairs[i].forEach((id, k) => {
-        const b = el('button', 'draftPick');
+        const b = el('button', 'draftPick press');
         b.append(cardEl(id, { tag: 'div' }), el('small', '', `${CARDS[id].role}`));
         b.addEventListener('click', () => { sfx('click'); picks.push(k); step(); });
         row.append(b);
       });
-      d.append(row);
-      if (i) { const got = el('div', 'thumbs'); picks.forEach((k, j) => got.append(cardEl(pairs[j][k], { tag: 'div' }))); d.append(el('p', 'center small', 'Bisher gewählt:'), got); }
+      d.append(row, modiUi.reihe('Du nimmst', picks.map((k, j) => pairs[j][k]), 4), modiUi.reihe('Der Gegner bekommt', picks.map((k, j) => pairs[j][1 - k]), 4, 'foe'));
       const row2 = el('div', 'btns one'); row2.append(closeBtn('Abbrechen')); d.append(row2);
     }
-    sheetDismiss = null; openSheet(d, true);
+    sheetDismiss = null; openSheet(d, false);
   };
   step();
 }
@@ -1615,19 +1611,23 @@ function startDraft(extra = {}) {   // extra: weitere Angaben für startBattle (
 // ---- Kampf -------------------------------------------------------------------------------------
 const B = { arena: null, g: null, ai: null, auto: null, acc: 0, last: 0, sel: null, ghost: null, paused: false, running: false, endAt: 0, drag: null, flags: {}, hand: [], next: null };
 // Überleben: Anzeige, Segen-Wahl, Startblatt und Abrechnung stehen in ueberleben-ui.js
-const survUi = createSurvUi({ el, fmt, sfx, B, P, art, inset: px => { if (renderer.setInset) renderer.setInset(px, 0); }, banner: t => banner(t), toast: (t, ms) => toast(t, ms), openSheet, closeSheet, setDismiss: fn => { sheetDismiss = fn; }, profile: () => profile, save, today, start: o => startBattle(o), auto: () => !!B.auto || SPEED > 1,
+const survUi = createSurvUi({ el, fmt, sfx, B, P, art, inset: px => { rand.mehr = px; renderer.setInset(rand.oben + px, rand.unten); }, banner: t => banner(t), toast: (t, ms) => toast(t, ms), openSheet, closeSheet, setDismiss: fn => { sheetDismiss = fn; }, profile: () => profile, save, today, start: o => startBattle(o), auto: () => !!B.auto || SPEED > 1,
   mileRow, rewardParts, collected: (b, loot, title) => { collected(b, loot, title); if (loot && !loot.box) survUi.sheet(); }, askHelp: go => { if (!profile.seenHelp) showHelp(go); else go(); }, back: () => showModes() });
-const modiUi = createModiUi({ el, fmt, sfx, P, profile: () => profile, save, today, start: o => startBattle(o), draft: o => startDraft(o), surv: () => survUi.sheet(), survOpen: () => survUi.open(), openSheet, closeSheet, setDismiss: fn => { sheetDismiss = fn; }, cardEl, art,
+const modiUi = createModiUi({ el, fmt, sfx, P, profile: () => profile, save, today, start: o => startBattle(o), draft: o => startDraft(o), surv: () => survUi.sheet(), survOpen: () => survUi.open(), openSheet, closeSheet, setDismiss: fn => { sheetDismiss = fn; }, cardEl, art, gemaelde: (...a) => gemaelde(...a),
   rewardParts, mileRow, collected: (b, loot, title) => collected(b, loot, title), askHelp: go => { if (!profile.seenHelp) showHelp(go); else go(); }, untilMidnight, render: () => render(), home: () => { closeSheet(); B.running = false; show('home'); }, fast: () => SPEED > 1,
   rnd: () => { let q = ((Number(params.get('seed')) || Date.now()) >>> 0) || 1; return () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296); } });
 
+const rand = { oben: 0, unten: 0, mehr: 0 };
+const feldUi = createFeldzugUi({ el, sfx, P, profile: () => profile, save, start: o => startBattle(o), rewardParts, closeBtn: (...a) => closeBtn(...a), closeSheet: () => { closeSheet(); sheetDismiss = null; }, sheet: d => { sheetDismiss = () => { closeSheet(); sheetDismiss = null; }; openSheet(d, false); } });
 function layout() {
   const cs = getComputedStyle($('#probe'));
   const sat = parseFloat(cs.paddingTop) || 0, sab = parseFloat(cs.paddingBottom) || 0;
   const vw = window.innerWidth, vh = appHeight(sat);
   const root = getComputedStyle(document.documentElement);
   const hud = parseFloat(root.getPropertyValue('--hud')) || 44, panel = parseFloat(root.getPropertyValue('--panel')) || 148;
-  renderer.resize(vw, vh - sat - sab - hud - panel, Math.min(3, window.devicePixelRatio || 1), B.arena ?? profile.arena);
+  rand.oben = sat + hud + (B.g && B.g.regie && B.g.regie.stand(B.g) ? 24 : 0); rand.unten = sab + panel - 6;
+  renderer.resize(vw, vh, Math.min(3, window.devicePixelRatio || 1), B.arena ?? profile.arena);   // das Bild füllt den Schirm, das Feld liegt zwischen Anzeige und Hand
+  renderer.setInset(rand.oben + rand.mehr, rand.unten);
 }
 window.addEventListener('resize', layout);
 window.addEventListener('orientationchange', () => setTimeout(layout, 300));
@@ -1646,7 +1646,11 @@ function startBattle(opts) {
   B.foe = P.opponentName(rnd); B.label = '';
   const foeTower = P.opponentTower(profile, rnd);
   levels[1].towerType = foeTower; levels[1].outer = Math.max(P.startLevel(foeTower), levels[1].tower);   // keine Turmkarte steht unter der Startstufe ihrer Seltenheit
-  if (boss != null) {
+  const einsatz = opts.feld ? Feld.einsatz(opts.feld) : null;
+  if (einsatz) {
+    const A = Feld.aufstellung(einsatz, P.towerLevel(profile), P.startLevel);
+    decks[1] = A.deck; levels[1] = A.levels; rules = A.rules; aiLevel = A.ki; B.foe = einsatz.gegner; B.label = Feld.ART[einsatz.art][0];
+  } else if (boss != null) {
     const set = P.bossSetup(profile, boss);
     decks[1] = set.deck; levels[1] = set.levels; rules = set.rules; aiLevel = 'schwer'; B.foe = P.BOSSES[boss].name; B.label = 'Bosskampf';
   } else if (mode) {
@@ -1658,7 +1662,6 @@ function startBattle(opts) {
       if (ms.even) levels = even();
       if (ms.levels) levels[1] = { ...ms.levels, towerType: foeTower, outer: Math.max(P.startLevel(foeTower), ms.levels.tower) };
       if (ms.ai) aiLevel = ms.ai;
-      if (opts.ranked) B.foe = `${B.foe} · ${ms.label}`;
     } else { rules = P.modeRules(profile, mode); B.label = P.MODES[mode] ? P.MODES[mode].name : ''; }
     if (mode === 'ansturm') { B.foe = opts.daily ? 'Tagesherausforderung' : opts.danger ? `Überleben · Gefahr ${opts.danger}` : 'Überleben'; rules.waves = U.setup(rules.waves, { seed, danger: opts.danger || 0, daily: opts.daily || '' }); }
   }
@@ -1670,19 +1673,22 @@ function startBattle(opts) {
     levels[s] = { ...levels[s], forms, runes: P.slotRunes(decks[s], levels[s].runes || [], profile.arena).filter(id => !forms.includes(id)) };
   };
   slotted(0, !!(ms && ms.order));
-  if (boss == null) slotted(1, !(ms && ms.decks && !ms.order));   // Spiegelkampf: beide Decks bleiben, wie sie sind
+  if (boss == null && !einsatz) slotted(1, !(ms && ms.decks && !ms.order));   // Spiegelkampf: beide Decks bleiben, wie sie sind
   for (const id of decks[0]) art(id); // Kartenbilder vor dem Kampf erzeugen
   const opp = levels[1];
+  levels[0] = { ...levels[0], feldherr: profile.feld.held };   // Feldherren: der eigene immer, der Gegner ab der dritten Arena
+  if (!einsatz && mode !== 'ansturm' && profile.arena >= 2) levels[1] = { ...levels[1], feldherr: FELDHERR_IDS[Math.floor(rnd() * FELDHERR_IDS.length)] };
+  if (mode === 'ansturm') rules.takt = { steine: false };   // am Riss gibt es keine Furt zu halten
   B.g = sim.createGame({ seed, decks, levels, rules });
-  B.ai = mode === 'ansturm' ? null : createAi(aiLevel);
+  B.ai = mode === 'ansturm' || (einsatz && !aiLevel) ? null : createAi(aiLevel);
   B.auto = AUTO ? createAi(AUTO) : null;
   for (const a of [B.ai, B.auto]) if (a) a.capMs = 2.5;   // Vorausdenken des Gegners: höchstens 2,5 ms je Regeltakt, damit kein Bild ruckelt (denken.js)
   B.opts = opts;
-  B.arena = boss != null ? boss : profile.arena; // ein Boss empfängt in seiner eigenen Arena
+  B.arena = einsatz ? einsatz.ort : boss != null ? boss : profile.arena; // ein Boss empfängt in seiner eigenen Arena
   B.level = profile.level; B.oppLvl = opp.lvl; B.training = !!opts.training;
   B.count = { played: {}, spells: 0, abilities: 0 };
   B.slowT = 0;
-  B.acc = 0; B.last = performance.now(); B.sel = null; B.ghost = null; B.paused = false; B.endAt = 0; B.flags = {}; B.hand = []; B.next = null; B.booked = false;
+  B.acc = 0; B.last = performance.now(); B.sel = null; B.ghost = null; B.paused = false; B.endAt = 0; B.flags = {}; B.hand = []; B.next = null; B.booked = false; rand.mehr = 0;
   $('#foeName').textContent = B.foe;
   renderer.reset();
   show('battle');
@@ -1692,45 +1698,57 @@ function startBattle(opts) {
   // Erst laden, dann kämpfen: Die Uhr läuft los, wenn alle Figuren beider Decks auf der Grafikkarte liegen (sonst ruckelt jede bei ihrem ersten Auftritt).
   const g0 = B.g, go = () => {
     if (B.g !== g0 || !B.loading) return;
-    B.loading = false; B.last = performance.now(); B.fps = null;
-    banner(boss != null ? `Boss: ${B.foe}` : opts.training ? 'Übungskampf' : B.label || 'Kampf!');
+    B.loading = false; B.last = performance.now(); B.fps = null; ladeWeg();
+    banner(einsatz ? einsatz.name : boss != null ? `${B.foe}` : opts.training ? 'Übungskampf' : B.label || 'Kampf!');
     if (mode === 'ansturm') { $('#toast').hidden = true; sfx('horn'); return; }   // Überleben beginnt mit der Wahl des Startsegens
-    toast(boss != null ? P.BOSSES[boss].text : mode === 'ansturm' ? `Überlebe so viele Wellen wie möglich – Bestleistung: Welle ${profile.surv.best}` : `${B.foe} · Kartenstufe ${opp.lvl}`, boss != null ? 4500 : 2600);
+    if (einsatz || boss != null) toast(einsatz ? Feld.ART[einsatz.art][1] : P.BOSSES[boss].text, 4500);   // Ort, Gegner und Stufe standen schon auf dem Ladebildschirm
     sfx('horn');
   };
   B.loading = true;
   if (renderer.prepare) {
-    toast('Figuren werden geladen …', 20000);
-    Promise.resolve(renderer.prepare(B.g, (n, of) => { if (B.g === g0 && B.loading) toast(`Figuren werden geladen … ${Math.round(n / of * 100)} %`, 20000); })).then(go, go);
+    const t0 = performance.now(), kurz = SPEED > 1 || AUTO ? 0 : 1100, dann = () => setTimeout(go, Math.max(0, kurz - (performance.now() - t0)));   // steht mindestens gut eine Sekunde, sonst blitzt er nur auf
+    ladeBild({ ort: B.arena, titel: einsatz ? einsatz.name : mode === 'ansturm' ? 'Überleben' : '', gegner: mode === 'ansturm' ? '' : B.foe, feldherr: mode === 'ansturm' ? '' : levels[1].feldherr, satz: einsatz ? Feld.ART[einsatz.art][1] : boss != null ? P.BOSSES[boss].text : mode === 'ansturm' ? (profile.surv.best ? `Deine Bestleistung ist Welle ${profile.surv.best}.` : 'Halte den Bergfried, so lange du kannst.') : `Seine Karten stehen auf Stufe ${opp.lvl}.` });
+    Promise.resolve(renderer.prepare(B.g, (n, of) => { if (B.g === g0 && B.loading) ladeStand(n / of); })).then(dann, dann);
     setTimeout(go, 20000);   // hängt das Netz, geht es trotzdem los; fehlende Figuren erscheinen dann, sobald sie da sind
   } else go();
   wakeLock(true);
   if (!B.running) { B.running = true; requestAnimationFrame(frame); }
 }
 
-// Eine Krone fliegt vom gefallenen Turm zur Anzeige oben
+// Eine Krone springt aus dem Schutt des gefallenen Turms, hängt einen Augenblick und fällt im Bogen zur Anzeige oben: Messing, wenn sie mir gehört, Siegelrot beim Gegner
 function flyCrown(ev) {
   if (!renderer.toScreen || SPEED > 1) return;
-  const target = $(ev.side === 1 ? '#crownMe' : '#crownFoe'), from = renderer.toScreen(ev.x, ev.y, 2.4), to = target.getBoundingClientRect();
-  const c = el('span', 'ico crown fly');
+  const mein = ev.side === 1, target = $(mein ? '#crownMe' : '#crownFoe');
+  const da = () => { bump(target); sfx('coin'); };
+  if (calm()) return da();
+  const from = renderer.toScreen(ev.x, ev.y, 2.4), to = target.getBoundingClientRect(), dx = to.left + to.width / 2 - from.x, dy = to.top + to.height / 2 - from.y, seit = (dx < 0 ? -1 : 1) * 52;
+  const c = el('span', `ico crown kroneFlug${mein ? '' : ' feind'}`);
   c.style.left = `${from.x - 16}px`; c.style.top = `${from.y - 16}px`;
   document.body.append(c);
-  const a = c.animate([
-    { transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(2.8)', opacity: 1, offset: 0.22 }, { transform: 'scale(2.4)', opacity: 1, offset: 0.5 },
-    { transform: `translate(${to.left + to.width / 2 - from.x}px, ${to.top + to.height / 2 - from.y}px) scale(1)`, opacity: 1 },
-  ], { duration: 1150, easing: 'cubic-bezier(.45,0,.2,1)' });
-  a.onfinish = () => { c.remove(); target.classList.remove('bump'); void target.offsetWidth; target.classList.add('bump'); sfx('coin'); };
+  const bahn = [{ transform: 'translate(0, 6px) scale(.3)', opacity: 0, offset: 0 }, { transform: 'translate(0, -30px) scale(2.7)', opacity: 1, offset: 0.15 }, { transform: 'translate(0, -34px) scale(2.4)', opacity: 1, offset: 0.42 }];
+  for (let k = 1; k <= 8; k++) { const q = (k / 8) ** 1.7; bahn.push({ transform: `translate(${dx * q + Math.sin(Math.PI * q) * seit}px, ${-34 + (dy + 34) * q}px) scale(${2.4 - 1.5 * q})`, opacity: 1, offset: 0.42 + 0.58 * k / 8 }); }
+  c.animate(bahn, { duration: 1100 }).onfinish = () => { c.remove(); da(); };
 }
-function confetti() {
-  const box = el('div', 'confetti'), cols = ['#2ec4b6', '#f6c453', '#ffffff', '#c98bff', '#58c7f3'];
-  for (let i = 0; i < 46; i++) { const p = el('i'); p.style.left = `${Math.random() * 100}%`; p.style.background = cols[i % cols.length]; p.style.animationDuration = `${1.7 + Math.random() * 1.6}s`; p.style.animationDelay = `${Math.random() * 0.9}s`; p.style.setProperty('--r', `${Math.random() * 720 - 360}deg`); p.style.setProperty('--dx', `${Math.random() * 120 - 60}px`); box.append(p); }
-  overlay.prepend(box);
+
+// ---- Ladebildschirm: das Gemälde des Orts, wer dort wartet und unter wessen Banner, darunter der Balken --------------------
+const ortUrl = i => `./ui/orte/${String(i + 1).padStart(2, '0')}.webp`;
+const gemaelde = (i, cls = '') => `<div class="gemaelde${cls ? ` ${cls}` : ''}"><i style="background-image:url(${ortUrl(i)})"></i></div>`;   // von oben gemaltes Feld, im Stil nach hinten gekippt
+const RAT = [   // Ratschläge zum Lesen beim Laden: alles steht so in taktik.js
+  'Stich durchbohrt schwere Rüstung. An Knochen gleitet er ab.', 'Wucht zertrümmert Knochen und Stein. Durch Geister geht sie hindurch.', 'Klingen gehen durch Leder und Stoff. An schwerem Stahl werden sie stumpf.', 'Magie zerreißt Geister. Stein lässt sie kalt.',
+  'Jeder gehaltene Furtstein bringt dir zwölf Prozent mehr Kraft.', 'Wer Feinde bezwingt, steigt auf. Ein Veteran schlägt härter und hält mehr aus.', 'Der Befehl deines Feldherrn lädt sich mit der Kraft auf, die du ausgibst.',
+];
+function ladeBild({ ort, titel, gegner, feldherr, satz }) {
+  const L = $('#lade');
+  L.className = ''; L.hidden = false;
+  L.innerHTML = `${gemaelde(ort)}<div class="ladeText"><p class="ladeOrt">${titel ? P.ARENAS[ort].name : 'Dein Heer rückt aus nach'}</p><h2>${titel || P.ARENAS[ort].name}</h2>${gegner ? `<div class="ladeFeind">${feldherr ? `<span class="fh ${feldherr}"></span>` : ''}<span><small>Gegner</small><b>${esc(gegner)}</b>${feldherr ? `<small>unter dem Banner von ${FELDHERREN[feldherr].name}</small>` : ''}</span></div>` : ''}${satz ? `<p class="ladeSatz">${satz}</p>` : ''}<div class="ladeZug" role="progressbar" aria-label="Figuren werden geladen"><i></i></div><p class="ladeRat">${RAT[Math.floor(Math.random() * RAT.length)]}</p></div>`;
 }
+const ladeStand = q => { const b = $('#lade .ladeZug i'); if (b) b.style.transform = `scaleX(${q})`; };
+function ladeWeg() { const L = $('#lade'); if (L.hidden) return; ladeStand(1); L.classList.add('weg'); setTimeout(() => { if (L.classList.contains('weg')) { L.hidden = true; L.replaceChildren(); } }, calm() || SPEED > 1 ? 0 : 320); }
 let bannerT = 0;
 // Die letzten zehn Sekunden (der Spielzeit und der Verlängerung): jede Sekunde springt als große Zahl in die Bildmitte, wie im Vorbild
 let countT = 0;
 function countdown(n) { const c = $('#count'); c.hidden = true; void c.offsetWidth; c.textContent = n; c.classList.toggle('last', n <= 3); c.hidden = false; clearTimeout(countT); countT = setTimeout(() => { c.hidden = true; }, 940); }
-function banner(text) { const b = $('#banner'); b.hidden = true; void b.offsetWidth; b.textContent = text; b.hidden = false; clearTimeout(bannerT); bannerT = setTimeout(() => { b.hidden = true; }, 2000); }
+function banner(text, art = '') { const b = $('#banner'); b.className = art; b.hidden = true; void b.offsetWidth; b.textContent = text; b.hidden = false; clearTimeout(bannerT); bannerT = setTimeout(() => { b.hidden = true; }, 2000); }
 let toastT = 0;
 // Hinweisstreifen: im Kampf der Streifen über der Kartenleiste, im Menü ein eigener über der Reiterleiste (der Streifen des Kampfs liegt im Kampfbildschirm und wäre dort unsichtbar)
 function toast(text, ms = 1300) {
@@ -1800,12 +1818,19 @@ function handleEvents() {
     else if (ev.t === 'pulse') sfx('pulse');
     else if (ev.t === 'morph' || ev.t === 'hatch' || ev.t === 'curse' || ev.t === 'clone') sfx('morph');
     else if (ev.t === 'ench') sfx('heavy');
-    else if (ev.t === 'die' && ev.kind === 'tower') { sfx('fall', null, at); setTimeout(() => sfx('krone'), 850); if (!ev.main && !g.over) banner(ev.side === 1 ? 'Turm zerstört!' : 'Turm verloren!'); flyCrown(ev); }
+    else if (ev.t === 'die' && ev.kind === 'tower') { sfx('fall', null, at); setTimeout(() => sfx('krone'), 850); if (!ev.main && !g.over) banner(ev.side === 1 ? 'Turm gefallen' : 'Turm verloren', ev.side === 1 ? 'gut' : 'boese'); flyCrown(ev); }
     else if (ev.t === 'wake') sfx('wake');
     else if (ev.t === 'shield' || ev.t === 'fuse') sfx(ev.t);
     else if (ev.t === 'kraft') { if (ev.side === 0) sfx('kraft'); }
     else if (ev.t === 'overtime') { sfx('horn'); banner('Verlängerung – der nächste Turm gewinnt!'); }
-    else if (ev.t === 'wave') { sfx('wake'); banner(ev.boss ? `Welle ${ev.n} · Anführer` : `Welle ${ev.n}`); if (B.g.endless) $('#foeName').textContent = `Welle ${ev.n} · Stufe ${ev.lvl}`; }
+    else if (ev.t === 'rang') { if (ev.side === 0) { sfx('upgrade', null, at); if (ev.n >= 2) toast(`${RANG.name[ev.n]}!`, 900); } }
+    else if (ev.t === 'stein') { sfx(ev.side < 0 ? 'click' : 'rune', null, at); if (ev.side === 0 && !B.flags.stein) { B.flags.stein = true; toast('Furtstein gehalten: deine Kraft fließt schneller', 2200); } else if (ev.side === 1) toast('Der Feind hält einen Furtstein', 1500); }
+    else if (ev.t === 'befehl') { sfx('horn'); banner(FELDHERREN[ev.id].befehl, ev.side ? 'boese' : 'gut'); }
+    else if (ev.t === 'befehlbereit') { if (ev.side === 0) sfx('rune_bereit'); }
+    else if (ev.t === 'droh') sfx('fuse', null, at);
+    else if (ev.t === 'schlag' || ev.t === 'phase') sfx('heavy', null, at);
+    else if (ev.t === 'wave' && g.regie) { sfx('wake'); if (ev.n) banner(ev.n === ev.of ? 'Letzte Welle' : `Welle ${ev.n}`, 'boese'); }
+    else if (ev.t === 'wave') { sfx('wake'); banner(ev.boss ? `Welle ${ev.n} · Boss` : `Welle ${ev.n}`); if (B.g.endless) $('#foeName').textContent = `Welle ${ev.n} · Stufe ${ev.lvl}`; }
   }
   g.events.length = 0;
   if (!B.flags.double && !g.kraftFixed && !g.kraftPlan && g.phase === 'main' && g.time >= g.duration - 60) { B.flags.double = true; banner('Doppelte Kraft!'); sfx('horn'); }
@@ -1845,7 +1870,7 @@ function frame(now) {
   }
   renderer.draw(g, g.over || B.paused ? 1 : Math.min(1, B.acc / sim.DT), B, now);
   updateHud(false);
-  survUi.update(now);
+  survUi.update(now); feldUi.anzeige(g);
   if (profile.set.fps) { fpsN++; if (now - fpsT >= 500) { fpsBox.textContent = `${Math.round(fpsN * 1000 / (now - fpsT))} Bilder/s`; fpsN = 0; fpsT = now; } }
   if (g.over && !B.endAt) { B.endAt = now + 1700; B.sel = null; B.ghost = null; }
   if (g.over && B.endAt && now >= B.endAt && !B.booked) finishBattle();
@@ -1865,6 +1890,10 @@ function updateHud(force) {
   $('#kraftFill').style.width = `${S.kraft * 10}%`;
   const k = Math.floor(S.kraft + 1e-6);
   if (force || B.flags.k !== k) { B.flags.k = k; $('#kraftNum').textContent = k; $('#kraft').classList.toggle('full', k >= sim.MAX_KRAFT); $('#hand').classList.toggle('full', k >= sim.MAX_KRAFT); if (k >= sim.MAX_KRAFT && !force && !g.over) sfx('voll'); }
+  const bo = Math.round((sim.kraftBonus(g, 0) - 1) * 100), bt = bo ? `+${bo} %` : '';
+  if (force || B.flags.bt !== bt) { B.flags.bt = bt; $('#kraftPlus').textContent = bt; }
+  const bf = g.takt && g.takt.feld[0], bb = $('#befehl'); if (force) { bb.hidden = !bf; if (bf) { bb.className = ''; bb.children[0].className = `fh ${bf.id}`; bb.children[2].textContent = FELDHERREN[bf.id].befehl; bb.setAttribute('aria-label', `Befehl: ${FELDHERREN[bf.id].befehl}`); } }
+  if (bf) { const l = (bf.ladung / FELDHERREN[bf.id].ladung).toFixed(2); if (force || B.flags.bl !== l) { B.flags.bl = l; bb.style.setProperty('--l', l); bb.classList.toggle('bereit', befehlBereit(g, 0)); } }
   const hand = $('#hand');
   for (let i = 0; i < 4; i++) {
     const id = S.hand[i];
@@ -1898,7 +1927,7 @@ function updateHud(force) {
   if (force || B.flags.abl !== akey) {
     B.flags.abl = akey;
     box.classList.toggle('many', abl.length > 2);
-    box.replaceChildren(...abl.map(a => { const b = el('button', 'ability', `<span class="an">${a.ability.name.length > 10 ? a.ability.name.replace(/^(Schnee|Stachel|Kiesel|Klingen|Bolzen|Sternen)/, '$1&shy;') : a.ability.name}</span><span class="ac">${a.ability.cost}</span><span class="cdn"></span>`); b.dataset.id = a.cardId; b.setAttribute('aria-label', `${CARDS[a.cardId].name}: ${a.ability.name}, ${a.ability.cost} Kraft`); return b; }));
+    box.replaceChildren(...abl.map(a => { const b = el('button', 'ability', `<span class="an">${a.ability.name.length > 10 ? a.ability.name.replace(/^(Schnee|Geschütz|Krallen|Skelett|Henkers|Flammen|Seiten)/, '$1&shy;') : a.ability.name}</span><span class="ac">${a.ability.cost}</span><span class="cdn"></span>`); b.dataset.id = a.cardId; b.setAttribute('aria-label', `${CARDS[a.cardId].name}: ${a.ability.name}, ${a.ability.cost} Kraft`); return b; }));
   }
   abl.forEach((a, i) => {
     const b = box.children[i];
@@ -1929,8 +1958,14 @@ $('#abilities').addEventListener('pointerdown', e => {
   e.preventDefault(); e.stopPropagation(); unlock();
   if (sim.useAbility(B.g, 0, b.dataset.id)) { B.count.abilities++; return; }
   const st = sim.abilities(B.g, 0).find(a => a.cardId === b.dataset.id);
-  toast(!st ? 'Held ist gefallen' : st.wait ? 'Erst wenn der letzte Wicht gefallen ist' : st.used ? 'Fähigkeit ist verbraucht' : st.cd > 0 ? 'Fähigkeit lädt noch' : B.g.sides[0].kraft < st.ability.cost ? 'Zu wenig Kraft' : st.ent.deployT > 0 ? 'Held ist noch nicht bereit' : 'Kein Gegner in Reichweite');
+  toast(!st ? 'Held ist gefallen' : st.wait ? 'Erst wenn der letzte Goblin gefallen ist' : st.used ? 'Fähigkeit ist verbraucht' : st.cd > 0 ? 'Fähigkeit lädt noch' : B.g.sides[0].kraft < st.ability.cost ? 'Zu wenig Kraft' : st.ent.deployT > 0 ? 'Held ist noch nicht bereit' : 'Kein Gegner in Reichweite');
   sfx('error');
+});
+$('#befehl').addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation(); unlock(); if (!B.g || B.g.over || B.paused) return;
+  const F = B.g.takt && B.g.takt.feld[0]; if (!F) return;
+  if (sim.gibBefehl(B.g, 0)) return;
+  toast(!befehlBereit(B.g, 0) ? `${FELDHERREN[F.id].befehl}: noch ${Math.ceil(FELDHERREN[F.id].ladung - F.ladung)} Kraft ausgeben` : F.id === 'ysolde' ? 'Hier ist eben niemand gefallen' : F.id === 'malachar' ? 'Kein Feind in deiner Hälfte' : 'Dafür braucht es Truppen auf dem Feld', 1700); sfx('error');
 });
 $('#hand').addEventListener('pointerdown', e => {
   const c = e.target.closest('.card'); if (!c || B.g.over || B.paused) return;
@@ -1951,7 +1986,6 @@ function floatCard(e) {
   if (!e || !src) { if (floatEl) { floatEl.remove(); floatEl = null; } for (const c of $('#hand').querySelectorAll('.held')) c.classList.remove('held'); return; }
   if (!floatEl) {
     floatEl = src.cloneNode(true); floatEl.classList.remove('sel', 'new'); floatEl.classList.add('float');
-    const from = src.querySelector('canvas'), to = floatEl.querySelector('canvas'); if (from && to) to.getContext('2d').drawImage(from, 0, 0);   // das Bild einer Zeichenfläche wandert beim Klonen nicht mit
     floatEl.style.width = `${src.offsetWidth}px`; floatEl.style.height = `${src.offsetHeight}px`;
     document.body.append(floatEl);
   }
@@ -1990,97 +2024,154 @@ document.addEventListener('touchmove', e => { if (screen === 'battle') e.prevent
 function pause() {
   if (screen !== 'battle' || B.g.over || B.paused) return;
   B.paused = true; B.sel = null; B.ghost = null; B.drag = null;
-  const d = el('div', '', '<h3>Pause</h3><p class="center">Das Spiel wartet auf dich.</p>');
-  const row = el('div', 'btns');
-  const quit = el('button', 'btn warn', 'Aufgeben'), go = el('button', 'btn primary', 'Weiter');
+  const g = B.g, o = B.opts, m = o.feld ? Feld.einsatz(o.feld) : null, d = el('div', 'pauseBlatt', '<h3>Pause</h3>');
+  const wellen = !!g.waves && !!g.endless, verlust = profile.trophies - Math.max(P.ARENAS[profile.arena].at, profile.trophies + P.TROPHY[B.level][1]);
+  d.append(el('div', 'pauseStand', wellen ? `<span><b>${g.waves.n || 0}</b><small>${g.waves.n === 1 ? 'Welle' : 'Wellen'}</small></span>` : `<span class="me"><b>${g.sides[0].crowns}</b><span class="ico crown"></span><small>Du</small></span><span class="uhr"><b>${$('#time').textContent}</b><small>bleiben</small></span><span class="foe"><b>${g.sides[1].crowns}</b><span class="ico crown"></span><small>${esc(B.foe)}</small></span>`));
+  if (m) { const z = el('ul', 'fzZiele'); for (const t of [Feld.ART[m.art][1], Feld.zielText(m.ziele[0]), Feld.zielText(m.ziele[1])]) z.append(el('li', '', `<i></i><span>${t}</span>`)); d.append(z); }
+  const ton = el('button', `setRow${profile.sound ? ' on' : ''}`, '<span><b>Ton</b></span><i class="switch"></i>');
+  ton.addEventListener('click', () => { profile.sound = !profile.sound; ton.classList.toggle('on', profile.sound); save(); applySettings(); sfx('click'); });
+  d.append(ton);
+  const row = el('div', 'btns'), quit = el('button', 'btn warn', 'Aufgeben'), go = el('button', 'btn primary', 'Weiter');
   go.addEventListener('click', () => { sfx('click'); closeSheet(); sheetDismiss = null; B.paused = false; B.last = performance.now(); });
   quit.addEventListener('click', () => { sfx('click'); closeSheet(); sheetDismiss = null; B.paused = false; B.g.over = true; B.g.winner = 1; B.g.phase = 'end'; B.gaveUp = true; B.endAt = performance.now(); });
-  row.append(quit, go); d.append(row);
+  row.append(quit, go);
+  d.append(row, el('p', 'small pauseFolge', B.training ? 'Der Übungskampf zählt nicht, Aufgeben kostet dich nichts.' : m ? 'Wer abzieht, muss den Einsatz von vorn beginnen.' : wellen ? 'Gibst du auf, endet der Lauf mit dieser Welle.' : o.series ? 'Aufgeben zählt in der Serie als Niederlage.' : !o.mode && o.boss == null && verlust > 0 ? `Aufgeben kostet dich ${verlust} Trophäen.` : 'Aufgeben zählt als Niederlage.'));
   sheetDismiss = null;
   openSheet(d, true);
 }
 $('#pauseBtn').addEventListener('click', () => { sfx('click'); pause(); });
 document.addEventListener('visibilitychange', () => { stageSync(); if (document.hidden) pause(); else if (screen === 'battle' && !B.g.over) wakeLock(true); else if (screen === 'menu' && overlay.hidden) show(tab); });
 
+// ---- Abrechnung nach dem Kampf -----------------------------------------------------------------------------------------------
+// Ein Bericht in fester Reihenfolge: Urteil und Kronen über dem Gemälde des Orts, die tapferste Truppe, was der Kampf verändert hat
+// (Trophäen, neues Gebiet, Feldzug, Serie …), Truhe, Beute, Runenpfad. Zeile für Zeile wird aufgestempelt; nach höchstens 2,4 Sekunden
+// steht alles, ein Tippen überspringt den Rest. Aussehen: stil/modi.css (.abr)
+const karteVon = typ => CARD_IDS.find(id => CARDS[id].unit === typ) || CARD_IDS.find(id => (CARDS[id].mix || []).some(m => m[0] === typ)) || null;   // Karte, die diese Truppe bringt (für ihr Bild)
 function finishBattle() {
   B.booked = true;
   wakeLock(false);
-  const g = B.g, w = g.winner;
-  const timeout = !B.gaveUp && w !== 'draw' && g.sides[0].crowns === g.sides[1].crowns;
-  const questsBefore = P.questsOpen(profile);
-  const special = B.opts.mode || B.opts.boss != null;
-  const res = P.applyResult(profile, { winner: w, level: B.level, crowns: g.sides[0].crowns, foeCrowns: g.sides[1].crowns, foe: B.foe, when: Date.now(), training: B.training, mode: B.opts.mode, dayMode: !!B.opts.mode && !B.opts.series && !B.opts.ranked && B.opts.mode === Modi.eventOfDay(today()), boss: B.opts.boss, wave: g.waves ? g.waves.n : undefined, ...B.count });
+  const g = B.g, w = g.winner, o = B.opts, ich = g.sides[0].crowns, er = g.sides[1].crowns, auf = B.gaveUp;
+  const timeout = !auf && w !== 'draw' && ich === er && !o.feld && !g.endless;
+  const questsBefore = P.questsOpen(profile), pfadVor = P.passInfo(profile);
+  const special = o.mode || o.boss != null;
+  const res = P.applyResult(profile, { winner: w, level: B.level, crowns: ich, foeCrowns: er, foe: B.foe, when: Date.now(), training: B.training, feld: o.feld, mode: o.mode, dayMode: !!o.mode && !o.series && !o.ranked && o.mode === Modi.eventOfDay(today()), boss: o.boss, wave: g.waves ? g.waves.n : undefined, ...B.count });
   B.gaveUp = false;
   const survSum = U.summary(g), survBook = survSum ? U.bookRun(profile, survSum, Date.now(), today()) : null;   // Überleben: Punkte, Bestenliste, Gefahrenstufe, Tagesherausforderung
   survUi.stop();
-  const modiRes = B.training ? null : modiUi.book(B.opts, w);   // Serie oder Rangliste: Stand fortschreiben
+  const modiRes = B.training ? null : modiUi.book(o, w);   // Serie oder Rangliste: Stand fortschreiben
   save();
   sfx(w === 0 ? 'win' : w === 1 ? 'lose' : 'draw');
-  const d = el('div');
-  d.append(el('h3', w === 0 ? 'win' : w === 1 ? 'lose' : '', w === 0 ? 'Sieg!' : w === 1 ? 'Niederlage' : 'Unentschieden'));
-  const crowns = el('div', 'crowns3'); // die eigenen Kronen springen nacheinander auf
-  for (let i = 0; i < 3; i++) { const c = el('i', i < g.sides[0].crowns ? 'on' : ''); c.style.animationDelay = `${0.4 + i * 0.3}s`; crowns.append(c); if (i < g.sides[0].crowns) setTimeout(() => { if (!overlay.hidden) sfx('coin'); }, 550 + i * 300); }
-  d.append(crowns);
-  if (w === 0) confetti();
-  d.append(el('div', 'result', `<span class="me">${g.sides[0].crowns}</span><span class="ico crown"></span><span class="foe">${g.sides[1].crowns}</span>`));
-  if (timeout) d.append(el('p', 'center', 'Entschieden über den am stärksten beschädigten Turm.'));
-  if (B.training) d.append(el('p', 'center', 'Übungskampf – Trophäen, Kronen und Truhen bleiben unberührt.'));
+
+  const art3 = w === 0 ? 'sieg' : w === 1 ? 'nieder' : 'remis', m = o.feld ? Feld.einsatz(o.feld) : null;
+  const d = el('div', `abr ${art3}`), leib = el('div', 'abrLeib'), beim = new Map();   // beim: was geschieht, wenn eine Zeile aufschlägt
+  // Urteil
+  const wort = res.surv ? `Welle ${res.surv.wave}` : w === 0 ? 'Sieg' : w === 1 ? 'Niederlage' : 'Unentschieden';
+  const wo = m ? m.name : P.ARENAS[B.arena].name, wer = res.surv ? B.foe.replace(' · ', ', ') : `gegen ${esc(B.foe)}`;
+  const kopf = el('header', 'abrKopf', `${gemaelde(B.arena)}<div class="abrUrteil"><p class="abrOrt"><b>${wo}</b>${wer}</p><h3 class="${wort.length > 11 ? 'lang' : wort.length > 7 ? 'mittel' : ''}" data-t="${wort}">${wort}</h3></div>`);
+  const kronenZeigen = !res.surv && !(m && !ich && !er);
+  if (kronenZeigen) kopf.append(el('div', 'abrKronen', [[ich, 'me', 'Du'], [er, 'foe', esc(B.foe)]].map(([n, c, name]) => `<span class="${c}" aria-label="${name}: ${n} ${n === 1 ? 'Krone' : 'Kronen'}">${[0, 1, 2].map(i => `<i class="ico crown${i < n ? ' on' : ''}" style="--k:${i}"></i>`).join('')}<small>${name}</small></span>`).join('')));
+  const warum = auf ? 'Du hast den Kampf aufgegeben.' : timeout ? 'Die Türme standen gleich. Der am schwersten beschädigte hat entschieden.' : '';
+  if (warum) kopf.append(el('p', 'abrWarum', warum));
+
+  // Tapferste Truppe
+  const beste = g.takt && g.takt.beste[0]; let feldRes = null;
+  if (beste && beste.n >= 2) {
+    const kid = karteVon(beste.typ), name = UNIT_NAMES[beste.typ] ? UNIT_NAMES[beste.typ][0] : kid ? CARDS[kid].name : 'Eine Truppe';
+    leib.append(el('div', `tapfer${kid ? '' : ' ohne'}`, `${kid ? `<img src="${artUrl(kid)}" alt="">` : ''}<small>Tapferste Truppe</small><b>${name}</b><span>${beste.rang ? `<i class="rangz r${beste.rang}"></i>${RANG.name[beste.rang]}, ` : ''}${beste.n} Gegner bezwungen</span>`));
+  }
+  // Was der Kampf verändert hat
+  const posten = [];   // Beute: [Symbol, Name, Zusatz, Wert]
+  if (o.feld) { const z = el('div', 'abrFeld'); feldRes = feldUi.ergebnis(z, g, o.feld); leib.append(z); }
+  else if (B.training) leib.append(el('p', 'abrSatz', 'Ein Übungskampf. Trophäen, Kronen und Truhen bleiben unberührt.'));
   else if (special) {
-    d.append(el('p', 'center', `${B.opts.boss != null ? `Bosskampf gegen ${B.foe}` : `${B.opts.ranked ? 'Ranglistenkampf' : `Modus „${Modi.eventName(B.opts.series || B.opts.mode)}“`}`} – ohne Trophäen.`));
-    modiUi.result(d, modiRes);
+    if (!res.surv && !modiRes) leib.append(el('p', 'abrSatz', `${o.boss != null ? 'Bosskampf' : `Modus „${Modi.eventName(o.mode)}“`}, ohne Trophäen.`));
+    const z = el('div', 'abrFeld');
+    modiUi.result(z, modiRes);
     if (res.surv) { // Überleben: erreichte Welle, Bestleistung, neu erreichte Meilensteine
-      d.append(el('p', 'center', `<b>Welle ${res.surv.wave}</b> erreicht${res.surv.record ? ' – neue Bestleistung!' : ` · Bestleistung: Welle ${res.surv.best}`}${res.surv.wave < P.SURV_GOAL ? `<br><small>Ab Welle ${P.SURV_GOAL} zählt der Lauf als Sieg.</small>` : ''}`));
-      if (survSum) survUi.result(d, survSum, survBook);
-      if (res.surv.fresh.length) d.append(el('div', 'notice', `${res.surv.fresh.length === 1 ? 'Meilenstein' : 'Meilensteine'} erreicht: Welle ${res.surv.fresh.join(', ')}. Die Belohnung wartet unter „Modi“.`));
+      z.append(el('p', 'abrSatz', `${res.surv.record ? 'Das ist deine neue Bestleistung.' : `Deine Bestleistung bleibt Welle ${res.surv.best}.`}${res.surv.wave < P.SURV_GOAL ? ` Ab Welle ${P.SURV_GOAL} zählt der Lauf als Sieg.` : ''}`));
+      if (survSum) survUi.result(z, survSum, survBook);
+      if (res.surv.fresh.length) z.append(el('div', 'notice', `${res.surv.fresh.length === 1 ? 'Meilenstein' : 'Meilensteine'} erreicht: Welle ${res.surv.fresh.join(', ')}. Die Belohnung wartet unter „Modi“.`));
     }
-    if (res.bossFirst) d.append(el('div', 'notice', `Boss besiegt! +${P.BOSS_REWARD.gems} Runensplitter, ${P.BOSS_REWARD.wild} Wanderscherben und eine große Truhe`));
-    if (res.bonus) d.append(el('div', 'notice', `Modus des Tages gewonnen: +${res.bonus} Runensplitter${res.shards && res.shards.shards[0] ? ` und eine Runenscherbe (${CARDS[res.shards.shards[0].id].name})` : res.shards && res.shards.wild ? ' und eine Wanderscherbe' : ''}`));
+    if (z.childNodes.length) leib.append(z);
+    if (res.bonus) posten.push(['gem', 'Modus des Tages gewonnen', res.shards && res.shards.shards[0] ? `dazu eine Runenscherbe für ${CARDS[res.shards.shards[0].id].name}` : res.shards && res.shards.wild ? 'dazu eine Wanderscherbe' : '', `+${res.bonus}`]);
   } else {
-    const delta = el('div', 'delta', `<span class="ico trophy"></span>${res.delta > 0 ? '+' : ''}${res.delta}<span style="color:var(--dim);font-weight:600;font-size:15px">&nbsp;→ <b class="tcount">${fmt(profile.trophies - res.delta)}</b></span>`);
-    d.append(delta);
-    const tc = delta.querySelector('.tcount'), from = profile.trophies - res.delta, t0 = performance.now() + 700; // Trophäen zählen hoch oder herunter
-    const tick = now => { const q = Math.min(1, Math.max(0, (now - t0) / 800)); tc.textContent = fmt(from + res.delta * q); if (q < 1 && tc.isConnected) requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
+    const nun = profile.trophies, vor = nun - res.delta, naechst = P.ARENAS[profile.arena + 1], ab = P.ARENAS[profile.arena].at, stand = t => (naechst ? Math.min(1, Math.max(0, (t - ab) / (naechst.at - ab))) : 1);
+    const z = el('div', `abrTroph${res.delta < 0 ? ' minus' : ''}`, `<span class="ico trophy"></span><b class="tDelta">${res.delta > 0 ? '+' : res.delta < 0 ? '−' : ''}${Math.abs(res.delta)}</b><span class="tStand"><b class="tcount">${fmt(vor)}</b><small>${naechst ? `noch ${fmt(naechst.at - nun)} bis ${naechst.name}` : 'Trophäen'}</small></span><div class="abrZug"><i style="transform:scaleX(${res.arenaUp ? 0 : stand(vor)})"></i></div>`);
+    leib.append(z);
+    const tc = z.querySelector('.tcount'), balken = z.querySelector('.abrZug i');
+    beim.set(z, sofort => { // Trophäen zählen hoch oder herunter
+      balken.style.transform = `scaleX(${stand(nun)})`;
+      if (sofort) { tc.textContent = fmt(nun); return; }
+      const t0 = performance.now(), tick = now => { if (d.classList.contains('fertig')) return; const q = Math.min(1, Math.max(0, (now - t0) / 600)); tc.textContent = fmt(vor + res.delta * q); if (q < 1 && tc.isConnected) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
   }
-  if (res.arenaUp) d.append(el('div', 'notice', `Neue Arena: ${res.arenaUp}! +${res.gems} Runensplitter`));
-  if (res.tower) d.append(el('div', 'notice', `Hauptturm Stufe ${res.tower.lvl}! +${fmt(res.tower.cards)} Karten für den Wachturm, +${fmt(res.tower.gold)} Gold`));
-  if (res.newCards.length) {
-    const box = el('div', 'chest'); box.append(el('b', 't', 'Neue Karten freigeschaltet'));
-    const loot = el('div', 'loot');
-    for (const id of res.newCards) { const it = el('div', 'item'); it.append(cardEl(id, { tag: 'div' })); loot.append(it); }
-    box.append(loot); d.append(box);
+  if (res.arenaUp) {
+    const z = el('div', 'abrGebiet', `${gemaelde(profile.arena)}<small>Der Weg ist frei nach</small><b>${res.arenaUp}</b><span><span class="ico gem"></span>${res.gems} Runensplitter</span>`);
+    leib.append(z);
+    if (res.newCards.length) {
+      const neu = el('div', 'abrKarten', `<p>${res.newCards.length === 1 ? 'Eine neue Karte' : `${res.newCards.length} neue Karten`}</p>`), grid = el('div', 'grid');
+      for (const id of res.newCards) grid.append(cardEl(id, { tag: 'div', rune: null }));
+      neu.append(grid); leib.append(neu);
+    }
   }
-  // Verschlossene Truhen: Bosstruhe und die Schicksalstruhe eines Tagessiegs. Der Inhalt ist schon gutgeschrieben.
-  const chestButton = (kind, cname, ico, loot) => {
-    const slot = el('div', 'chestSlot'), cb = el('button', 'chestBtn', `<span class="chestIco ${ico}"></span><b>${cname} öffnen</b>`);
+  // Verschlossene Truhen: Bosstruhe, Schicksalstruhe eines Tagessiegs, Truhe aus dem Feldzug. Der Inhalt ist schon gutgeschrieben.
+  const chestButton = (kind, cname, ico, loot, satz) => {
+    const slot = el('div', 'chestSlot'), cb = el('button', 'chestBtn press', `<span class="chestIco ${ico}"></span><span><b>${cname}</b><small>${satz}</small></span><em>Öffnen</em>`);
     cb.addEventListener('click', () => {
       sfx('click');
       openChest(kind, cname, loot, () => {
         slot.replaceChildren(lootBox(cname, loot));
-        if (canUpgradeAny()) slot.append(el('p', 'center', 'Du kannst eine Karte aufwerten – schau unter „Karten“.'));
+        if (canUpgradeAny()) slot.append(el('p', 'abrRat', '<span class="ico star"></span>Du kannst eine Karte aufwerten.'));
       });
     });
-    slot.append(cb); d.append(slot);
+    slot.append(cb); leib.append(slot);
   };
-  if (res.chest) chestButton('runen', 'Bosstruhe', 'runen', res.chest);
-  if (res.lucky) chestButton('los', 'Schicksalstruhe', `los f${res.lucky.start}`, res.lucky);
-  if (res.prize) { // Siegprämie: Gold oder ein Kartenstapel
-    const c = res.prize.cards[0];
-    d.append(el('p', 'center prize', c ? `<span class="ico ncards"></span>Siegprämie: ${CARDS[c.id].name} × ${c.n}` : `<span class="ico coin"></span>Siegprämie: +${fmt(res.prize.gold)} Gold`));
+  if (res.chest) chestButton('runen', 'Bosstruhe', 'runen', res.chest, `mit ${P.BOSS_REWARD.gems} Runensplittern, ${P.BOSS_REWARD.wild} Wanderscherben und Karten`);
+  if (res.lucky) chestButton('los', 'Schicksalstruhe', `los f${res.lucky.start}`, res.lucky, `für deinen ${profile.dayWins}. Tagessieg`);
+  if (feldRes && feldRes.loot && feldRes.loot.box) chestButton('los', 'Schicksalstruhe', `los f${feldRes.loot.start || 1}`, feldRes.loot, 'Lohn für den Einsatz');
+  // Beute
+  if (res.prize) { const c = res.prize.cards[0]; posten.push(c ? ['ncards', CARDS[c.id].name, 'Siegprämie', `× ${c.n}`] : ['coin', 'Gold', 'Siegprämie', `+${fmt(res.prize.gold)}`]); }
+  if (res.marks) posten.push(['marke', 'Furtmarken', 'für den Saisonmarkt', `+${res.marks}`]);
+  if (res.tower) posten.push(['turm', `Bergfried Stufe ${res.tower.lvl}`, `dazu ${fmt(res.tower.gold)} Gold und ${fmt(res.tower.cards)} Karten für den Wachturm`, '']);
+  if (P.questsOpen(profile) > questsBefore) posten.push(['qico', 'Tagesaufgabe erfüllt', 'Die Belohnung wartet im Heerlager', '']);
+  if (posten.length) leib.append(el('ul', 'beute', posten.map(([ico, name, note, wert]) => `<li><span class="ico ${ico}"></span><span><b>${name}</b>${note ? `<small>${note}</small>` : ''}</span>${wert ? `<em>${wert}</em>` : ''}</li>`).join('')));
+  // Runenpfad: Kronen dieses Kampfs, Stand der laufenden Stufe
+  if (!B.training && res.crowns) {
+    const pi = P.passInfo(profile), von = pi.done ? 1 : res.tiers ? 0 : pfadVor.into / pi.need, bis = pi.done ? 1 : pi.into / pi.need;
+    const z = el('div', `abrPfad${res.tiers ? ' up' : ''}`, `<span class="ico pfad"></span><span><b>${pi.done ? 'Runenpfad geschafft' : `Runenpfad, Stufe ${pi.tier}`}</b><small>${res.tiers ? 'Neue Stufe erreicht, die Belohnung wartet unter „Weg“' : res.bonusCrowns ? `davon ${res.bonusCrowns} Kronen als Tagessieg ${profile.dayWins} von ${P.BONUS_WINS}` : `noch ${pi.need - pi.into} ${pi.need - pi.into === 1 ? 'Krone' : 'Kronen'} bis Stufe ${pi.tier + 1}`}</small></span><em>+${res.crowns}<span class="ico crown"></span></em><div class="abrZug"><i style="transform:scaleX(${von})"></i></div>`);
+    beim.set(z, () => { z.querySelector('.abrZug i').style.transform = `scaleX(${bis})`; });
+    leib.append(z);
   }
-  if (res.marks) d.append(el('p', 'center prize marks', `<span class="ico marke"></span>+${res.marks} Furtmarken für den Saisonmarkt`));
-  if (!B.training && res.crowns) { // Runenpfad: Kronen dieses Kampfs, Stand der laufenden Stufe
-    const pi = P.passInfo(profile);
-    d.append(el('div', `passGain${res.tiers ? ' up' : ''}`, `<span><span class="ico crown"></span><b>+${res.crowns}</b> ${res.bonusCrowns ? `<small>davon ${res.bonusCrowns} Bonus (Tagessieg ${profile.dayWins} von ${P.BONUS_WINS})</small>` : '<small>für den Runenpfad</small>'}</span><div class="meterBig${pi.done ? ' ok' : ''}"><i style="width:${pi.done ? 100 : 100 * pi.into / pi.need}%"></i><span>${pi.done ? 'Runenpfad geschafft' : `Stufe ${pi.tier} · ${pi.into} / ${pi.need}`}</span></div>${res.tiers ? `<em>Stufe ${pi.tier} erreicht – Belohnung wartet unter „Weg“</em>` : ''}`));
-  }
-  if (P.questsOpen(profile) > questsBefore) d.append(el('div', 'notice', 'Tagesaufgabe erfüllt – Belohnung wartet im Menü.'));
-  const row = el('div', 'btns');
-  const menu = el('button', 'btn', 'Menü'), again = el('button', 'btn primary', 'Nochmal');
+
+  // Tasten
+  const row = el('div', 'btns'), menu = el('button', 'btn', 'Heerlager');
+  const again = el('button', 'btn primary', feldRes ? (feldRes.sieg ? (feldRes.weiter ? 'Weiterziehen' : 'Zur Karte') : 'Noch einmal') : modiRes && modiRes.series ? (modiRes.series.done ? 'Zum Preis' : 'Weiterkämpfen') : w === 0 && !special && !B.training ? 'Nächste Schlacht' : 'Noch einmal');
   menu.addEventListener('click', () => { sfx('click'); closeSheet(); B.running = false; show('home'); });
-  again.addEventListener('click', () => { sfx('click'); if (B.opts.mode && B.opts.boss == null && !B.training) modiUi.again(B.opts); else startBattle(B.opts); });
-  row.append(menu, again); d.append(row);
+  again.addEventListener('click', () => {
+    sfx('click');
+    if (feldRes && feldRes.sieg) { closeSheet(); B.running = false; show('home'); if (feldRes.weiter) feldUi.lage(feldRes.weiter); else feldUi.karte(); }
+    else if (o.mode && o.boss == null && !B.training) modiUi.again(o); else startBattle(o);
+  });
+  row.append(menu, again);
+  d.append(kopf, leib, row);
+
+  // Ablauf: Urteil bei 0,1 s, Kronen ab 0,5 s, dann die Zeilen im gleichen Takt bis höchstens 2,1 s, zuletzt die Tasten
+  const uhr = [], zeilen = [...leib.children], start = kronenZeigen ? 1000 : 750, takt = Math.min(190, 1080 / Math.max(1, zeilen.length));
+  const wenn = (ms, fn) => uhr.push(setTimeout(() => { if (d.isConnected) fn(); }, ms));
+  const fertig = () => {
+    if (d.classList.contains('fertig')) return;
+    d.classList.add('fertig'); for (const t of uhr) clearTimeout(t);
+    for (const fn of beim.values()) fn(true);
+    d.classList.add('sperre'); setTimeout(() => d.classList.remove('sperre'), 300);   // das Tippen zum Überspringen löst nicht gleich eine Taste aus
+  };
+  zeilen.forEach((z, i) => { z.classList.add('st'); z.style.setProperty('--t', `${Math.round(start + i * takt)}ms`); if (beim.has(z)) wenn(start + i * takt + 80, () => beim.get(z)(false)); });
+  row.style.setProperty('--t', `${Math.round(start + zeilen.length * takt)}ms`);
+  if (kronenZeigen) for (let i = 0; i < ich; i++) wenn(560 + i * 150, () => sfx('coin'));
+  wenn(2500, () => d.classList.add('fertig'));
   sheetDismiss = null;
-  openSheet(d, true);
+  openSheet(d, false);
+  if (calm() || SPEED > 1) { fertig(); d.classList.remove('sperre'); } else overlay.addEventListener('pointerdown', fertig, { once: true });
 }
 
 // ---- Start -------------------------------------------------------------------------------------

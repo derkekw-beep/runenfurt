@@ -47,7 +47,7 @@ function copy(o, memo) {
 
 // Was die KI vom Gegner nie liest – in der Kopie stehen dafür leere Werte
 const SECRET = { hand: () => [null, null, null, null], next: () => null, queue: () => [], kraft: () => 0, last: () => '', away: () => [], cycle: () => ({}), spent: () => 0 };
-const SKIP = { events: 1, dead: 1, occ: 1, sides: 1, waves: 1 };   // Ereignisse und Zwischenspeicher braucht die Kopie nicht; Wellen: siehe unten
+const SKIP = { regie: 1, events: 1, dead: 1, occ: 1, sides: 1, waves: 1 };   // Ereignisse und Zwischenspeicher braucht die Kopie nicht; Wellen: siehe unten
 const NO_WAVES = () => {};
 export function cloneGame(g, side) {
   const memo = new Map(), c = {};
@@ -91,7 +91,7 @@ function unitVal(type, d) {
   return v;
 }
 
-export const TUNE = { press: 0 };   // Stellgrößen der Bewertung (tools/ki_messen.mjs kann sie zur Probe ändern: denk.press=0)
+export const TUNE = { press: 0, stein: 0.8 };   // Stellgrößen der Bewertung (tools/ki_messen.mjs kann sie zur Probe ändern: denk.press=0)
 // Stand aus Sicht von side. byHp: der nächste Turm entscheidet (Verlängerung, Plötzliches Ende) – ein Turm ist dann alles wert.
 export function evalGame(g, side, byHp, own = 1) {
   if (g.over) return g.winner === side ? 400 : g.winner === 'draw' ? 0 : -400;
@@ -125,6 +125,7 @@ export function evalGame(g, side, byHp, own = 1) {
   }
   // drei Türme je Seite: ein gefallener fehlt in der Summe oben (sein Bonus und sein Leben) – das ist der Verlust
   v += Math.min(MAX_KRAFT, g.sides[side].kraft);
+  if (g.takt) for (const q of g.takt.steine) v += q.seite === side ? TUNE.stein : q.seite === 1 - side ? -TUNE.stein : 0;   // ein gehaltener Furtstein bringt gut 0,4 Kraft in zehn Sekunden
   return v;
 }
 

@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Runenfurt</title>
 <meta name="description" content="Runenfurt – Kartenkämpfe in Echtzeit gegen den Computer. Läuft ohne Internet.">
-<meta name="theme-color" content="#1c4a84">
+<meta name="theme-color" content="#0d1011">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,7 +17,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="stil/zeichen.css">
+<link rel="stylesheet" href="stil/grund.css">
+<link rel="stylesheet" href="stil/menue.css">
+<link rel="stylesheet" href="stil/kampf.css">
+<link rel="stylesheet" href="stil/karten.css">
+<link rel="stylesheet" href="stil/wege.css">
+<link rel="stylesheet" href="stil/modi.css">
+<link rel="stylesheet" href="stil/feldzug.css">
 <script src="boot.js"></script>
 <script type="module" src="main.js"></script>
 </head>
@@ -31,67 +38,68 @@
     <div class="pill"><span class="ico gem"></span><b id="gemNum">0</b></div>
   </header>
 
-  <!-- Kampf -->
+  <!-- Heerlager: das Gemälde der eigenen Arena füllt den Bildschirm -->
   <div class="tab" id="tabHome">
-    <button class="arenaBox" id="arenaBox">
-      <div class="arenaName"><small id="arenaNo">Arena 1</small><b id="arenaName">Moosgrund</b></div>
-      <div class="trophies"><span class="ico trophy"></span><b id="trophyNum">0</b></div>
+    <canvas id="stageCv" aria-hidden="true"></canvas>
+    <button class="ort" id="arenaBox">
+      <h1 id="arenaName">Moosgrund</h1>
+      <p><span class="ico trophy"></span><span id="trophyNum">0</span></p>
       <div class="track"><i id="trophyFill"></i></div>
       <div class="hint" id="arenaHint"></div>
     </button>
-    <div class="hero" id="stage">
-      <canvas id="stageCv" aria-hidden="true"></canvas>
-      <div class="sideCol left">
-        <button class="sideBtn" id="questBtn"><span class="ico qico"></span><b>Aufgaben</b><small id="questInfo"></small><span class="dot" id="questDot" hidden></span></button>
-        <button class="sideBtn" id="passBtn"><span class="ico pfad"></span><b>Runenpfad</b><small id="passInfo"></small><i class="mini"><i id="passFill"></i></i><span class="dot" id="passDot" hidden></span></button>
-      </div>
-      <div class="sideCol right">
-        <button class="sideBtn" id="itemsBtn"><span class="ico joker"></span><b>Sonderdinge</b><small id="itemsInfo"></small><span class="dot" id="itemsDot" hidden></span></button>
-        <button class="sideBtn" id="deckBtn"><span class="ico ncards"></span><b id="deckName">Deck 1</b><small id="deckInfo"></small></button>
-      </div>
-      <div class="who" id="who"></div>
+    <div class="nischen">
+      <button class="nische press" id="questBtn"><span class="rund"><span class="ico qico"></span><span class="dot" id="questDot" hidden></span></span>Aufgaben<small id="questInfo"></small></button>
+      <button class="nische press" id="passBtn"><span class="rund"><span class="ico pfad"></span><span class="dot" id="passDot" hidden></span></span>Runenpfad<small id="passInfo"></small></button>
+      <button class="nische press" id="itemsBtn"><span class="rund"><span class="ico truhe"></span><span class="dot" id="itemsDot" hidden></span></span>Vorrat<small id="itemsInfo"></small></button>
     </div>
-    <div class="seg" id="levelSeg" role="group" aria-label="Schwierigkeit">
-      <button data-level="leicht">Leicht</button><button data-level="mittel">Mittel</button><button data-level="schwer">Schwer</button>
-    </div>
+    <button class="marsch press" id="feldBtn"><span class="fh kopf" id="feldKopf"></span><span><b id="feldName">Feldzug</b><small id="feldInfo"></small></span><span class="ico pfeilR"></span></button>
     <div class="playRow">
-      <button class="big" id="playBtn"><span>Kampf</span><small id="playInfo"></small></button>
+      <button class="big" id="playBtn"><span>In die Schlacht</span><small id="playInfo"></small></button>
       <button class="btn side" id="modeBtn"><span class="ico nfight"></span>Modi<span class="dot" id="modeDot" hidden></span></button>
+    </div>
+    <div class="seg small" id="levelSeg" role="group" aria-label="Schwierigkeit">
+      <button data-level="leicht">Leicht</button><button data-level="mittel">Mittel</button><button data-level="schwer">Schwer</button>
     </div>
     <div class="homeDeck" id="homeDeck" aria-label="Dein Deck"></div>
     <div class="chestRow" id="chestRow" aria-label="Tagessiege"></div>
-    <div class="stats" id="stats"></div>
   </div>
 
   <!-- Karten -->
   <div class="tab" id="tabCards" hidden>
     <div class="scroll">
-      <div class="deckPanel">
-        <div class="sub"><b>Dein Deck</b><button class="rollBtn" id="rollBtn"><i></i>Würfeln</button><span id="avgCost"></span></div>
-        <div class="seg small" id="slotSeg" role="group" aria-label="Deck-Platz"></div>
-        <div class="swapHint" id="swapHint" hidden></div>
+      <section class="heer" id="heer">
+        <div class="seg" id="slotSeg" role="group" aria-label="Deck wählen"></div>
+        <button class="fuehrer press" id="fuehrer"></button>
+        <div class="swapHint" id="swapHint" role="status" hidden></div>
         <div class="grid" id="deckGrid"></div>
-      </div>
-      <div id="upBox" hidden>
+        <div class="heerZeug">
+          <button id="rollBtn"><span class="ico wuerfel"></span>Würfeln</button>
+          <button id="deckBtn"><span class="ico feder"></span>Benennen</button>
+          <button id="platzBtn"><span class="ico schild"></span>Plätze</button>
+        </div>
+      </section>
+      <section class="reif" id="upBox" hidden>
         <div class="sub"><b>Bereit zum Aufwerten</b><span id="upSum"></span></div>
         <div class="upRow" id="upRow"></div>
-      </div>
-      <div class="row helpers">
-        <button class="btn tile" id="wishBtn"><span class="ico star"></span><span><b>Wunschkarte</b><small id="wishInfo"></small></span></button>
-        <button class="btn tile" id="jokerBtn"><span class="ico joker"></span><span><b id="jokerNum">0 Joker</b><small>und andere Sonderdinge</small></span></button>
-      </div>
-      <button class="btn tile wideTile" id="mastBtn" hidden><span class="ico coin"></span><span><b>Kartenmeisterschaft</b><small id="mastInfo"></small></span><em>Abholen</em></button>
+      </section>
+      <section class="bestand">
+        <button class="press" id="wishBtn"></button>
+        <button class="press" id="jokerBtn"><span class="ico joker"></span><span><b>Vorrat</b><small id="jokerNum"></small></span><span class="ico pfeilR"></span></button>
+        <button class="press hell" id="mastBtn" hidden><span class="ico rang"></span><span><b>Kartenmeisterschaft</b><small id="mastInfo"></small></span><em>Abholen</em></button>
+      </section>
       <div class="sub"><b>Türme</b><span id="towerInfo"></span></div>
+      <p class="small dim turmZeile" id="towerText"></p>
       <div class="grid" id="towerGrid"></div>
       <div class="sub"><b>Sammlung</b><span id="collCount"></span></div>
-      <div class="chips" id="filterChips"></div>
-      <div class="chips sortChips" id="sortChips"></div>
+      <div class="chips" id="filterChips" role="group" aria-label="Zeigen"></div>
+      <div class="ordnen" id="sortChips" role="group" aria-label="Ordnen"></div>
       <div class="grid" id="collGrid"></div>
     </div>
   </div>
 
   <!-- Laden -->
   <div class="tab" id="tabShop" hidden>
+    <div class="seg small" id="shopSeg" role="group" aria-label="Läden"></div>
     <div class="scroll" id="shopBody"></div>
   </div>
 
@@ -110,7 +118,7 @@
     <i id="navGlow" aria-hidden="true"></i>
     <button data-tab="shop"><span class="ico nshop"></span><small>Laden</small><span class="dot" hidden></span></button>
     <button data-tab="cards"><span class="ico ncards"></span><small>Karten</small><span class="dot" hidden></span></button>
-    <button data-tab="home" class="on"><span class="ico nfight"></span><small>Kampf</small><span class="dot" hidden></span></button>
+    <button data-tab="home" class="on"><span class="ico schild"></span><small>Heerlager</small><span class="dot" hidden></span></button>
     <button data-tab="road"><span class="ico nroad"></span><small>Weg</small><span class="dot" hidden></span></button>
     <button data-tab="more"><span class="ico nmore"></span><small>Mehr</small><span class="dot" hidden></span></button>
   </nav>
@@ -121,23 +129,26 @@
     <div class="score foe"><span class="ico crown"></span><b id="crownFoe">0</b><small id="foeName"></small></div>
     <div id="clock"><b id="time">3:00</b><small id="phase"></small></div>
     <div class="score me"><b id="crownMe">0</b><span class="ico crown"></span></div>
-    <button class="round pause" id="pauseBtn" aria-label="Pause"></button>
+    <button class="round" id="pauseBtn" aria-label="Pause"><span class="ico pause"></span></button>
   </div>
+  <div id="auftrag" hidden><span></span><div class="zug"><i class="a"></i><i class="b"></i></div></div>
   <div id="arenaWrap">
     <canvas id="arena"></canvas>
     <canvas id="labels" aria-hidden="true"></canvas>
-    <div id="abilities"></div>
     <div id="fps" hidden></div>
     <div id="banner" hidden></div>
     <div id="count" hidden aria-hidden="true"></div>
     <div id="toast" hidden></div>
   </div>
+  <div id="lade" hidden></div>
+  <button id="befehl" hidden><span class="fh"></span><span class="lad"></span><b></b></button>
+  <div id="abilities"></div>
   <div id="panel">
     <div id="handRow">
       <div id="next"><small>Nächste</small><div id="nextCard"></div></div>
       <div id="hand"></div>
     </div>
-    <div id="kraft"><div id="kraftBar"><i id="kraftFill"></i><span class="ticks"></span></div><b id="kraftNum">5</b></div>
+    <div id="kraft"><div id="kraftBar"><i id="kraftFill"></i><span class="ticks"></span><span class="plus" id="kraftPlus"></span></div><b id="kraftNum">5</b></div>
   </div>
 </section>
 

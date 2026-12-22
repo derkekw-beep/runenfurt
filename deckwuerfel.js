@@ -13,7 +13,7 @@ const ownedCards = p => Object.keys(p.cards).filter(id => CARDS[id] && CARDS[id]
 const has = (id, role) => cardInfo(id).roles.includes(role);
 const isSpell = id => CARDS[id].type === 'spell';
 const antiAir = id => has(id, 'luftabwehr') || (isSpell(id) && cardInfo(id).kind === 'dmg');
-// Mittel gegen Türme: Truppen und Bauten, die auf Türme gehen – und Zauber, die Truppen am Turm absetzen (Wichtwurf, Geröllfeld)
+// Mittel gegen Türme: Truppen und Bauten, die auf Türme gehen – und Zauber, die Truppen am Turm absetzen (Goblinfass, Totenacker)
 export const isWin = id => has(id, 'sieg') || (isSpell(id) && cardInfo(id).kind === 'summon');
 
 // Wie gut ersetzt b die Karte a?

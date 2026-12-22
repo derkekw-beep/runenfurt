@@ -8,6 +8,7 @@
 import * as C from './cards.js';
 import { HERO_FORMS, HERO_FORM_IDS } from './helden.js';
 import { CARDS, UNITS, RUNES, CARD_IDS, TOWER_IDS, DEFAULT_TOWER, DEFAULT_DECK, GONE, MAX_HEROES, heroCount, sanitizeDeck } from './cards.js';
+import { neu as feldNeu, laden as feldLaden } from './feldzug.js';
 import { survLoad } from './ueberleben.js';   // Bestenliste, Gefahrenstufen und Tagesherausforderung des Überlebens liegen mit in profile.surv
 
 // ---- Seltenheit --------------------------------------------------------------------------------
@@ -53,26 +54,26 @@ export const RUNE_LEVEL_SHARDS = 2; // Scherben, wenn die Karte ihre dritte Stuf
 export const JOKER_CAP = { gewoehnlich: 100, selten: 40, episch: 15, legendaer: 4, held: 2 }; // in Arena 1; wächst mit der Arena wie die Beute
 export const jokerCap = (p, rar) => Math.round(JOKER_CAP[rar] * (1 + 0.35 * p.arena));
 export const JOKER_NAME = { gewoehnlich: 'Gewöhnlicher Joker', selten: 'Seltener Joker', episch: 'Epischer Joker', legendaer: 'Legendärer Joker', held: 'Heldenjoker' };
-export const POTION_CAP = 8, POTION_HOURS = 3, POTION_PRICE = 12; // Stärkungstrank: hebt eine Karte drei Stunden lang auf die Stufe des Hauptturms
+export const POTION_CAP = 8, POTION_HOURS = 3, POTION_PRICE = 12; // Stärkungstrank: hebt eine Karte drei Stunden lang auf die Stufe des Bergfrieds
 
 
 export const ARENAS = [
   { name: 'Moosgrund',      at: 0,    unlock: [...DEFAULT_DECK, DEFAULT_TOWER, 'kieseltrio', 'flussraeuber', 'wueterich'] },
-  { name: 'Kieselfurt',     at: 300,  unlock: ['hagelschauer', 'glutling', 'dornwerfer', 'geschuetzturm', 'frostling', 'kieselhaufen', 'wurzelrotte', 'eiswurf'] },
+  { name: 'Graufurt',       at: 300,  unlock: ['hagelschauer', 'glutling', 'dornwerfer', 'geschuetzturm', 'frostling', 'kieselhaufen', 'wurzelrotte', 'eiswurf'] },
   { name: 'Nebelhain',      at: 600,  unlock: ['nebelrochen', 'erdloch', 'funkenschlag', 'nachtfalter', 'flugsamen', 'segelwicht', 'rochenbrut', 'funkling'] },
   { name: 'Eisenklamm',     at: 1000, unlock: ['hammerschmied', 'wurzelgriff', 'klingentaenzerin', 'zuendler', 'schildknappen', 'klingenturm', 'distelritter', 'funkenpfahl', 'stammlaeufer', 'hohlstamm'] },
   { name: 'Sturmhöhe',      at: 1300, unlock: ['torknacker', 'heilquell', 'frostschamane', 'eisbrocken', 'kesselturm', 'tauling', 'zitterlinge', 'muehlenbande', 'wolfszwinger'] },
   { name: 'Glutkessel',     at: 1600, unlock: ['kieselbande', 'steinschleuder', 'glutofen', 'sprengkaefer', 'segensturm', 'pulverwicht', 'raeuberlager', 'knallfrosch', 'bodengrollen'] },
-  { name: 'Sternwarte',     at: 2000, unlock: ['wurzelmutter', 'hornbulle', 'kriegstrommel', 'rollstein', 'blasrohrwicht', 'keilerrotte', 'grenzwache', 'wachkiste', 'splitterjaeger'] },
+  { name: 'Alte Sternwarte', at: 2000, unlock: ['wurzelmutter', 'hornbulle', 'kriegstrommel', 'rollstein', 'blasrohrwicht', 'keilerrotte', 'grenzwache', 'wachkiste', 'splitterjaeger'] },
   { name: 'Runenthron',     at: 2300, unlock: ['erzritter', 'donnerkaefer', 'sumpfdunst', 'panzerhornisse', 'wichtwurf', 'sturmbrueder', 'astriese', 'falterhueterin', 'widerhall'] },
   { name: 'Frostzinnen',    at: 2600, unlock: ['frostnacht', 'feldheilerin', 'wuehler', 'weitschuetzin', 'wegelagerin', 'seilwerfer', 'armbrustwagen', 'maulwurfshuegel'] },
   { name: 'Schattenmoor',   at: 3000, unlock: ['nebelschleicher', 'schattenjaegerin', 'kraehenschwarm', 'wirbelwind', 'wanderbusch', 'fluchweberin', 'wurzelfluch', 'geroellfeld'] },
   { name: 'Donnerschlucht', at: 3400, unlock: ['blitzfaenger', 'gewitterkarren', 'donnerkeil', 'fernschleuder', 'gewitterrochen', 'dornenkoloss', 'kurbelbogen', 'schuetzenbund'] },
-  { name: 'Kristallgrotte', at: 3800, unlock: ['sternschuetzin', 'laternenfisch', 'sonnenspiegel', 'kraftquell', 'sichelwerfer', 'runenhuene', 'trugbild', 'sternenschlund', 'jungfuerst'] },
+  { name: 'Gebeinhallen',   at: 3800, unlock: ['sternschuetzin', 'laternenfisch', 'sonnenspiegel', 'kraftquell', 'sichelwerfer', 'runenhuene', 'trugbild', 'sternenschlund', 'jungfuerst'] },
   { name: 'Aschenfeld',     at: 4200, unlock: ['fasstraeger', 'trommelschlaeger', 'kegler', 'felssturz', 'wurzelkoenig', 'aschenschwinge', 'glutfalke', 'stelzenkessel', 'kraftkloss', 'stollenmeister'] },
-  { name: 'Himmelsbrücke',  at: 4600, unlock: ['panzerbaer', 'basaltriese', 'brockenwerfer', 'windlaeufer', 'rankenreiterin', 'flussmoench'] },
+  { name: 'Hohe Feste',     at: 4600, unlock: ['panzerbaer', 'basaltriese', 'brockenwerfer', 'windlaeufer', 'rankenreiterin', 'flussmoench'] },
 ];
-// Turmstufe (Hauptturm) wie im Vorbild seit Mai 2026: keine Erfahrung mehr, sondern „so viele Karten auf mindestens dieser Stufe“
+// Turmstufe (Bergfried) wie im Vorbild seit Mai 2026: keine Erfahrung mehr, sondern „so viele Karten auf mindestens dieser Stufe“
 // (offizielle Tabelle „New King Tower Upgrade Requirements“). Index = Turmstufe: [Karten, Mindeststufe]. Turmkarten zählen nicht mit;
 // die Turmstufe sinkt nie. Steigt sie, gibt es Karten und Gold für eine volle Aufwertung des Wachturms dazu.
 export const KT_NEED = [null, null, [9, 1], [9, 2], [10, 3], [10, 4], [10, 5], [10, 6], [10, 7], [10, 8], [10, 9], [10, 10], [11, 11], [11, 12], [12, 13], [13, 14], [14, 15]];
@@ -107,7 +108,7 @@ const MIN = 60000;
 export const CHESTS = {
   holz:   { name: 'Holztruhe',   size: 1.5 },
   eisen:  { name: 'Eisentruhe',  size: 2.4 },
-  riesen: { name: 'Riesentruhe', size: 5, cardF: 1.4, goldF: 0.6, stacks: 6 },
+  riesen: { name: 'Schwere Truhe', size: 5, cardF: 1.4, goldF: 0.6, stacks: 6 },
   runen:  { name: 'Runentruhe',  size: 5, bonus: 8 },
   sieg:   { name: 'Siegestruhe', size: 1.2 },
   frei:   { name: 'Freie Truhe', size: 0.5 },
@@ -138,7 +139,7 @@ export const seasonLeft = day => { const [y, m, d] = String(day).split('-').map(
 
 const num = (v, def) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : def);
 const newStats = () => ({ crowns: 0, three: 0, streak: 0, bestStreak: 0, cards: 0, spells: 0, abilities: 0, played: {} });
-const newSet = () => ({ volume: 0.8, quality: 'hoch', fps: false, lefty: false, shake: true });
+const newSet = () => ({ volume: 0.8, quality: 'hoch', fps: false, lefty: false, shake: true, blut: true });
 const newJokers = () => ({ gewoehnlich: 0, selten: 0, episch: 0, legendaer: 0, held: 0 });
 const newSeason = (id = '') => ({ id, crowns: 0, free: [], rune: [], open: false, bank: 0, bankDay: '', marks: 0, spent: 0, market: {} });
 
@@ -150,7 +151,7 @@ export function newProfile() {
     v: 2, trophies: 0, best: 0, arena: 0, gold: 0, gems: 0, xp: 0, cards, decks, slot: 0, deck: decks[0], level: 'leicht', sound: true,
     wins: 0, losses: 0, draws: 0, seenHelp: false, name: 'Runenwächter', set: newSet(), stats: newStats(), log: [],
     runes: {}, wild: 0, road: [], day: '', quests: [], shop: { bought: [], gift: false }, wish: '', bosses: [], modeDay: '', towerSel: DEFAULT_TOWER,
-    jk: newJokers(), potions: 0, boosts: {}, stash: [], dayWins: 0, modeWins: 0, season: newSeason(), coll: [], mast: {}, note: null, gone: null, eco: 2, kt: 2, slots: 1, heroCoins: 0, forms: {}, surv: { best: 0, got: [], runs: 0 }, sim: { spent: 0, n: 0, once: [] }, names: Array.from({ length: DECK_SLOTS }, (_, i) => `Deck ${i + 1}`),
+    jk: newJokers(), potions: 0, boosts: {}, stash: [], dayWins: 0, modeWins: 0, season: newSeason(), coll: [], mast: {}, note: null, gone: null, eco: 2, kt: 2, slots: 1, heroCoins: 0, forms: {}, surv: { best: 0, got: [], runs: 0 }, feld: feldNeu(), sim: { spent: 0, n: 0, once: [] }, names: Array.from({ length: DECK_SLOTS }, (_, i) => `Deck ${i + 1}`),
   };
 }
 
@@ -171,13 +172,14 @@ export function splitJokers(p, n) {
 
 // Gespeichertes Profil prüfen und fehlende Felder ergänzen (nie abstürzen, wenn der Speicher beschädigt ist).
 export function loadProfile(raw) {
-  const p = newProfile();
+  const p = newProfile();   // p.feld: Feldzug und gewählter Feldherr (feldzug.js)
   let d = null, refundShards = 0;
   try { d = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { d = null; }
   if (!d || typeof d !== 'object') return p;
   p.trophies = num(d.trophies, 0); p.best = Math.max(num(d.best, 0), p.trophies); p.gold = num(d.gold, 0); p.gems = num(d.gems, 0);
   const old = num(d.eco, 1) < 2;   // Spielstand von vor der Umstellung (Stufen 1–9 für alle Seltenheiten, Erfahrung statt Turmstufe)
   const oldLvl = xp => { let l = 1, r = xp; for (const n of [20, 50, 100, 200, 400, 800, 1600, 3200]) { if (r < n) break; r -= n; l++; } return l; };
+  p.feld = feldLaden(d.feld);
   p.wins = num(d.wins, 0); p.losses = num(d.losses, 0); p.draws = num(d.draws, 0);
   p.arena = Math.min(ARENAS.length - 1, Math.max(num(d.arena, 0), arenaIndex(p.best)));
   if (TROPHY[d.level]) p.level = d.level;
@@ -213,7 +215,7 @@ export function loadProfile(raw) {
   const s = d.set || {};
   if (Number.isFinite(s.volume)) p.set.volume = Math.min(1, Math.max(0, s.volume));
   if (QUALITIES.includes(s.quality)) p.set.quality = s.quality;
-  p.set.fps = !!s.fps; p.set.lefty = !!s.lefty; p.set.shake = s.shake !== false;
+  p.set.fps = !!s.fps; p.set.lefty = !!s.lefty; p.set.shake = s.shake !== false; p.set.blut = s.blut !== false;
   const st = d.stats || {};
   for (const k of ['crowns', 'three', 'streak', 'bestStreak', 'cards', 'spells', 'abilities']) p.stats[k] = num(st[k], 0);
   if (st.played && typeof st.played === 'object') for (const id of CARD_IDS) if (num(st.played[id], 0)) p.stats.played[id] = num(st.played[id], 0);
@@ -432,7 +434,7 @@ export function rollShards(p, n, rnd) {
   return out;
 }
 
-// Stärkungstrank: hebt eine Karte (keine Turmkarte) für drei Stunden auf die Stufe des Hauptturms. now = Uhrzeit in Millisekunden.
+// Stärkungstrank: hebt eine Karte (keine Turmkarte) für drei Stunden auf die Stufe des Bergfrieds. now = Uhrzeit in Millisekunden.
 export const boosted = (p, id, now) => !!(now > 0 && p.boosts[id] > now && p.boosts[id] - now <= POTION_HOURS * 60 * MIN);
 export const boostLevel = (p, id, now) => (p.cards[id] ? (boosted(p, id, now) ? Math.max(p.cards[id].lvl, Math.min(MAX_LEVEL, towerLevel(p))) : p.cards[id].lvl) : 0);
 export function usePotion(p, id, now) {
@@ -447,7 +449,7 @@ export function addPotions(p, n) {
   return gold ? (add ? { potions: add, gold } : { gold }) : { potions: add };
 }
 
-// Stufen für createGame: eigene Karten (mit Stärkungstrank, wenn die Uhrzeit mitkommt), Hauptturm (Turmstufe aus den Kartenstufen),
+// Stufen für createGame: eigene Karten (mit Stärkungstrank, wenn die Uhrzeit mitkommt), Bergfried (Turmstufe aus den Kartenstufen),
 // Art und Stufe der Außentürme, Runenformen
 export const playerLevels = (p, now = 0) => ({
   cards: Object.fromEntries(Object.entries(p.cards).map(([id, c]) => [id, now ? boostLevel(p, id, now) : c.lvl])),
@@ -827,6 +829,11 @@ export function applyResult(p, res, rnd = Math.random) {
   // out.crowns = Kronen für den Runenpfad (mit Bonuskronen), out.tiers = dadurch abgeschlossene Stufen, out.marks = Furtmarken
   const out = { delta: 0, chest: null, lucky: null, prize: null, crowns: 0, bonusCrowns: 0, tiers: 0, marks: 0, arenaUp: null, newCards: [], gems: 0, bonus: 0, bossFirst: false };
   if (res.training) return out; // Übungskampf: zählt nicht
+  if (res.feld) { // Feldzug: Kronen zählen für den Runenpfad, der Rest steht in feldzug.js
+    out.crowns = crowns; out.tiers = passAdd(p, crowns); questProgress(p, 'kaempfe', 1); questProgress(p, 'kronen', crowns); if (winner === 0) questProgress(p, 'siege', 1);
+    for (const [id, n] of Object.entries(res.played || {})) if (CARDS[id]) { p.stats.played[id] = (p.stats.played[id] || 0) + n; p.stats.cards += n; }
+    return out;
+  }
   if (res.mode === 'ansturm' && res.wave != null) out.surv = survRun(p, res.wave);   // Überleben: erreichte Welle und Bestleistung
   const ranked = !res.mode && res.boss == null; // nur der normale Kampf zählt für Trophäen
   const st = p.stats;
@@ -1017,7 +1024,7 @@ export const STORE = [
   { id: 's2500', name: 'Fass Runensplitter', cents: 1999, give: [{ t: 'gems', n: 2500 }] },
   { id: 's6500', name: 'Wagen Runensplitter', cents: 4999, give: [{ t: 'gems', n: 6500 }] },
   { id: 's14000', name: 'Hort Runensplitter', cents: 9999, give: [{ t: 'gems', n: 14000 }], tag: 'bester Wert' },
-  { id: 'start', name: 'Starterpaket', cents: 299, give: [{ t: 'gems', n: 200 }, { t: 'gold', n: 1500, grow: true }, { t: 'lucky', s: 3 }], once: true, tag: 'einmalig', pack: true },
+  { id: 'start', name: 'Erstausrüstung', cents: 299, give: [{ t: 'gems', n: 200 }, { t: 'gold', n: 1500, grow: true }, { t: 'lucky', s: 3 }], once: true, tag: 'einmalig', pack: true },
   { id: 'rune', name: 'Runenpaket', cents: 799, give: [{ t: 'gems', n: 300, wild: 2 }, { t: 'runebox' }, { t: 'runebox' }], pack: true },
   { id: 'held', name: 'Heldenpaket', cents: 999, give: [{ t: 'gems', n: 300 }, { t: 'hero', n: 200 }, { t: 'lucky', s: 4 }], pack: true },
 ];
@@ -1106,11 +1113,11 @@ export function buyGold(p) {
 // ---- Spielmodi (Herausforderungen ohne Trophäen) -------------------------------------------------
 // Siege zählen wie jeder Sieg für die Tagessiege; dazu gibt es Furtmarken, im Modus des Tages beim ersten Sieg auch Runensplitter.
 export const MODES = {
-  wahl:     { name: 'Kartenwahl',       text: 'Vier Mal zwei Karten: eine behältst du, die andere bekommt der Gegner. Alle 123 Karten, gleiche Stufe für beide.' },
+  wahl:     { name: 'Kartenwahl',       text: 'Vier Mal zwei Karten: Eine behältst du, die andere bekommt der Gegner. Gleiche Stufe für beide, ganz gleich, was du besitzt.' },
   dreifach: { name: 'Dreifache Kraft',  text: 'Die Kraft fließt von Anfang an dreimal so schnell. Teure Karten, volles Feld.' },
   tod:      { name: 'Plötzlicher Tod',  text: 'Der erste zerstörte Turm entscheidet das Spiel sofort.' },
   spiegel:  { name: 'Spiegelkampf',     text: 'Der Gegner spielt genau dein Deck – auf gleicher Stufe.' },
-  ansturm:  { name: 'Überleben',        text: 'Wellen ohne Ende: alle zehn eine Stufe stärker, jede fünfte mit Anführer. Schluss ist, wenn dein Hauptturm fällt. Ab Welle 10 zählt der Lauf als Sieg; Meilensteine bringen einmalige Belohnungen.' },
+  ansturm:  { name: 'Überleben',        text: 'Wellen ohne Ende, in Etappen zu fünf: Jede ist stärker als die vorige und endet mit einem Boss. Schluss ist, wenn dein Bergfried fällt. Ab Welle 10 zählt der Lauf als Sieg; Meilensteine bringen einmalige Belohnungen.' },
 };
 export const MODE_IDS = Object.keys(MODES);
 export const MODE_BONUS = 5; // Runensplitter für den ersten Sieg des Tages im Modus des Tages
@@ -1177,20 +1184,20 @@ export function draftDecks(pairs, picks, rnd) {
 
 // ---- Bosskämpfe: ein Wächter je Arena, mit festem Deck und einer Verstärkung --------------------
 export const BOSSES = [
-  { name: 'Borkenhüterin Ylva',   deck: ['wurzelwichte', 'waldlaeufer', 'steinhueter', 'bolzenschuetzin', 'eisenwaechter', 'sturmkraehen', 'funkenweberin', 'sternschlag'], text: 'Aus ihrem Hauptturm kriecht alle 16 Sekunden ein Wurzelwicht.', rules: { passive: { unit: 'wicht', count: 1, every: 16 } } },
-  { name: 'Flussvogt Garrun',     deck: ['eisenwaechter', 'frostling', 'dornwerfer', 'glutling', 'hagelschauer', 'steinhueter', 'waldlaeufer', 'kieselhaufen'], text: 'Flussbefestigung: Seine Türme sind 30 % zäher.', rules: { towerHp: 1.3 } },
-  { name: 'Nebelmutter Sefa',     deck: ['nebelrochen', 'nachtfalter', 'sturmkraehen', 'bolzenschuetzin', 'funkenschlag', 'erdloch', 'wurzelwichte', 'funkenweberin'], text: 'Alle 22 Sekunden steigt ein Nachtfalter von ihrem Hauptturm auf.', rules: { passive: { unit: 'nachtfalter', count: 1, every: 22 } } },
-  { name: 'Schmiedemeister Dunmar', tower: 'geschuetzturm', adj: 1, deck: ['hammerschmied', 'eisenwaechter', 'schildknappen', 'zuendler', 'klingentaenzerin', 'funkenpfahl', 'wurzelgriff', 'sternschlag'], text: 'Seine Türme sind gepanzert: 30 % mehr Leben. Seine Karten sind eine Stufe höher.', rules: { towerHp: 1.3 } },
+  { name: 'Grenzherrin Ylva',     deck: ['wurzelwichte', 'waldlaeufer', 'steinhueter', 'bolzenschuetzin', 'eisenwaechter', 'sturmkraehen', 'funkenweberin', 'sternschlag'], text: 'Alle 16 Sekunden kriecht ein Goblin unter ihrem Bergfried hervor.', rules: { passive: { unit: 'wicht', count: 1, every: 16 } } },
+  { name: 'Flussvogt Garrun',     deck: ['eisenwaechter', 'frostling', 'dornwerfer', 'glutling', 'hagelschauer', 'steinhueter', 'waldlaeufer', 'kieselhaufen'], text: 'Uferbefestigung: Seine Türme sind 30 % zäher.', rules: { towerHp: 1.3 } },
+  { name: 'Totenfrau Sefa',       deck: ['nebelrochen', 'nachtfalter', 'sturmkraehen', 'bolzenschuetzin', 'funkenschlag', 'erdloch', 'wurzelwichte', 'funkenweberin'], text: 'Alle 22 Sekunden löst sich eine Fledermaus von ihrem Bergfried.', rules: { passive: { unit: 'nachtfalter', count: 1, every: 22 } } },
+  { name: 'Grubenherr Dunmar', tower: 'geschuetzturm', adj: 1, deck: ['hammerschmied', 'eisenwaechter', 'schildknappen', 'zuendler', 'klingentaenzerin', 'funkenpfahl', 'wurzelgriff', 'sternschlag'], text: 'Eisenbeschlagene Türme: 30 % mehr Leben. Seine Karten sind eine Stufe höher.', rules: { towerHp: 1.3 } },
   { name: 'Windruferin Astrid',   tower: 'klingenturm', adj: 1, deck: ['frostschamane', 'torknacker', 'sturmkraehen', 'nebelrochen', 'heilquell', 'eisbrocken', 'kesselturm', 'hagelschauer'], text: 'Rückenwind: Ihre Truppen laufen 10 % schneller und sind eine Stufe höher.', rules: { speed: 1.1 } },
-  { name: 'Glutfürst Varek',      deck: ['glutling', 'glutofen', 'sprengkaefer', 'kieselbande', 'knallfrosch', 'steinschleuder', 'sternschlag', 'hammerschmied'], text: 'Alle acht Sekunden hüpft ein Glutling aus seinem Hauptturm.', rules: { passive: { unit: 'glutling', count: 1, every: 8 } } },
-  { name: 'Sterndeuter Oswin',    deck: ['wurzelmutter', 'blasrohrwicht', 'hornbulle', 'kriegstrommel', 'rollstein', 'sternschlag', 'funkenweberin', 'bolzenschuetzin'], text: 'Sternenwind: Seine Truppen laufen ein Zehntel schneller.', rules: { speed: 1.1 } },
-  { name: 'Runenkönigin Thalea',  tower: 'segensturm', adj: -2, deck: ['wurzelmutter', 'waldlaeufer', 'steinhueter', 'eisenwaechter', 'funkenweberin', 'hammerschmied', 'steinschleuder', 'sumpfdunst'], text: 'Runenmacht: Jede ihrer Karten erscheint immer in Runenform – dafür zwei Stufen niedriger.', rules: { runeAlways: true } },
-  { name: 'Frostwächter Eskil',   adj: 1, deck: ['frostnacht', 'frostschamane', 'eisbrocken', 'feldheilerin', 'wuehler', 'weitschuetzin', 'hagelschauer', 'steinhueter'], text: 'Alle 34 Sekunden löst sich ein Eisbrocken von seinem Hauptturm. Seine Karten sind eine Stufe höher.', rules: { passive: { unit: 'eisbrocken', count: 1, every: 34 } } },
-  { name: 'Moorhexe Ombra',       adj: -1, deck: ['nebelschleicher', 'schattenjaegerin', 'kraehenschwarm', 'wirbelwind', 'sumpfdunst', 'nachtfalter', 'wurzelgriff', 'erdloch'], text: 'Alle 35 Sekunden schleicht ein unsichtbarer Nebelschleicher los. Ihre Karten sind dafür eine Stufe niedriger.', rules: { passive: { unit: 'nebelschleicher', count: 1, every: 35 } } },
-  { name: 'Donnerbaron Rurik',    tower: 'geschuetzturm', deck: ['blitzfaenger', 'gewitterkarren', 'donnerkeil', 'fernschleuder', 'funkenschlag', 'eisenwaechter', 'bolzenschuetzin', 'gewitterrochen'], text: 'Aufgeladen: 10 % mehr Kraft.', rules: { kraft: 1.1 } },
-  { name: 'Kristallseher Jorin',  deck: ['sternschuetzin', 'laternenfisch', 'sonnenspiegel', 'kraftquell', 'heilquell', 'schildknappen', 'klingentaenzerin', 'sternschlag'], text: 'Kristallpanzer: Seine Türme sind um ein Fünftel zäher.', rules: { towerHp: 1.2 } },
-  { name: 'Aschenkönig Mogrim',   tower: 'klingenturm', deck: ['fasstraeger', 'trommelschlaeger', 'kegler', 'felssturz', 'wurzelkoenig', 'glutling', 'sprengkaefer', 'glutofen'], text: 'Alle neun Sekunden springt ein Glutling aus seinem Hauptturm.', rules: { passive: { unit: 'glutling', count: 1, every: 9 } } },
-  { name: 'Himmelsfürstin Liora', tower: 'segensturm', deck: ['panzerbaer', 'basaltriese', 'brockenwerfer', 'windlaeufer', 'donnerkeil', 'panzerhornisse', 'feldheilerin', 'frostnacht'], text: 'Herrin der Brücke: ein Fünftel mehr Kraft und um ein Viertel zähere Türme.', rules: { kraft: 1.2, towerHp: 1.25 } },
+  { name: 'Glutfürst Varek',      deck: ['glutling', 'glutofen', 'sprengkaefer', 'kieselbande', 'knallfrosch', 'steinschleuder', 'sternschlag', 'hammerschmied'], text: 'Alle acht Sekunden springt ein Flammenschädel aus seinem Bergfried.', rules: { passive: { unit: 'glutling', count: 1, every: 8 } } },
+  { name: 'Sterndeuter Oswin',    deck: ['wurzelmutter', 'blasrohrwicht', 'hornbulle', 'kriegstrommel', 'rollstein', 'sternschlag', 'funkenweberin', 'bolzenschuetzin'], text: 'Er kennt die günstige Stunde: Seine Truppen laufen 10 % schneller.', rules: { speed: 1.1 } },
+  { name: 'Runenkönigin Thalea',  tower: 'segensturm', adj: -2, deck: ['wurzelmutter', 'waldlaeufer', 'steinhueter', 'eisenwaechter', 'funkenweberin', 'hammerschmied', 'steinschleuder', 'sumpfdunst'], text: 'Macht der Steine: Jede ihrer Karten erscheint in Runenform – dafür zwei Stufen niedriger.', rules: { runeAlways: true } },
+  { name: 'Frostwächter Eskil',   adj: 1, deck: ['frostnacht', 'frostschamane', 'eisbrocken', 'feldheilerin', 'wuehler', 'weitschuetzin', 'hagelschauer', 'steinhueter'], text: 'Alle 34 Sekunden schickt sein Bergfried einen Eisgolem. Seine Karten sind eine Stufe höher.', rules: { passive: { unit: 'eisbrocken', count: 1, every: 34 } } },
+  { name: 'Galgenfrau Ombra',     adj: -1, deck: ['nebelschleicher', 'schattenjaegerin', 'kraehenschwarm', 'wirbelwind', 'sumpfdunst', 'nachtfalter', 'wurzelgriff', 'erdloch'], text: 'Alle 35 Sekunden bricht ungesehen ein Schnitter auf. Ihre Karten sind dafür eine Stufe niedriger.', rules: { passive: { unit: 'nebelschleicher', count: 1, every: 35 } } },
+  { name: 'Schluchtherr Rurik',   tower: 'geschuetzturm', deck: ['blitzfaenger', 'gewitterkarren', 'donnerkeil', 'fernschleuder', 'funkenschlag', 'eisenwaechter', 'bolzenschuetzin', 'gewitterrochen'], text: 'Er zehrt vom Gewitter: 10 % mehr Kraft.', rules: { kraft: 1.1 } },
+  { name: 'Gruftherr Jorin',      deck: ['sternschuetzin', 'laternenfisch', 'sonnenspiegel', 'kraftquell', 'heilquell', 'schildknappen', 'klingentaenzerin', 'sternschlag'], text: 'Mauern aus Gebein: Seine Türme sind 20 % zäher.', rules: { towerHp: 1.2 } },
+  { name: 'Aschenkönig Mogrim',   tower: 'klingenturm', deck: ['fasstraeger', 'trommelschlaeger', 'kegler', 'felssturz', 'wurzelkoenig', 'glutling', 'sprengkaefer', 'glutofen'], text: 'Alle neun Sekunden springt ein Flammenschädel aus seinem Bergfried.', rules: { passive: { unit: 'glutling', count: 1, every: 9 } } },
+  { name: 'Burgherrin Liora',     tower: 'segensturm', deck: ['panzerbaer', 'basaltriese', 'brockenwerfer', 'windlaeufer', 'donnerkeil', 'panzerhornisse', 'feldheilerin', 'frostnacht'], text: 'Herrin der Hohen Feste: 20 % mehr Kraft und 25 % zähere Türme.', rules: { kraft: 1.2, towerHp: 1.25 } },
 ];
 export const BOSS_REWARD = { gems: 20, jk: { gewoehnlich: 6, selten: 2 }, size: 3, wild: 2 };
 export const bossOpen = (p, i) => i <= p.arena && !!BOSSES[i];

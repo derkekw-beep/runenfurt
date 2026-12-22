@@ -191,7 +191,7 @@ export function createModiUi(ctx) {
         const [mine, foe] = M.tripleDecks(sets, picks, rnd);
         d.append(el('h3', '', 'Dein Deck'), el('p', 'center small', 'Acht gewählt. Was dein Gegner genommen hat, zeigt erst der Kampf. Gleiche Stufe für beide.'));
         const grid = el('div', 'grid'); for (const id of mine) grid.append(ctx.cardEl(id, { tag: 'div' })); d.append(grid);
-        const row = el('div', 'btns'), back = el('button', 'btn', 'Abbrechen'), start = el('button', 'btn primary', 'Los geht’s');
+        const row = el('div', 'btns'), back = el('button', 'btn', 'Abbrechen'), start = el('button', 'btn primary', 'In den Kampf');
         back.addEventListener('click', () => { sfx('click'); sheet(); });
         start.addEventListener('click', () => { sfx('click'); ctx.start({ ...opts, decks: [mine, foe] }); });
         row.append(back, start); d.append(row);
@@ -247,7 +247,7 @@ export function createModiUi(ctx) {
       const row = el('div', done ? 'btns' : 'btns one'), back = el('button', 'btn', 'Abbrechen');
       back.addEventListener('click', () => { sfx('click'); alive = false; clearTimeout(timer); sheet(); });
       row.append(back);
-      if (done) { const start = el('button', 'btn primary', 'Los geht’s'); start.addEventListener('click', () => { sfx('click'); alive = false; ctx.start({ ...opts, decks: [decks[0], decks[1]] }); }); row.append(start); }
+      if (done) { const start = el('button', 'btn primary', 'In den Kampf'); start.addEventListener('click', () => { sfx('click'); alive = false; ctx.start({ ...opts, decks: [decks[0], decks[1]] }); }); row.append(start); }
       d.append(row);
       const keep = document.querySelector('#sheet') ? document.querySelector('#sheet').scrollTop : 0;
       ctx.setDismiss(null); ctx.openSheet(d, false);

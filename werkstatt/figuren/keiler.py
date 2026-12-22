@@ -1,0 +1,19 @@
+"""Wildschwein: massiger Vorderkörper, Borstenkamm, Hauer, Halsband in Teamfarbe."""
+from kit import *
+def bau():
+    w = Wesen([('huefte', None, (0, .30, .62), (0, .05, .66)), ('brust', 'huefte', (0, .05, .66), (0, -.32, .66)), ('hals', 'brust', (0, -.32, .68), (0, -.50, .66)), ('kopf', 'hals', (0, -.50, .66), (0, -.95, .46)), ('schwanz', 'huefte', (0, .42, .66), (0, .60, .50)),
+               ('vl1.L', 'brust', (.15, -.26, .55), (.16, -.24, .30)), ('vl2.L', 'vl1.L', (.16, -.24, .30), (.16, -.27, .09)), ('vl3.L', 'vl2.L', (.16, -.27, .09), (.16, -.31, .0)), ('hl1.L', 'huefte', (.14, .30, .56), (.16, .26, .32)), ('hl2.L', 'hl1.L', (.16, .26, .32), (.15, .38, .13)), ('hl3.L', 'hl2.L', (.15, .38, .13), (.15, .33, .0))])
+    w.fuss = ['vl3.L', 'vl3.R', 'hl3.L', 'hl3.R']; f = w.form
+    f('huefte', 'kugel', (0, .24, .60), (.20, .28, .24)); f('brust', 'kugel', (0, -.14, .66), (.25, .34, .32)); f('hals', 'kugel', (0, -.42, .67), (.19, .22, .25)); f('kopf', 'kugel', (0, -.62, .60), (.145, .20, .165)); f('kopf', 'kapsel', (0, -.66, .55), (0, -.96, .43), .115, .068); f('schwanz', 'kapsel', (0, .46, .66), (0, .58, .48), .025, .012)
+    f('vl1.L', 'kapsel', (.15, -.24, .55), (.16, -.24, .30), .105, .062); f('vl2.L', 'kapsel', (.16, -.24, .30), (.16, -.27, .09), .058, .040); f('vl3.L', 'kapsel', (.16, -.27, .09), (.16, -.31, .03), .042, .045); f('hl1.L', 'kapsel', (.13, .28, .56), (.16, .25, .34), .135, .07); f('hl2.L', 'kapsel', (.16, .26, .32), (.15, .38, .13), .062, .038); f('hl3.L', 'kapsel', (.15, .38, .13), (.15, .34, .03), .038, .045)
+    fe = S.fell('#3d3026', '#7a664e', '#15100b'); w.koerper('haut', fe, .06, .024, .012, 9)
+    w.starr('ruessel', drehteil([(.05, 0), (.072, .01), (.074, .035), (.05, .05), (0, .045)], 18).matrix(ausrichten((0, 0, 1), (0, -1, -.25)), (0, -.975, .43)), 'kopf', S.haut('#6a4a40', '#8a5a4a', '#2a1a16')); w.starr('nase', kugel(.014, 8, 6, (.026, -1.02, .425)) + kugel(.014, 8, 6, (-.026, -1.02, .425)), 'kopf', S.glatt('#0a0605'))
+    kn = S.knochen(); 
+    for g in (1, -1): w.starr(f'hauer{g}', rohr([(g * .05, -.86, .42), (g * .115, -.92, .41), (g * .145, -.93, .51), (g * .12, -.89, .60)], [.021, .020, .015, .002], 8, 12), 'kopf', kn)
+    for g in (1, -1): w.starr(f'ohr{g}', umriss([(-.045, 0), (.045, 0), (.03, .09), (0, .15), (-.03, .09)], .014, .006).gedreht('x', 25).gedreht('y', g * 35).verschoben(g * .10, -.54, .73), 'kopf', fe); w.starr(f'auge{g}', kugel(.017, 10, 8, (g * .108, -.72, .635)), 'kopf', S.glut('#c8501a', '#ffb060', 1.6))
+    w.fell(fe, lambda v: .05 + .13 * np.exp(-(v[:, 0] / .07) ** 2) * (v[:, 2] > .72), .0055, 4200, (0, 1, -.15), lambda v: (v[:, 2] > .28) * (1 - .9 * (v[:, 1] < -.72)) * (.5 + 1.5 * (v[:, 2] > .7)))
+    # Halsband in Teamfarbe mit Eisendornen
+    c, d = np.array([0, -.40, .66]), norm(v3(0, -1, -.05)); hb = ring(.25, .035, 40, 8, 1.).skaliert(.95, 1.10, 1.4).matrix(ausrichten((0, 0, 1), d), c); w.starr('band', hb, 'hals', S.tuch(team='haupt')); w.starr('decke', gitter(np.array([[(np.sin(a) * .275, y, .66 + np.cos(a) * .345) for y in np.linspace(.12, -.20, 7)] for a in np.radians(np.linspace(-82, 82, 22))])).verdickt(-.012), 'brust', S.tuch(team='haupt'))
+    for a in np.radians((-70, -35, 0, 35, 70)): p = c + v3(np.sin(a) * .25, 0, np.cos(a) * .285); w.starr('dorn', zylinder(p, p + v3(np.sin(a), 0, np.cos(a)) * .09, .02, .001, 8), 'hals', S.eisen(rost=.8))
+    ruhe = Haltung().dreh('kopf', 'x', 6); ang = Haltung(ruhe).dreh('hals', 'x', 22).dreh('kopf', 'x', 14); st = Haltung(ruhe).dreh('hals', 'x', -24).dreh('kopf', 'x', -22).dreh('brust', 'x', -6)
+    return Einheit(w, 1.15, {'idle': (4, lambda t: Haltung(ruhe).dreh('kopf', 'x', 3 * np.sin(TAU * t))), 'walk': (8, traben(ruhe, 34, 52, .05, galopp=True)), 'windup': (4, A.folge((0, ruhe), (1, ang))), 'strike': (5, A.folge((0, ang), (.35, st), (1, ruhe))), 'die': (6, umkippen(ruhe))}, schritt=1.1)

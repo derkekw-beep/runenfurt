@@ -124,9 +124,7 @@ export function createSurvUi(ctx) {
   }
   // kleines Kartenbild (aus dem Kartenbild-Speicher von main.js)
   function thumb(id, w, h) {
-    const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2;
-    try { const a = ctx.art(id); c.getContext('2d').drawImage(a, 0, 0, c.width, c.height); } catch { /* Bild noch nicht da */ }
-    return c;
+    const im = new Image(); im.src = ctx.art(id).src; im.alt = ''; im.draggable = false; im.width = w; im.height = h; return im;
   }
 
   // große Ansage zu Beginn einer Welle: Nummer, Name, Flüche und Ereignis
@@ -162,15 +160,15 @@ export function createSurvUi(ctx) {
     else if (k === 'ruf') sfx('wake');
     else if (k === 'elite') sfx('shield');
     else if (k === 'wehr') { sfx('bless'); ctx.banner('Letzte Wehr!'); }
-    else if (k === 'laune') { sfx('horn'); ctx.toast(`Feldlaune: ${ev.name} – ${ev.text}`, 4200); }
+    else if (k === 'laune') { sfx('horn'); ctx.toast(`Omen: ${ev.name} – ${ev.text}`, 4200); }
     else if (k === 'frost') sfx('frostnacht');
     else if (k === 'bers') sfx('charge');
     else if (k === 'kraft') sfx('rune');
     else if (k === 'fluch') { sfx('horn'); float(`Fluch: ${ev.names.join(' + ')}`, 'curse'); }
     else if (k === 'kombo') { sfx('coin'); float(`Kombo ${ev.n}!`, 'combo'); }
-    else if (k === 'goldwicht') { sfx('chest'); ctx.banner('Goldwicht!'); }
-    else if (k === 'schatz') { sfx('kasse'); ctx.banner('Goldwicht gefangen!'); float(`+${fmt(ev.pts)} · +3 Kraft · Neu-Würfeln`, 'gold'); }
-    else if (k === 'entkommen') { sfx('flip'); ctx.toast('Der Goldwicht ist entkommen.', 1800); }
+    else if (k === 'goldwicht') { sfx('chest'); ctx.banner('Goldträger!'); }
+    else if (k === 'schatz') { sfx('kasse'); ctx.banner('Goldträger erlegt!'); float(`+${fmt(ev.pts)} · +3 Kraft · Neu-Würfeln`, 'gold'); }
+    else if (k === 'entkommen') { sfx('flip'); ctx.toast('Der Goldträger ist entkommen.', 1800); }
     else if (k === 'kopfgeld') { sfx('kasse'); float(`Kopfgeld: +${fmt(ev.pts)} · +3 Kraft`, 'gold'); }
     else if (k === 'wut') { sfx('horn'); ctx.toast('Letzte Wut: Die übrigen Gegner rasen!', 1800); }
     else if (k === 'wieder') sfx('bless');
@@ -236,7 +234,7 @@ export function createSurvUi(ctx) {
     d.append(el('div', 'svScore', `<b>${fmt(sum.score)}</b><span>Punkte${sum.mult > 1 ? ` · ×${String(sum.mult).replace('.', ',')} durch Gefahr` : ''}</span>`));
     if (book.high) d.append(el('div', 'notice', 'Neue Bestmarke bei den Punkten!'));
     else if (book.place) d.append(el('p', 'center small', `Platz ${book.place} in deiner Bestenliste.`));
-    d.append(el('div', 'svStats', [['Besiegt', sum.kills], ['Bosse', sum.bosses], ['Elite', sum.elites], ['Beste Kombo', sum.combo || 0], ['Flüche', sum.curses || 0], ['Aufträge', sum.quests], ['Makellos', sum.flawless], ['Goldwichte', sum.treasures || 0]].map(([k, v]) => `<span><b>${v}</b>${k}</span>`).join('')));
+    d.append(el('div', 'svStats', [['Besiegt', sum.kills], ['Bosse', sum.bosses], ['Elite', sum.elites], ['Beste Kombo', sum.combo || 0], ['Flüche', sum.curses || 0], ['Aufträge', sum.quests], ['Makellos', sum.flawless], ['Goldträger', sum.treasures || 0]].map(([k, v]) => `<span><b>${v}</b>${k}</span>`).join('')));
     if (sum.powers && sum.powers.length) d.append(el('p', 'center small', `Kartenkräfte: ${sum.powers.map(p => `${U.POWERS[p.power].name} (${CARDS[p.card].name})`).join(', ')}`));
     if (sum.boons.length) { const n = {}; for (const id of sum.boons) n[id] = (n[id] || 0) + 1; d.append(el('p', 'center small', `Segen: ${Object.entries(n).map(([id, k]) => `${U.BOONS[id].name}${k > 1 ? ` ×${k}` : ''}`).join(', ')}`)); }
     if (book.dangerUp) d.append(el('div', 'notice', `Gefahrenstufe ${book.dangerUp} gemeistert – ${book.dangerUp < U.DANGER.length ? `Stufe ${book.dangerUp + 1} ist jetzt wählbar. ` : ''}Die Belohnung wartet unter „Modi“.`));
@@ -252,7 +250,7 @@ export function createSurvUi(ctx) {
     let danger = Math.min(s.pick || 0, open);
     const d = el('div', 'survSheet');
     d.append(el('h3', '', 'Überleben'));
-    d.append(el('p', 'center small', 'Wellen ohne Ende in Etappen zu fünf, am Ende jeder Etappe ein Boss. Die Risse wehren sich wie Türme gegen jeden, der ihnen zu nahe kommt. Nach jeder Welle wählst du: Kartenkräfte für deine Karten, Segen für den ganzen Lauf – und zu jeder neuen Etappe einen Fluch für die Gegner, der mehr Punkte bringt. Dazwischen Ereignisse wie Goldwicht und Sternschnuppen. Schluss ist, wenn dein Hauptturm fällt.'));
+    d.append(el('p', 'center small', 'Wellen ohne Ende in Etappen zu fünf, am Ende jeder Etappe ein Boss. Die Risse wehren sich wie Türme gegen jeden, der ihnen zu nahe kommt. Nach jeder Welle wählst du: Kartenkräfte für deine Karten, Segen für den ganzen Lauf – und zu jeder neuen Etappe einen Fluch für die Gegner, der mehr Punkte bringt. Dazwischen Ereignisse wie Goldträger und Feuerregen. Schluss ist, wenn dein Bergfried fällt.'));
     d.append(el('div', 'svBest', `<span><b>${s.best}</b>beste Welle</span><span><b>${fmt(s.high || 0)}</b>beste Punkte</span><span><b>${s.runs}</b>Läufe</span>`));
     // Gefahrenstufe
     d.append(el('div', 'sub', '<b>Gefahrenstufe</b><span>mehr Gefahr, mehr Punkte</span>'));

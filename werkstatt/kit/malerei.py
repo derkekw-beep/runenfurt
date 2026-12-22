@@ -1,0 +1,30 @@
+"""Aus dem gerenderten Kartenbild wird ein Ölgemälde: Pinselstriche folgen den Formen (Strukturtensor), Flächen beruhigen sich, Kanten bleiben, gedämpfte Farben."""
+import numpy as np
+from scipy.ndimage import gaussian_filter, map_coordinates, convolve, zoom
+
+def fluss(l, weit=2.6):
+    """Richtung der Kanten (Einheitsvektoren tx, ty) und Ausgeprägtheit 0..1 aus dem Strukturtensor."""
+    gy, gx = np.gradient(gaussian_filter(l, .7)); E, F, G = (gaussian_filter(q, weit) for q in (gx * gx, gx * gy, gy * gy)); d = np.sqrt((E - G) ** 2 + 4 * F * F); w = .5 * np.arctan2(2 * F, E - G) + np.pi / 2; return np.cos(w), np.sin(w), d / (E + G + 1e-5)
+def kuwahara(b, r=5, q=7.):
+    """Verallgemeinerter Kuwahara-Filter mit acht Sektoren: glättet Flächen zu Farbflecken, Kanten bleiben scharf."""
+    y, x = np.mgrid[-r:r + 1, -r:r + 1]; a = np.arctan2(y, x); g = np.exp(-(x * x + y * y) / (2 * (r * .5) ** 2)) * (x * x + y * y <= r * r + .5); S = 0; W = 0
+    for i in range(8):
+        d = np.abs((a - i * np.pi / 4 + np.pi) % (2 * np.pi) - np.pi); k = g * np.clip(1.25 - d / (np.pi / 8), 0, 1); k[r, r] = g[r, r] * .5; k = k / k.sum(); m = np.stack([convolve(b[..., c], k, mode='nearest') for c in range(3)], -1); v = np.stack([convolve(b[..., c] ** 2, k, mode='nearest') for c in range(3)], -1) - m * m; w = 1 / (1 + (np.sqrt(np.maximum(v, 0).sum(-1)) * 26) ** q); S = S + m * w[..., None]; W = W + w
+    return S / W[..., None]
+def striche(n, tx, ty, lang=9):
+    """Verwischt n entlang der Richtung: gibt Borstenspuren."""
+    h, b = n.shape[:2]; Y, X = np.mgrid[0:h, 0:b].astype(float); s = np.zeros_like(n, float); g = 0
+    for z in (1, -1):
+        y, x = Y.copy(), X.copy(); px, py = tx * z, ty * z
+        for i in range(lang):
+            w = 1 - i / lang; s += w * (map_coordinates(n, [y, x], order=1, mode='reflect') if n.ndim == 2 else np.stack([map_coordinates(n[..., c], [y, x], order=1, mode='reflect') for c in range(n.shape[2])], -1)); g += w
+            vx, vy = (map_coordinates(q, [y, x], order=1, mode='reflect') for q in (tx, ty)); f = np.sign(vx * px + vy * py) + 1e-9; px, py = vx * f, vy * f; l = np.hypot(px, py) + 1e-6; px /= l; py /= l; x += px; y += py
+    return s / g
+def male(b, saat=0, staerke=1., wichtig=None):
+    """b: Bild 0..1 (h, b, 3). wichtig: Maske 0..1, wo Einzelheiten bleiben sollen (Gesicht). Gibt das Gemälde zurück."""
+    rg = np.random.default_rng(saat); h, w = b.shape[:2]; l = b @ [.3, .59, .11]; tx, ty, k = fluss(l); u = -.7 + zoom(rg.uniform(-.75, .75, (6, 5)), (h / 6, w / 5), order=3)[:h, :w]; ruhig = np.clip(1 - k * 1.6, 0, 1)[..., None]
+    ux, uy = np.cos(u), np.sin(u); f = np.sign(ux * tx + uy * ty); tx, ty = tx * (1 - ruhig[..., 0]) + ux * f * ruhig[..., 0], ty * (1 - ruhig[..., 0]) + uy * f * ruhig[..., 0]; q = np.hypot(tx, ty) + 1e-6; tx, ty = tx / q, ty / q
+    fein = kuwahara(b, 3); grob = kuwahara(b, 7); grob = striche(grob, tx, ty, 7); det = np.clip(gaussian_filter(np.abs(l - gaussian_filter(l, 3)), 4) * 22, 0, 1); det = np.maximum(det, wichtig if wichtig is not None else 0)[..., None]; m = fein * det + grob * (1 - det); m = striche(m, tx, ty, 3)
+    n = striche(rg.normal(size=(h, w)), tx, ty, 11); n = n / n.std(); n2 = striche(gaussian_filter(rg.normal(size=(h, w)), 1.1), tx, ty, 14); n2 = n2 / n2.std(); lm = (m @ [.3, .59, .11])[..., None]; m = m * (1 + (.022 * n + .024 * n2)[..., None] * staerke) + (.004 * n2)[..., None] * staerke
+    # Farbauftrag: Kanten der Striche fangen Licht
+    gx = np.gradient(gaussian_filter(n2, .8), axis=1) + np.gradient(gaussian_filter(n2, .8), axis=0); m = m + (gx * .007 * staerke)[..., None] * (.4 + lm); m = m + (b - gaussian_filter(b, (1.2, 1.2, 0))) * (.35 + .5 * det); return np.clip(m, 0, 1)
