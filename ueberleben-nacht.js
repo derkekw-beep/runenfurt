@@ -125,8 +125,8 @@ export const BELAGERER = {
   letzter:  { name: 'Der Letzte Belagerer', titel: 'Der Letzte Belagerer', unit: 'b_letzter', voelker: [], regel: 'Trägt das Tor des Rammers, dann den Panzer des Jarls, dann steht für ihn auf, wer fällt.', rat: 'Alles, was du gelernt hast. In dieser Reihenfolge.' },
 };
 export const belagererFuer = volk => Object.keys(BELAGERER).filter(b => BELAGERER[b].voelker.includes(volk));
-export const BOSS_LEBEN = { 4: 2, 8: 3.3, 12: 4.2, 13: 4.6 };   // Faktor auf das Leben aus cards.js je Nacht
-export const bossLeben = nacht => BOSS_LEBEN[nacht] || 4.2 * Math.pow(1.12, nacht - 12);
+export const BOSS_LEBEN = { 4: 2, 8: 3.3, 12: 4, 13: 4.6 };   // Faktor auf das Leben aus cards.js je Nacht
+export const bossLeben = nacht => BOSS_LEBEN[nacht] || 4 * Math.pow(1.12, nacht - 12);
 
 // ---- Zusatzziele: eines je Nacht, bringt Vorräte -----------------------------------------------------------------------------------------------------------------
 //   geht(L, weg): passt es zu dieser Nacht? · ok(g, Z): erfüllt?

@@ -202,7 +202,8 @@ function goneNote() {
 function seasonNote() {
   if (goneNote()) return;
   const n = profile.note;
-  if (!n || !overlay.hidden || !fxLayer.hidden) return;
+  if (!overlay.hidden || !fxLayer.hidden) return;
+  if (!n) { modiUi.altePreise(); return; }
   profile.note = null; save();
   simpleSheet(`${P.seasonName(n.id)} ist vorbei`, el('div', 'nachricht', `<p>Jetzt beginnt der ${P.seasonName(profile.season.id)}. Runenpfad und Saisonmarkt fangen von vorn an.</p>${n.n ? `<p>${n.n === 1 ? 'Eine Belohnung, die du nicht abgeholt hast, ist' : `${n.n} Belohnungen, die du nicht abgeholt hast, sind`} dir gutgeschrieben.</p>` : ''}${n.marks ? `<p>${fmt(n.marks)} übrige Furtmarken wurden zu Gold.</p>` : ''}${n.gold ? `<div class="lohnZeile"><span class="ico coin"></span><b>${fmt(n.gold)} Gold</b></div>` : ''}`));
 }

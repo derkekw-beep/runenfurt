@@ -59,7 +59,7 @@ export const mauerMax = (L, wo) => (wo === 'berg' ? BERG_MAX : wehrMax(L));
 export const MAUERN = { berg: 'Bergfried', links: 'Linker Wehrturm', rechts: 'Rechter Wehrturm' }, MAUER_IDS = Object.keys(MAUERN);
 // Stärke des Feindes in Nacht n (Summe der Kartenkosten aller Wellen) · Vorräte, die eine gewöhnliche Nacht bringt
 export const MASS = { heer: 1, boss: 1 };   // Stellgrößen der Abstimmung (Messskripte ändern sie zur Probe)
-export const heer = n => MASS.heer * (14 + 19 * n - 0.1 * n * n) * (n > NAECHTE ? Math.pow(1.07, n - NAECHTE) : 1);
+export const heer = n => MASS.heer * (13.5 + 18.3 * n - 0.1 * n * n) * (n > NAECHTE ? Math.pow(1.07, n - NAECHTE) : 1);
 // Dienstgrad der Feinde je Abschnitt: Wer ihn trägt, zählt gut ein Sechstel mehr, dafür kommen weniger
 export const feindRang = n => (n < 5 ? 0 : n < 9 ? 1 : n < 13 ? 2 : 3);
 const sold = n => Math.round(15 + 2.2 * n);

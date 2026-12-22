@@ -118,6 +118,7 @@ export function state(p) {
   if (!p.modi || !p.modi.ok) p.modi = {
     ok: 1, ser: Object.fromEntries(Object.keys(SERIES).map(id => [id, run(ser[id])])),
     week: typeof r.week === 'string' ? r.week.slice(0, 10) : '', weekGot: (Array.isArray(r.weekGot) ? r.weekGot : []).filter(n => Number.isInteger(n)), weekFree: !!r.weekFree,
+    alt: r.alt && typeof r.alt === 'object' ? { w: clamp(num(r.alt.w), 0, SERIES_WINS), got: (Array.isArray(r.alt.got) ? r.alt.got : []).filter(n => Number.isInteger(n)) } : null,   // Lauf der Vorwoche, dessen Preis noch aussteht
     best: { klassisch: num(r.best && r.best.klassisch), gross: num(r.best && r.best.gross), woche: num(r.best && r.best.woche) },
     rank: { season: typeof k.season === 'string' ? k.season.slice(0, 8) : '', league: clamp(num(k.league), 0, LEAGUES.length - 1), step: num(k.step), last: clamp(num(k.last), 0, LEAGUES.length - 1), top: clamp(num(k.top), 0, LEAGUES.length - 1),
       rating: num(k.rating), w: num(k.w), l: num(k.l), got: (Array.isArray(k.got) ? k.got : []).filter(n => Number.isInteger(n) && n > 0 && n < LEAGUES.length), sgot: (Array.isArray(k.sgot) ? k.sgot : []).filter(n => Number.isInteger(n) && n >= 0 && n < LEAGUES.length) },
@@ -140,7 +141,7 @@ export const SERIES = {
 };
 // Wochenereignis: einmalige Belohnungen bei diesen Siegzahlen (je Woche)
 export const WEEK_ONCE = [{ at: 2, r: G4 }, { at: 4, r: L(2) }, { at: 6, r: { t: 'gems', n: 15 } }, { at: 8, r: L(3) }, { at: 10, r: { t: 'wild', n: 1 } }, { at: 12, r: L(5) }];
-function weekCheck(p, day) { const m = state(p), w = weekId(day); if (m.week !== w) { m.week = w; m.weekGot = []; m.weekFree = false; m.ser.woche = null; } return m; }
+function weekCheck(p, day) { const m = state(p), w = weekId(day); if (m.week !== w) { if (m.ser.woche) m.alt = { w: Math.min(m.ser.woche.w, SERIES_WINS), got: m.weekGot }; m.week = w; m.weekGot = []; m.weekFree = false; m.ser.woche = null; } return m; }
 export function seriesInfo(p, id, day) {
   const m = weekCheck(p, day), S = SERIES[id], run = m.ser[id], mode = id === 'woche' ? eventOfWeek(day) : '';
   const fee = id === 'woche' ? (m.weekFree ? S.refee : 0) : S.fee, done = !!run && (run.w >= SERIES_WINS || run.l >= SERIES_LOSSES);
@@ -164,12 +165,23 @@ export function seriesResult(p, id, winner, day) {
   m.best[id] = Math.max(m.best[id] || 0, run.w);
   return seriesInfo(p, id, day);
 }
+// Preis eines Laufs mit w Siegen; beim Wochenereignis kommen erreichte einmalige Belohnungen mit, die noch niemand abgeholt hat – der Lauf, an dem sie hängen, ist gleich weg
+function preisListe(id, w, got) {
+  const list = SERIES[id].ladder[Math.min(w, SERIES_WINS)].map(r => ({ r }));
+  if (id === 'woche') for (const o of WEEK_ONCE) if (w >= o.at && !got.includes(o.at)) { got.push(o.at); list.push({ r: o.r, at: o.at }); }
+  return list;
+}
+// Die Woche ist um, der Lauf war noch offen: sein Preis wird ausgezahlt statt zu verfallen (null, wenn nichts aussteht)
+export function altClaim(p, day, grant, rnd = Math.random) {
+  const m = weekCheck(p, day), a = m.alt; if (!a) return null;
+  m.alt = null;
+  return preisListe('woche', a.w, a.got).map(x => ({ ...x, loot: grant(p, x.r, rnd) }));
+}
 // Serie beenden und den Preis auszahlen (jederzeit möglich; nach 12 Siegen oder 3 Niederlagen der einzige Weg weiter)
 export function seriesClaim(p, id, day, grant, rnd = Math.random) {
   const m = weekCheck(p, day), run = m.ser[id];
   if (!run) return null;
-  const list = SERIES[id].ladder[Math.min(run.w, SERIES_WINS)].map(r => ({ r }));
-  if (id === 'woche') for (const o of WEEK_ONCE) if (run.w >= o.at && !m.weekGot.includes(o.at)) { m.weekGot.push(o.at); list.push({ r: o.r, at: o.at }); }   // erreichte einmalige Belohnungen, die noch niemand abgeholt hat, kommen mit – der Lauf, an dem sie hängen, ist gleich weg
+  const list = preisListe(id, run.w, m.weekGot);
   m.ser[id] = null;
   return list.map(x => ({ ...x, loot: grant(p, x.r, rnd) }));
 }

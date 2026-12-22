@@ -108,20 +108,28 @@ export function createModiUi(ctx) {
         btns.append(b);
         if (!i.can) btns.append(el('small', 'lackGems', `Dir fehlen ${i.fee - p.gems} Runensplitter.`));
         else if (i.best) btns.append(el('small', '', `Deine beste Serie: ${viele(i.best, 'Sieg', 'Siege')}`));
-      } else if (i.done) btns.append(taste('btn primary', 'Preis abholen', b => claim(id, b)));
-      else btns.append(taste('btn', 'Beenden', b => claim(id, b)), taste('btn primary', i.wins + i.losses ? 'Weiterkämpfen' : 'Erster Kampf', () => { sfx('click'); go({ mode: id === 'woche' ? i.mode : id, series: id }); }));
+      } else if (i.done) btns.append(taste('btn primary', 'Preis abholen', () => claim(id)));
+      else btns.append(taste('btn', 'Beenden', () => claim(id)), taste('btn primary', i.wins + i.losses ? 'Weiterkämpfen' : 'Erster Kampf', () => { sfx('click'); go({ mode: id === 'woche' ? i.mode : id, series: id }); }));
       box.append(btns);
       body.append(box);
     }
     body.append(el('p', 'small fuss', `Eine Serie läuft bis ${ZAHL[M.SERIES_WINS]} Siege oder ${ZAHL[M.SERIES_LOSSES]} Niederlagen. Mit jedem Sieg wächst der Preis, und die Gegner werden stärker.`));
   }
   // Serie abrechnen: alle Belohnungen des erreichten Preises gutschreiben und zusammen zeigen
-  function claim(id, src) {
+  function claim(id) {
     const p = ctx.profile(), got = M.seriesClaim(p, id, ctx.today(), P.grantReward);
-    if (!got) return;
+    if (got) preis(got, 'Dein Preis', '', () => sheet('serien'));
+  }
+  // Preis eines Wochenereignisses, das beim Wochenwechsel noch offen war; true, wenn das Blatt aufgeht
+  function altePreise() {
+    const got = M.altClaim(ctx.profile(), ctx.today(), P.grantReward);
+    if (got) preis(got, 'Das Wochenereignis ist um', 'Du hattest noch einen offenen Lauf. Sein Preis gehört dir.', () => ctx.home());
+    return !!got;
+  }
+  function preis(got, titel, satz, weiter) {
     ctx.save(); sfx('chest'); ctx.render();
     const d = el('div', 'serieLoot');
-    d.append(el('h3', '', 'Dein Preis'));
+    d.append(el('h3', '', titel)); if (satz) d.append(el('p', 'dim', satz));
     got.forEach((g, k) => {
       const pt = ctx.rewardParts(g.r), l = g.loot, parts = [];
       if (l.gold && g.r.t !== 'gold') parts.push(`${fmt(l.gold)} Gold`);
@@ -137,10 +145,9 @@ export function createModiUi(ctx) {
       d.append(z);
     });
     const row = el('div', 'btns one');
-    row.append(taste('btn primary', 'Weiter', () => { sfx('click'); sheet('serien'); })); d.append(row);
+    row.append(taste('btn primary', 'Weiter', () => { sfx('click'); weiter(); })); d.append(row);
     ctx.setDismiss(null);
     ctx.openSheet(d, true);
-    void src;
   }
 
   function rank(body, p) {
@@ -305,5 +312,5 @@ export function createModiUi(ctx) {
   }
   const dot = () => { const p = ctx.profile(); return P.modeBonusOpen(p) || P.bossNext(p) >= 0 || M.openCount(p, ctx.today()) > 0 || ctx.survOpen() > 0; };
 
-  return { sheet, launch, book, result, again, dot, runde, reihe, taub };
+  return { sheet, launch, book, result, again, dot, runde, reihe, taub, altePreise };
 }

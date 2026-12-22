@@ -119,7 +119,7 @@ for (const m of EINSAETZE) if (typeof m.deck === 'string') m.deck = m.deck.split
 export const einsatz = id => EINSAETZE.find(m => m.id === id) || null;
 export const ART = {
   sieg: ['Schlacht', 'Reiß mehr Türme nieder als der Gegner.'], halten: ['Ausharren', 'Dein Bergfried muss stehen, bis die Zeit um ist.'],
-  sturm: ['Erstürmen', 'Der feindliche Bergfried muss fallen, bevor die Zeit abläuft.'], steine: ['Furtsteine', 'Jeder gehaltene Stein bringt einen Punkt je Sekunde.'], boss: ['Jagd', 'Fälle den Anführer oder nimm seinen Bergfried. Kein Stoß und kein Haken bewegt ihn.'],
+  sturm: ['Erstürmen', 'Der feindliche Bergfried muss fallen, bevor die Zeit abläuft.'], steine: ['Furtsteine', 'Jeder gehaltene Stein bringt einen Punkt je Sekunde.'], boss: ['Jagd', 'Fälle den Anführer. Kein Stoß und kein Haken bewegt ihn, und solange er steht, hält sein Bergfried dreimal so viel aus.'],
 };
 export const zielText = ([k, n]) => ({ kronen: `Reiß mindestens ${n} Türme nieder`, turm: 'Verlier keinen Turm', berg: `Dein Bergfried behält ${n} % Leben`, zeit: `Siege in unter ${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`,
   beide: `Halte beide Steine zugleich, insgesamt ${n} Sekunden`, rang: `Mach eine Truppe zum ${TK.RANG.name[n]}`, zauber: `Wirke höchstens ${n} Zauber` }[k] || '');
@@ -157,6 +157,7 @@ export function regie(m, lvl) {
       e.targets = 'all'; e.speed *= 0.62;
       e.maxHp = e.hp = Math.round(b.leben * k); e.dmg = Math.round(e.dmg * b.schaden); e.fuehrer = true; e.fest = true; e.r *= 1.25; Z.boss = e.id;
       if (e.ability) e.ability = null;
+      const t = g.ents.find(o => o.main && o.side === 1); if (t) t.hp = t.maxHp = Math.round(t.maxHp * 3);   // wer den Bergfried stürmt, umgeht die Jagd nicht
       api.emit(g, { t: 'wave', n: 0, boss: true }); } }
     for (const e of g.ents) if (e.side === 0 && e.rank > Z.rang) Z.rang = e.rank;
     const T = g.takt; if (T && T.steine.length === 2) {
