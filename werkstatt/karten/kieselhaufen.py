@@ -33,4 +33,4 @@ def szene():
     extra = [(n.gedreht('y', -3).verschoben(.02, 1.75, -.16), s) for n, s in gruft()]
     st = S.fels('#7a766c', '#38352d', .35)
     extra += [(grabstein((-1.12, .70), 0, .95, 14, (-5, -7), 1) + grabstein((1.18, .55), 1, .95, -10, (3, 8), 2) + grabstein((1.75, 1.35), 2, 1., -12, (0, 5), 3), st)]
-    return dict(gruppe=[(e.fig, vorn, (.42, -.25), -24), (e.fig, a['walk'][1](.6), (-.62, .45), 6), (e.fig, im_tor, (.02, 1.75), -6)], extra=extra, stimmung='gruft', el=5, hoehe=2.95, mitte=1.30, fuell=1.2, glanz=1.1, saat=2)
+    return dict(gruppe=[(e.fig, vorn, (.42, -.25), -24), (e.fig, a['walk'][1](.6), (-.62, .45), 6), (e.fig, im_tor, (.02, 1.75), -6)], extra=extra, stimmung='gruft', el=5, hoehe=2.95, mitte=1.30, fuell=1.8, belichtung=1.25, glanz=1.1, saat=2)

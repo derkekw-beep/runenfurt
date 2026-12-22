@@ -274,6 +274,14 @@ def grabmal(art='platte', saat=0):
 def _hex(f): return np.array([int(f[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 
 
+def ohne_naht(r):
+    """Die obersten zwei Hundertstel des Himmels tragen eine Naht im Wolkenlicht; hier werden sie aus den Zeilen darunter gespiegelt."""
+    n = int(.02 * r.shape[0]) + 2
+    r = r.copy()
+    r[:n] = r[n:2 * n][::-1]
+    return r
+
+
 def nebelband(r, x, y, mitte, breit, farbe, dicht=.6, saat=0):
     """Waagrechte Nebelbank um die Bildzeile mitte (0 oben, 1 unten)."""
     h, b = r.shape[:2]
@@ -311,12 +319,12 @@ def regen(r, x, y, staerke=.10, neigung=.22, saat=0, farbe='#b8c6d2'):
     """Schräge Regenschnüre über das ganze Bild, in Schwaden."""
     h, b = r.shape[:2]
     rg = np.random.default_rng(saat)
-    f = max(1, int(h / 768))
-    n = rg.normal(size=(h // f + 1, b // f + 1))
+    lang = max(6, int(h * .022))
+    n = gaussian_filter(rg.normal(size=(h, b)), h / 2600)
     s = np.zeros_like(n)
-    for i in range(-14, 15):
-        s += np.roll(np.roll(n, i, 0), int(round(-i * neigung)), 1) * (1 - abs(i) / 15)
-    s = np.kron(s / s.std(), np.ones((f, f)))[:h, :b]
+    for i in range(-lang, lang + 1):
+        s += np.roll(np.roll(n, i, 0), int(round(-i * neigung)), 1) * (1 - abs(i) / (lang + 1))
+    s /= s.std()
     schwade = np.clip(_wolken(h, b, saat + 5, (2., 2.), 3) * 1.6 - .3, 0, 1)
     a = np.clip((s - .9) * .5, 0, 1) * schwade * staerke * 4
     return r * (1 - a[..., None]) + _hex(farbe) * a[..., None]
@@ -376,6 +384,7 @@ def fichten(r, x, y, baeume, farbe, licht_, fuss=None, saat=0):
 
 def morgendunst(r, x, y):
     """Moosgrund: die Sonne steigt hinter der feindlichen Burg über den Wald, Nebel liegt auf Fluss und Wiese, vorn stehen die Fichten schwarz."""
+    r = ohne_naht(r)
     rg = np.random.default_rng(12)
     fern = [(q + rg.normal() * .006, .405 + rg.normal() * .004, rg.uniform(.10, .175), rg.uniform(.022, .034)) for q in (.265, .295, .325, .352, .385, .69, .715, .742, .925, .95, .985)]
     r = fichten(r, x, y, fern, '#8f7c50', '#c7a868', '#dcbd80', 3)

@@ -1,4 +1,4 @@
-"""Wurzelgriff: eine Hand aus uralten Wurzeln bricht aus dem Waldboden, schließt sich um einen Ritter und hebt ihn aus dem Stand."""
+"""Wurzelgriff: eine Hand aus uralten Wurzeln bricht aus dem Waldboden, schließt sich um einen Ritter und hebt ihn von den Füßen."""
 from karten import *
 from figuren.teile_zauber1 import *
 
@@ -30,14 +30,13 @@ def windung(mitte, r0, r1, z0, z1, a0, umlauf, n=16):
 
 def wurzelhand(x, y):
     """Fünf Finger aus dem Boden, dazu Schlingen um Beine und Leib."""
-    finger = [([(-.95, .10, -.3), (-1.18, .05, .55), (-1.10, -.02, 1.30), (-.66, -.12, 1.86), (-.22, -.20, 1.98), (.02, -.34, 1.80)], .150),
-              ([(1.00, .30, -.3), (1.26, .30, .60), (1.14, .24, 1.40), (.72, .16, 2.05), (.24, .14, 2.36), (-.10, .12, 2.24)], .160),
-              ([(-.40, .95, -.3), (-.66, 1.0, .9), (-.62, .8, 1.9), (-.36, .5, 2.55), (-.10, .28, 2.62)], .130),
-              ([(.62, -.72, -.3), (.90, -.72, .30), (.80, -.62, .78), (.36, -.52, 1.02), (-.06, -.46, 1.00), (-.34, -.30, .86)], .115),
-              ([(-.72, -.70, -.3), (-.92, -.72, .18), (-.78, -.62, .46), (-.36, -.48, .58), (.10, -.42, .54), (.40, -.24, .66)], .100)]
+    finger = [([(-.90, .15, -.3), (-1.12, .10, .6), (-1.02, .05, 1.40), (-.80, -.05, 1.95), (-.52, -.06, 2.12), (-.36, .10, 2.06), (-.42, .28, 1.98), (-.58, .24, 1.94)], .135),
+              ([(.95, .30, -.3), (1.16, .25, .6), (1.02, .10, 1.25), (.62, -.20, 1.55), (.10, -.37, 1.52), (-.29, -.18, 1.40), (-.26, .18, 1.32), (.10, .26, 1.28)], .155),
+              ([(-.35, .95, -.3), (-.60, 1.0, .9), (-.50, .75, 1.9), (-.10, .42, 2.34), (.28, .10, 2.16), (.36, -.22, 1.84), (.22, -.32, 1.62)], .125),
+              ([(.70, -.75, -.3), (.92, -.72, .35), (.72, -.60, .95), (.25, -.46, 1.16), (-.20, -.36, 1.10), (-.36, .0, 1.02), (-.10, .28, .98)], .115),
+              ([(-.75, -.72, -.3), (-.92, -.70, .20), (-.70, -.62, .62), (-.25, -.48, .72), (.20, -.42, .70), (.42, -.15, .72)], .105)]
     n = [wurzel(np.array(p) + (x, y, 0), r, i + 3, 8) for i, (p, r) in enumerate(finger)]
-    n += [wurzel(windung((x, y), .55, .22, -.2, .95, a0, 1.6), .062, 20 + i, 5) for i, a0 in enumerate((20, 200))]
-    n.append(wurzel(windung((x, y - .02), .40, .30, .75, 1.52, 250, -1.15), .055, 31, 5))
+    n += [wurzel(windung((x, y), .58, .24, -.2, 1.0, a0, 1.6), .080, 20 + i, 5) for i, a0 in enumerate((20, 200))]
     return summe(n)
 
 
@@ -58,4 +57,4 @@ def szene():
     rinde = S.fels('#6a5236', '#22170d', .55, 3.2, .35, '#5a6428')
     extra = [(wurzelhand(0, 0), rinde), (fern, rinde), (schollen + flug, S.fels('#4c3b26', '#1c140b', 0., 3., .2))]
     extra += himmelswand('#20281c', '#8c8c5c', '#d8cc8a', 6, schein=(-.6, 2.4, 4.5)) + nebelbank(1.6, '#77784e', .35, 1.8, 3) + nebelbank(4.6, '#8a8a5a', .6, 3.2, 1) + nebelbank(8., '#94925e', .7, 5., 4)
-    return dict(gruppe=[ritter], stimmung=st, el=1, hoehe=2.75, mitte=1.25, extra=extra, dunst=0, team=(.20, .075, .05), blass=.85, fuell=1.3)
+    return dict(gruppe=[ritter], stimmung=st, el=1, hoehe=2.65, mitte=1.30, extra=extra, dunst=0, team=(.20, .075, .05), blass=.85, fuell=1.3)

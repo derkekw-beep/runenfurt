@@ -7,7 +7,7 @@ def szene():
     st = stimmung('blitz', '#0c1220', '#2c3f58', '#1c2028', ('#b8c8e0', 1.8), ('#7fb0f0', 7.))
     w = fig('wicht')
     a = w.anims
-    zuckt = Haltung(a['idle'][1](0)).rumpf(-22, dreh=10, neig=-8).kopf(-30, dreh=-12, neig=8).bein('L', vor=24, knie=30, seit=26).bein('R', vor=-12, knie=34, seit=26)
+    zuckt = Haltung(a['idle'][1](0)).rumpf(-18, dreh=10, neig=-8).kopf(-6, dreh=-14, neig=10).dreh('kiefer', 'x', 18).bein('L', vor=24, knie=30, seit=26).bein('R', vor=-12, knie=34, seit=26)
     zuckt.greif('R', (.42, -.12, .84), (.25, .05, 1), pol=(1, .3, 0)).arm('L', vor=36, seit=86, beuge=34, hand=(-20, 0, 0)).faust('L', .12, .0)
     links = Haltung(a['walk'][1](.3)).rumpf(6, dreh=-34, neig=16).kopf(-6, dreh=-20).arm('L', vor=84, seit=36, beuge=60).faust('L', .2, .1)
     rechts = Haltung(a['walk'][1](.8)).rumpf(-16, dreh=26, neig=-10).kopf(-26, dreh=24).arm('L', vor=30, seit=70, beuge=50).faust('L', .2, .1).greif('R', (.55, -.20, -.10), (.6, -.3, .5))
@@ -29,9 +29,11 @@ def szene():
     q = Raum((-1.6, -.6, -.05), (1.6, 1.9, 2.6), .045)
     n = q.verzerrt(q.rauschen(.6, 5, 2, .58, ballig=True), .5, .10, 4)
     fahne = np.exp(-((q.X - .05 + .25 * np.sin(q.Z * 2.)) ** 2 + (q.Y - .55) ** 2) / (.34 + .30 * q.Z) ** 2) * glattstufe(2.6, .9, q.Z) + .9 * np.exp(-(q.Z / .30) ** 2)
-    q.wolke(np.clip(fahne * 1.25 - n * 1.3, 0, 1), rauchstoff('#8f9db4', 2.6))
+    hof = q.abstand(np.vstack([z.v[::4] for z in [haupt] + neben]), .8)
+    dunst = np.clip(fahne * 1.25 - n * 1.3, 0, 1) + .30 * np.exp(-hof / .10)
+    q.wolke(dunst, rauchstoff('#8f9db4', 2.6, [(0., '#1c3c90', 0.), (.30, '#3c6cd8', .22), (1., '#a8c8ff', 1.5)]), np.exp(-hof / .17))
     rg = np.random.default_rng(8)
     funken = summe(rohr([p, p + d * l], [.006, .002], 5) for p, d, l in zip(spitze + rg.normal(size=(30, 3)) * .03, norm(rg.normal(size=(30, 3)) + (0, -.2, -.3)), rg.uniform(.05, .26, 30)))
-    extra = [(haupt, S.glut('#dce8ff', '#ffffff', 16.)), (summe(neben), S.glut('#a8c8ff', '#eef4ff', 9.)), (funken, S.glut('#cfe0ff', '#ffffff', 7.))]
+    extra = [(haupt, S.glut('#9cbcff', '#dfe8ff', 3.)), (summe(neben), S.glut('#7ea4f8', '#c8dcff', 2.2)), (funken, S.glut('#9cbcff', '#dfe8ff', 2.4))]
     extra += himmelswand('#0a0f1a', '#24364e', '#5f86b8', 5, schein=(1.2, 4.4, 5.)) + nebelbank(5., '#263a54', .6, 3., 3)
     return dict(gruppe=gruppe, stimmung=st, el=3, hoehe=2.5, mitte=1.20, extra=extra, dunst=0, blass=.9, fuell=.7, team=(.30, .10, .08))

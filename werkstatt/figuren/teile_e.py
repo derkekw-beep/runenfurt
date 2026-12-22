@@ -321,7 +321,30 @@ def geweih(laenge=.5, r=.018, enden=4, saat=0, auslage=.5):
     return N
 
 
-def pelz(fig, netz, stoff, laenge=.06, dicke=.006, zahl=1500, richtung=(0, 0, -1), stehen=.55, krause=.3, saat=0, name='pelz', wo=None, anliegend=False, schwer=.4, innen=False):
+def baender(wurzeln, richtung, laenge, dicke, ringe=5, krause=.2, schwer=.4, saat=0, klumpen=0, zug=.65):
+    """Haare als flache, spitz zulaufende Bänder (sparsamer als Schläuche). klumpen: Zahl der Büschel, zu deren Spitzen sich die Haare neigen (zug 0..1)."""
+    rg = np.random.default_rng(saat)
+    n = len(wurzeln)
+    L = laenge * rg.uniform(.65, 1.2, n)
+    t = np.linspace(0, 1, ringe)[None, :, None]
+    d = norm(richtung + rg.normal(size=(n, 3)) * krause * .5)
+    P = wurzeln[:, None] + d[:, None] * L[:, None, None] * t * (1 - .35 * t * schwer)
+    P = P + v3(0, 0, -1) * L[:, None, None] * t ** 1.8 * schwer * .75
+    P = P + rg.normal(size=(n, 1, 3)) * krause * L[:, None, None] * .30 * np.sin(t * np.pi * 1.5)
+    if klumpen:
+        from scipy.spatial import cKDTree
+        mitten = rg.choice(n, min(klumpen, n), replace=False)
+        nah = mitten[cKDTree(wurzeln[mitten]).query(wurzeln)[1]]
+        P = P + (P[nah, -1:] - P[:, -1:]) * t ** 1.6 * zug * rg.uniform(.6, 1.1, (n, 1, 1))
+    T = norm(np.gradient(P, axis=1))
+    quer = norm(np.cross(T, norm(rg.normal(size=(n, 1, 3)))))
+    r = dicke * rg.uniform(.7, 1.25, (n, 1, 1)) * (1 - t ** 2.2 * .94)
+    V = np.stack([P - quer * r, P + quer * r], 2)
+    b = (np.arange(n)[:, None] * ringe * 2 + np.arange(ringe - 1)[None] * 2).ravel()
+    return Netz(V.reshape(-1, 3), np.stack([b, b + 1, b + 3, b + 2], 1))
+
+
+def pelz(fig, netz, stoff, laenge=.06, dicke=.004, zahl=1500, richtung=(0, 0, -1), stehen=.55, krause=.3, saat=0, name='pelz', wo=None, anliegend=False, schwer=.4, innen=False, klumpen=None):
     """Zottelhaare auf einem Kleidungsstück (Netz mit Gewichten; bei verdickten Schalen zählt die Außenseite); anliegend: gekämmt statt struppig, innen: das Netz zeigt mit den Normalen nach innen (Kapuze)."""
     rg = np.random.default_rng(saat)
     halb = len(netz.v) // 2
@@ -329,12 +352,10 @@ def pelz(fig, netz, stoff, laenge=.06, dicke=.006, zahl=1500, richtung=(0, 0, -1
     dichte = np.ones(halb) if wo is None else np.clip(np.asarray(wo(netz.v[:halb]), float), 0, 1)
     i = rg.choice(halb, zahl, p=dichte / dichte.sum())
     f = fig.h / 1.8
-    q = netz.v[i] + rg.normal(size=(zahl, 3)) * .006 * f
     d = np.tile(norm(np.asarray(richtung, float)), (zahl, 1))
     if anliegend: d = norm(d - a[i] * (d * a[i]).sum(1, keepdims=True))
-    d = norm(a[i] * stehen + d)
-    N = R.straehnen(q, d, laenge * f, dicke * f, 4, 3, krause, schwer, saat)
-    N.w = np.repeat(netz.w[i], 12, 0)
+    N = baender(netz.v[i] + rg.normal(size=(zahl, 3)) * .006 * f, norm(a[i] * stehen + d), laenge * f, dicke * f, 4, krause, schwer, saat, zahl // 9 if klumpen is None else klumpen)
+    N.w = np.repeat(netz.w[i], 8, 0)
     return fig.teil(name, N, stoff, kante=0)
 
 
@@ -352,15 +373,24 @@ def kopflage(fig):
     return (fig.koerper.v - m) / h, fig.g('kopf', 'kiefer') > .5
 
 
-def schopf(fig, stoff, wo, laenge, dicke, zahl, richtung, schwer=.1, krause=.2, streben=.35, saat=0, name='schopf', ecken=3):
-    """Kurzes oder aufgestelltes Haar. wo(q) → Maske über Kopfpunkte q (halbe Kopfgrößen), richtung: Strich, streben: Anteil der Hautnormalen."""
+def schopf(fig, stoff, wo, laenge, dicke, zahl, richtung, schwer=.1, krause=.2, streben=.35, saat=0, name='schopf', klumpen=0, haengt=False):
+    """Haar oder Bart in Büscheln. wo(q) → Maske über Kopfpunkte q (halbe Kopfgrößen), richtung: Strich, streben: Anteil der Hautnormalen, haengt: liegt unten auf der Brust auf."""
     q, kopf = kopflage(fig)
     rg = np.random.default_rng(saat)
     i = rg.choice(np.where(wo(q) & kopf)[0], zahl)
     f = fig.h / 1.8
     d = norm(fig.koerper.normalen()[i] * streben + norm(np.asarray(richtung, float)))
-    N = R.straehnen(fig.koerper.v[i] + rg.normal(size=(zahl, 3)) * .004 * f, d, laenge * f, dicke * f, 7, ecken, krause, schwer, saat)
-    return fig.starr(name, N, 'kopf', stoff, kante=0)
+    N = baender(fig.koerper.v[i] + rg.normal(size=(zahl, 3)) * .004 * f, d, laenge * f, dicke * f, 7, krause, schwer, saat, klumpen or zahl // 14)
+    m, h = kopfmass(fig)
+    t = np.clip((m[2] - 1.1 * h[2] - N.v[:, 2]) / (.18 * f), 0, 1) * .7 * haengt
+    N.w = np.zeros((len(N.v), len(NAMEN)), np.float32)
+    N.w[:, IX['kopf']], N.w[:, IX['brust']] = 1 - t, t
+    return fig.teil(name, N, stoff, kante=0)
+
+
+BART = lambda q: (q[:, 2] < -.52) & (q[:, 1] < .05) & (q[:, 2] > -1.30) & ~((np.abs(q[:, 0]) < .26) & (q[:, 2] > -.72) & (q[:, 1] < -.6))
+SCHNAUZ = lambda q: (q[:, 2] > -.66) & (q[:, 2] < -.50) & (np.abs(q[:, 0]) < .42) & (q[:, 1] < -.55)
+BRAUEN = lambda q: (np.abs(q[:, 0]) < .62) & (np.abs(q[:, 0]) > .12) & (q[:, 2] > .02) & (q[:, 2] < .13) & (q[:, 1] < -.55)
 
 
 def langhaar(fig, stoff, zahl=260, tief=.55, dicke=.009, scheitel=38, saat=0, straehnig=.5, name='langhaar', vorn=.30):

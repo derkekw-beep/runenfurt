@@ -28,18 +28,14 @@ h1, h2, h3, h4 { font-family: var(--titel); font-weight: 600; line-height: 1.05;
 .scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; } .scroll::-webkit-scrollbar { display: none; }
 
 /* Zeichen: Farbe je Bedeutung */
-.ico.coin { color: #dcae55; } .ico.gem, .ico.scherbe { color: var(--rune); } .ico.trophy, .ico.crown { color: var(--messing-h); }
-.ico.huge { display: block; width: 64px; height: 64px; margin: 6px auto 12px; color: var(--messing); }
-
-/* Tafel: eine Eisenplatte. .tafel trägt den Rahmen, .flach nicht */
-.tafel { position: relative; background: url(../ui/stil/schiefer.webp) 0 0 / 256px; border: 9px solid transparent; border-image: url(../ui/stil/rahmen_duenn.webp) 16 / 9px / 0 stretch; background-clip: padding-box; }
+.ico.coin { color: #dcae55; } .ico.gem { color: var(--rune); } .ico.trophy, .ico.crown { color: var(--messing-h); }
 
 /* Tasten: geschmiedete Platten. Messing = die eine Hauptsache des Bildschirms */
 .btn, .big { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 4px 8px; border: 12px solid transparent; border-image: url(../ui/stil/knopf.webp) 30 fill / 13px / 0 stretch; font-weight: 700; font-size: 16px; line-height: 1.1; text-align: center; color: var(--knochen); text-shadow: 0 1px 2px #000b; transition: transform .09s, filter .15s; overflow: hidden; }
 .btn > small, .big > small { font-weight: 500; font-size: 12.5px; opacity: .85; }
 .btn:active, .big:active, .press:active { transform: translateY(2px) scale(.985); filter: brightness(.86); }
 .btn.primary, .big, .btn.up { border-image-source: url(../ui/stil/knopf_messing.webp); color: #fff4dc; }
-.btn.danger, .btn.warn { border-image-source: url(../ui/stil/knopf_siegel.webp); } .btn.wild, .btn.wildBtn, .btn.rune { border-image-source: url(../ui/stil/knopf_rune.webp); } .btn.up { border-image-source: url(../ui/stil/knopf_moos.webp); }
+.btn.danger, .btn.warn { border-image-source: url(../ui/stil/knopf_siegel.webp); } .btn.rune { border-image-source: url(../ui/stil/knopf_rune.webp); } .btn.up { border-image-source: url(../ui/stil/knopf_moos.webp); }
 .btn:disabled, .btn.off { filter: grayscale(.8) brightness(.72); cursor: default; }
 .btn .ico { font-size: 20px; }
 .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; } .btns.one { grid-template-columns: 1fr; } .btns .btn { width: 100%; }
@@ -69,9 +65,8 @@ h1, h2, h3, h4 { font-family: var(--titel); font-weight: 600; line-height: 1.05;
 .card .cost { position: absolute; left: -4%; top: -4%; width: 29cqw; height: 29cqw; display: grid; place-items: center; font: 600 21cqw/1 var(--zahl); color: #f4ead2; text-shadow: 0 1px 2px #000; padding-bottom: 1.5cqw;
   background: radial-gradient(circle at 42% 34%, #4f7fc4, #23457f 58%, #14294f); clip-path: polygon(50% 0, 96% 26%, 96% 74%, 50% 100%, 4% 74%, 4% 26%); }
 .card .name { position: absolute; left: 7%; right: 7%; bottom: 3.4%; height: 10.5%; display: flex; align-items: center; justify-content: center; font: 600 11.5cqw/1 var(--zahl); color: var(--knochen); white-space: nowrap; text-shadow: 0 1px 2px #000; }
-.card .name.long { font-size: 10cqw; } .card .name.xlang { font-size: 8.3cqw; }
+
 .card .lv { position: absolute; right: 7%; bottom: 16.500%; padding: .5cqw 3cqw; font: 600 10.5cqw/1.1 var(--zahl); color: var(--messing-h); background: #0c0f10c9; text-shadow: none; } .card .lv i { font-style: normal; font-weight: 600; opacity: .7; }
-.card .rar { display: none; }
 .card .heroMark, .card .formMark, .card .runeMark { position: absolute; top: 5%; right: 5.500%; min-width: 15cqw; height: 15cqw; display: grid; place-items: center; font: 600 8.500cqw/1 var(--zahl); color: #fff6df; background: linear-gradient(#a5793c, #6f4d22); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); padding: 0 1cqw 2cqw; }
 .card .heroMark { font-size: 0; } .card .heroMark::before, .card .formMark::before { content: ''; width: 9cqw; height: 9cqw; background: #ffe7b0; -webkit-mask: var(--zk) center / contain no-repeat; mask: var(--zk) center / contain no-repeat; --zk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M4 12l9 9L24 6l11 15 9-9-4 24H8z'/%3E%3C/svg%3E"); }
 .card .runeMark { top: auto; bottom: 16.500%; left: 6%; right: auto; height: 14cqw; min-width: 11cqw; background: #5b3f97; clip-path: polygon(50% 0, 100% 26%, 100% 100%, 0 100%, 0 26%); padding: 3cqw 1cqw 0; color: #efe5ff; } .card .runeMark::before { content: 'ᚱ'; font: 700 9cqw/1 serif; } .card .runeMark.off { background: #2b2636; color: #a79bc4; } .card .runeMark.off::before { content: none; } .card .runeMark i { font-style: normal; font-size: 7cqw; }
@@ -81,7 +76,7 @@ h1, h2, h3, h4 { font-family: var(--titel); font-weight: 600; line-height: 1.05;
 .card .meter { position: absolute; left: 5%; right: 5%; bottom: -13%; height: 8.500cqw; background: #0a0d0e; box-shadow: inset 0 0 0 1px #434e52; } .card .meter i { position: absolute; left: 1px; top: 1px; bottom: 1px; background: linear-gradient(#93a0a5, #5e6a6e); max-width: calc(100% - 2px); } .card .meter::after { content: attr(data-n); position: absolute; inset: 0; display: grid; place-items: center; font: 600 8cqw/1 var(--zahl); color: #fff; text-shadow: 0 1px 1px #000; }
 .card.up .meter i { background: linear-gradient(#a9c36c, #64793a); } .card.up .meter { box-shadow: inset 0 0 0 1px #a9c36c; }
 .card.fx-rune::before, .card.fx-held::before, .card.fx-form::before { content: ''; position: absolute; inset: -2.500%; z-index: -1; background: #8b62dd; filter: blur(5px); opacity: .55; } .card.fx-held::before, .card.fx-form::before { background: #d9a848; opacity: .35; }
-.card .foil { position: absolute; inset: 2%; background: linear-gradient(115deg, transparent 38%, #fff3 48%, #ffe9b84d 51%, transparent 62%) var(--mx, 130%) 0 / 300% 100% no-repeat; mix-blend-mode: screen; pointer-events: none; opacity: 0; transition: opacity .2s; } .card.tilt .foil { opacity: 1; } .card .sparks, .card .fxRing { display: none; }
+.card .foil { position: absolute; inset: 2%; background: linear-gradient(115deg, transparent 38%, #fff3 48%, #ffe9b84d 51%, transparent 62%) var(--mx, 130%) 0 / 300% 100% no-repeat; mix-blend-mode: screen; pointer-events: none; opacity: 0; transition: opacity .2s; } .card.tilt .foil { opacity: 1; }
 .card.tilt { transform: perspective(500px) rotateX(var(--rx)) rotateY(var(--ry)); } .card .bild img { transition: transform .15s; } .card.tilt .bild img { transform: scale(1.06) translate(var(--tx), var(--ty)); }
 .card .pips { position: absolute; right: 7%; top: 5%; display: flex; gap: 2cqw; } .card .pips i { width: 9cqw; height: 9cqw; transform: rotate(45deg) scale(.75); background: #0c0f10d9; box-shadow: inset 0 0 0 1.500px var(--rune); } .card .pips i.on { background: var(--rune); }
 .card .runeNow, .card .abil { position: absolute; left: 6%; right: 6%; bottom: 16.500%; padding: 1.500cqw 1cqw; text-align: center; font: 700 8.500cqw/1.1 var(--text); background: #4a3280e6; color: #f1e8ff; } .card .abil { background: #6b4a1be0; color: #ffeac0; } .card .abil b { margin-right: 2cqw; font-family: var(--zahl); }
@@ -103,4 +98,4 @@ input[type=text], input:not([type]), textarea { width: 100%; min-height: 44px; p
 .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid #fff5; border-top-color: #fff; border-radius: 50%; animation: dreh .8s linear infinite; } @keyframes dreh { to { transform: rotate(1turn); } }
 .shake { animation: wackeln .3s; } @keyframes wackeln { 25% { transform: translateX(-5px); } 60% { transform: translateX(4px); } } .bump { animation: stoss .3s; } @keyframes stoss { 40% { transform: scale(1.14); } }
 .keinGl { margin: auto; padding: 30px; max-width: 420px; } .keinGl h1 { font-size: 52px; margin-bottom: 14px; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }

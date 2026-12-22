@@ -182,20 +182,6 @@ def nasenknochen(fig):
     fig.starr('nasenknochen', N, 'kopf', S.knochen())
 
 
-def ohrringe(fig, st=None, seiten='LR', n=2):
-    """Grobe Ringe in den Ohrspitzen."""
-    h = kopfmass(fig)[1]
-    v = fig.koerper.v[fig.g('kopf') > .6]
-    N = LEER
-    for q in seiten:
-        g = 1 if q == 'L' else -1
-        e = v[np.argsort(-v[:, 0] * g)]
-        for i in range(n):
-            p = e[int(len(v) * (.006 + .012 * i))]
-            N = N + ring(.10 * h[0], .018 * h[0], 14, 6).gedreht('y', 90).gedreht('z', 25 * i).verschoben(*(p - (0, 0, .09 * h[2])))
-    fig.starr('ohrringe', N, 'kopf', st or S.bronze())
-
-
 def halstuch(fig, st=None, tief=.075, spitze=.10, ab=.020):
     """Zerschlissenes Tuch um Hals und Schultern, vorn und hinten spitz zulaufend."""
     f = fig.h / 1.3
@@ -275,22 +261,6 @@ def lederriemen(fig, von='L', st=None, breite=.045, ab=.02):
     N = gitter(np.stack([P - seit * breite * f / 2, P + seit * breite * f / 2], 1), True)
     N = N.verdickt(.008 * f)
     fig.teil('riemen' + von, fig.mit_gewicht(N, 3, ['brust', 'bauch', 'huefte']), st or S.leder('#33221a'))
-
-
-def fellkragen(fig, st, laenge=.10, n=900, saat=0, tief=.10, dicke=.007, stark=1.):
-    """Zottiger Pelz um Schultern und Nacken."""
-    v, a = fig.koerper.v, fig.koerper.normalen()
-    oben = fig.G['hals'][0][2]
-    m = (fig.g('brust', 'schluessel.L', 'schluessel.R', 'oarm.L', 'oarm.R', 'hals') > .6) & (v[:, 2] > oben - tief * fig.h) & (v[:, 2] < oben + .02 * fig.h)
-    rg = np.random.default_rng(saat)
-    i = rg.choice(np.where(m)[0], n)
-    f = fig.h / 1.3
-    p = v[i] + a[i] * .012 * f + rg.normal(size=(n, 3)) * .006 * f
-    d = norm(a[i] * .7 + (0, .1, -.75) + v[i] * (1.6 * stark, 1.2 * stark, 0))
-    N = R.straehnen(p, d, laenge * f, dicke * f, 5, 3, .25, .5, saat)
-    N.w = np.repeat(fig.koerper.w[i], 15, 0)
-    fig.teil('pelz', fig.huelle(m, .012, .006, 3), st)
-    fig.teil('zotteln', N, st, kante=0)
 
 
 def borstenkamm(fig, st, laenge=.17, dicke=.007, n=420, von=-60, bis=125, breit=.10, neig=18, saat=0):

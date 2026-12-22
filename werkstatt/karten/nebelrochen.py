@@ -21,6 +21,6 @@ def szene():
     h.dreh('vl1.L', 'x', -26).dreh('vl1.R', 'x', -46).dreh('vl2.R', 'x', -16).dreh('schwanz1', 'x', 10).dreh('schwanz2', 'z', 22).dreh(
         'schwanz3', 'z', 24
     )
-    schwinge(h, 34, 12, 12, 6)
+    schwinge(h, 66, 16, 14, 2)
     h.extra['feuer'] = 0.85
-    return dict(gruppe=[(e.fig, h, (-0.12, 0, 0.52), 56, 1.35)], stimmung='wald', el=-4, hoehe=2.25, mitte=1.38, fuell=1.35)
+    return dict(gruppe=[(e.fig, h, (-0.10, 0, 0.50), 48, 1.28)], stimmung='wald', el=-4, hoehe=2.40, mitte=1.45, fuell=1.35)

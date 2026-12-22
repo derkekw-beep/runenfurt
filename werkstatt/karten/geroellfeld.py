@@ -30,4 +30,4 @@ def szene():
     extra += [(sum((grabstein(o, a, k, d, n, i) for i, (o, a, k, d, n) in enumerate(steine_)), LEER()), st)]
     return dict(gruppe=[(nackt, vorn, (.02, .0, -.78), -8), (nackt, zweit, (-.86, 1.35, -.92), 14), (e.fig, steht, (.72, 2.35), -20),
                         (nackt, hand, (.44, -.60, -1.52), 0), (nackt, hand2, (-.86, -.44, -1.50), 24), (nackt, hand2, (.84, .78, -1.40), -30), (nackt, hand, (-.42, 2.72, -1.35), 10)],
-                extra=extra, stimmung='gift', el=9, hoehe=1.60, mitte=.56, fuell=1.2, dunst=.9, saat=5)
+                extra=extra, stimmung='gift', el=9, hoehe=1.60, mitte=.56, fuell=1.9, belichtung=1.2, dunst=.9, saat=5)

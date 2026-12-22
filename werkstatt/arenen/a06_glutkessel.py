@@ -5,23 +5,28 @@ BELICHTUNG = 1.25
 
 
 def basalt(): return S.fels('#3f3d3e', '#141314', 0., .9, .35)
-def kruste(): return S.lava('#1d1817', '#e83c08', 1.5, 2.6, .10)
 
 
-def lavafluss(sc, hoehe=-.20, halb=1.7):
-    """Zäher Lavastrom: dunkle Schollen treiben auf der Glut, in der Mitte reißt sie weiter auf. Maske R (fließt) und B (atmet)."""
-    b = S.Bau('wasser_lava')
+def lavastoff(fluss=True):
+    """Zähe Lava: dunkle Schollen treiben auf der Glut. fluss: in der Mitte reißt sie weiter auf und steht in der Maske R (fließt), sonst nur in B (atmet)."""
+    b = S.Bau('wasser_lava' if fluss else 'lavatuempel')
     p = b.n('ShaderNodeNewGeometry').outputs['Position']
     y = b.math('ABSOLUTE', b.n('ShaderNodeSeparateXYZ', {0: p}).outputs[1])
     gestreckt = b.n('ShaderNodeMapping', {0: p, 3: (.62, 1.25, 1)}).outputs[0]
     wirbel = b.n('ShaderNodeVectorMath', {0: gestreckt, 1: b.n('ShaderNodeTexNoise', {'Vector': gestreckt, 'Scale': 1.3, 'Detail': 4}).outputs[1]}, operation='ADD').outputs[0]
     rand, n = b.zellen(1.25, 'DISTANCE_TO_EDGE', 0, wirbel), b.rausch(1.1, 6, .62, .6, gestreckt)
-    offen = b.math('ADD', b.stufe(n, .46, .70, .05, .34), b.stufe(y, .75, .15, 0, .05))      # so weit klaffen die Schollen
+    offen = b.math('ADD', b.stufe(n, .46, .70, .05, .34), b.stufe(y, .75, .15, 0, .05) if fluss else .0)      # so weit klaffen die Schollen
     k = b.stufe(b.math('SUBTRACT', offen, rand), -.02, .16)
     heiss = b.math('MULTIPLY', k, b.stufe(b.rausch(3.2, 4, .6, 0, gestreckt), .38, .72))
-    m = b.fertig(b.misch(b.stufe(n, .4, .6), '#1b1210', '#33201a'), .85, relief=b.stufe(rand, 0, .3), relief_staerke=.9, relief_weit=.10,
-                 glut=b.math('ADD', b.math('MULTIPLY', k, 1.5), b.math('ADD', b.math('MULTIPLY', heiss, 1.6), .05)), glutfarbe=b.misch(heiss, '#e0340a', '#ff8a2c'), team='haupt')
-    ding(sc, [(gitter(np.array([[(x, q, hoehe) for q in np.linspace(-halb, halb, 9)] for x in np.linspace(-16, 16, 60)])), m)])
+    return b.fertig(b.misch(b.stufe(n, .4, .6), '#1b1210', '#33201a'), .85, relief=b.stufe(rand, 0, .3), relief_staerke=.9, relief_weit=.10,
+                    glut=b.math('ADD', b.math('MULTIPLY', k, 1.5), b.math('ADD', b.math('MULTIPLY', heiss, 1.6), .05)), glutfarbe=b.misch(heiss, '#e0340a', '#ff8a2c'), team='haupt' if fluss else None)
+
+
+def tuempel(r, saat):
+    """Unregelmäßige Fläche für einen Lavatümpel."""
+    a, q = np.linspace(0, TAU, 40, endpoint=False), np.linspace(.03, 1, 6)
+    R = r * (1 + .42 * fraktal(np.stack([np.cos(a), np.sin(a), a * 0 + saat], 1), 1.4, 4, saat))
+    return gitter(np.stack([np.stack([np.cos(a) * R * t, np.sin(a) * R * t * .8, a * 0], 1) for t in q], 1), True)
 
 
 def bruecke(sc, X, saat):
@@ -75,7 +80,7 @@ def bau(sc):
         lage('volcanic_rock_tiles', 4.6, '#bdb4ae', 1.5, .20, .7),
         lage('burned_ground_01', 4., '#8a807c', .50, .25, 1.),
         lage('slab_tiles', 3.4, '#cfc0b4', 1.55, .75, .8)])
-    lavafluss(sc)
+    ding(sc, [(gitter(np.array([[(x, y, -.20) for y in np.linspace(-1.7, 1.7, 9)] for x in np.linspace(-16, 16, 60)])), lavastoff())])
     for i, x in enumerate((-5.5, 5.5)):
         bruecke(sc, x, i + 1)
     # Basaltsäulen: an den Seiten Stufen zum Kesselrand hinauf, oben ein geborstener Kranz
@@ -87,10 +92,13 @@ def bau(sc):
     kranz = lambda x, y: (y > 19.8 + 1.6 * n1(x, 0, 12) and n1(x, y, 15) > -.12 and np.hypot(x - .8, (y - 20.5) * 1.4) > 3.4) or (y < -19.2 + 1.2 * n1(x, 0, 14) and n1(x, y, 17) > .02)
     ding(sc, [(basaltsaeulen(kranz, lambda x, y: .4 * np.floor(max(0., abs(y) - 18.6) * 1.2) + .3, .30, 2, (-10.3, 10.3, -25, 25)), st)])
     ding(sc, [(rippen(6.4, 1.35, 9, 3), S.knochen('#a3978a', '#5a4c3e', '#1c120a', .5))], (.8, 19.9, -.35), 8, 1.15)
-    # glühende Spalten und Schlote am Rand
-    lava_ = kruste()
+    # Lavatümpel mit Krustenrand und Schlote am Rand
+    lava_ = lavastoff(False)
     for i, (x, y, r) in enumerate([(-7.4, 18.3, 1.0), (6.9, 18.2, .9), (-10.2, 13.2, .8), (10.2, 9.8, .8), (-10.3, -6.2, .8), (10.3, -11.4, .9), (-5.2, -18.4, 1.1), (3.8, -18.8, 1.0), (10.4, -4.4, .7), (-10.4, 5.2, .7)]):
-        ding(sc, [(stein((r, r * .75, .20), i + 5, .5, 34).genarbt(.05, 3., i), lava_)], (x, y, .02), i * 47)
+        ding(sc, [(tuempel(r * 1.05, i), lava_)], (x, y, float(z([x], [y])[0]) + .10))
+        rg = np.random.default_rng(i)
+        a = np.arange(0, TAU, .42 / r) + rg.uniform(0, .3)
+        ding(sc, [(summe([stein((.20, .15, .13), int(rg.integers(99)), .5, 9).gedreht('z', np.degrees(q)).verschoben(np.cos(q) * r * rg.uniform(1., 1.2), np.sin(q) * r * .85 * rg.uniform(1., 1.2), .06) for q in a]), st)], (x, y, float(z([x], [y])[0])))
     for i, (x, y, r, h) in enumerate([(-9.2, 20.8, 1.2, 1.4), (8.6, 21.2, 1.1, 1.2), (-8.4, -21.0, 1.1, 1.), (8.2, -20.6, 1.2, 1.1)]):
         ding(sc, schlot(r, h, i), (x, y, 0))
     # Feldrand: gebrochene Säulenstücke
@@ -117,19 +125,34 @@ def feuerberg():
     Z = 34 * V_ - 3.2 * grat * np.sin(np.pi * V_) - 3.4 * glattstufe(.93, 1., V_) * (1 + .6 * np.cos(A_ * 3))
     g = gitter(np.stack([np.cos(A_) * R, np.sin(A_) * R, Z], -1), True, False, True)
     stroeme = []
-    for w, bis, d in ((-96, .30, 1.3), (-84, .10, 1.), (-108, .52, .8), (-72, .60, .7)):
+    for w, bis, d in ((-97, .34, .62), (-88, .08, .50), (-109, .50, .42), (-74, .55, .40), (-118, .70, .34), (-92, .62, .45), (-80, .74, .36)):
         i = (np.radians(w) % TAU) / TAU * 200
         P = []
         for t in np.linspace(.985, bis, 26):
-            j, k = int(i + 5 * np.sin(t * 9 + w)) % 200, int(t * 59)
+            j, k = int(i + 5 * np.sin(t * 9 + w) + 3 * np.sin(t * 23 + w * 3)) % 200, int(t * 59)
             P.append((np.cos(a[j]) * (R[j, k] + .1), np.sin(a[j]) * (R[j, k] + .1), Z[j, k] + .1))
-        stroeme.append(rohr(P, [d * .7, d, d * .8, d * .3], 6, 60))
-    return [(g, S.fels('#3a3230', '#151110', 0., .12, .3)), (summe(stroeme), S.glut('#ff4a0c', '#ffb04a', 16., .5))]
+        stroeme.append(rohr(P, [d * 1.1, d, d * .75, d * .3], 6, 60))
+    return [(g, S.fels('#3a3230', '#151110', 0., .12, .3)), (summe(stroeme), S.glut('#f03a08', '#ff8a30', 3.2, .5))]
+
+
+def lavafall():
+    """Drei zähe Stränge stürzen über die Säulen; dunkle Kruste reißt sie in Schlieren. Grundlinie y = 0, 7,6 hoch."""
+    b = S.Bau('lavafall')
+    lauf = b.rausch(1., 6, .66, .5, b.n('ShaderNodeMapping', {0: b.ort(), 3: (3.6, 3.6, .42)}).outputs[0])
+    k = b.stufe(lauf, .43, .62)
+    st = b.fertig('#17100e', .85, relief=lauf, relief_staerke=.8, relief_weit=.15, glut=b.math('ADD', b.math('MULTIPLY', k, 2.3), .12), glutfarbe=b.misch(k, '#d42c08', '#ff8e34'))
+    t = np.linspace(0, 1, 60)
+    T = []
+    for x0, breit, oben, s in ((0., .62, 1., 1), (-1.25, .30, .97, 2), (1.05, .34, .90, 3)):
+        w = breit * (1 + .45 * fraktal(np.stack([t * 6, t * 0 + s, t * 0], 1), 1., 4, s)) * (1 + .8 * (1 - t) ** 3)
+        mitte = x0 * (.75 + .25 * t) + .22 * fraktal(np.stack([t * 3, t * 0, t * 0 + s], 1), 1., 3, s + 9)
+        T.append(gitter(np.array([[(m + u * q, -1.7 * (1 - z) ** 2 - .22 * (1 - u * u), -.3 + 7.9 * oben * z) for z, q, m in zip(t, w, mitte)] for u in np.linspace(-1, 1, 12)])))
+    return [(summe(T), st)]
 
 
 def buehne(sc):
     """Fürs Gemälde: der Feuerberg über dem Kessel, Lavafälle, das Gerippe am anderen Ufer."""
-    licht_neu(sc, (5, 28, 12), '#ff9a58', 3.4, ('#6d6468', '#5a2410', 1.0), 6., ((-8, -10, 8), '#8f8a96', 1.0))
+    licht_neu(sc, (5, 28, 12), '#ff9a58', 3.4, ('#76727c', '#4a2214', 1.15), 6., ((-8, -10, 8), '#a09cab', 1.6))
     ding(sc, feuerberg(), (52., 112., -3.), 0, 1.3)
     ding(sc, [(kasten(260, 150, .2), S.fels('#3a322f', '#171312', 0., .2))], (0, 99, -.4))
     st = basalt()
@@ -138,23 +161,22 @@ def buehne(sc):
     rechts = lambda x, y: x > 12.6 + 1.4 * n1(0, y, 7) + max(0, y - 14) * .30 and n1(x, y, 8) > -.55
     ding(sc, [(basaltsaeulen(links, lambda x, y: 1.6 + 1.05 * np.floor(max(0, -7.0 - x) * 1.5) + 2.6 * n1(x, y, 9), .46, 3, (-14, -3, 13, 40), -.4, .28), st)])
     ding(sc, [(basaltsaeulen(rechts, lambda x, y: 1.4 + 1.1 * np.floor(max(0, x - 12.6) * 1.1) + 2.4 * n1(x, y, 12), .46, 4, (11, 24, 3, 44), -.4, .28), st)])
-    ding(sc, [(basaltsaeulen(lambda x, y: np.hypot(x + 8.0, (y + 4.6) * .8) < 1.05, lambda x, y: 2.2 + 1.5 * n1(x * 3, y * 3, 2) + 1.2 * (-7.4 - x), .28, 5, (-10, -6.6, -8, -3), -.4, .12), st)])
-    # Lavafall zwischen den Säulen rechts, er speist den Fluss
-    x, h = np.linspace(-1, 1, 14), np.linspace(0, 1, 40)
-    fall = np.array([[(12.4 + 1.5 * u * (1 - .35 * t), 19.4 - 1.6 * (1 - t) ** 2 + .12 * np.sin(u * 9), -.3 + 7.6 * t) for t in h] for u in x])
-    ding(sc, [(gitter(fall).verdickt(.2).genarbt(.10, 2.), S.glut('#ff5210', '#ffc860', 5., 1.1))])
+    ding(sc, [(basaltsaeulen(lambda x, y: np.hypot(x + 8.3, (y + 4.8) * .8) < 1.05, lambda x, y: 2.2 + 1.5 * n1(x * 3, y * 3, 2) + 1.2 * (-7.4 - x), .28, 5, (-10, -6.6, -8, -3), -.4, .12), st)])
+    # Lavafall zwischen den Säulen rechts
+    ding(sc, lavafall(), (12.2, 19.4, 0), 22)
     ding(sc, [(rippen(8.5, 2.5, 9, 3), S.knochen('#9a8c7a', '#4a3c2c', '#1c120a', .3))], (6.2, 5.4, -.9), 24)
-    lampe(sc, (11.6, 16.6, 2.), '#ff6a20', 1100, .8)
+    lampe(sc, (11.4, 16.0, 2.), '#ff5a1c', 800, .8)
     for x_ in (-12, -2, 1, 9):
         lampe(sc, (x_, 0, .5), '#ff5a18', 160, .6)
 
 
 def asche(r, x, y):
-    r = rauchsaeule(r, x, y, (.665, .085), '#3a2f2d', .22, .045, -.26, .85, 3, '#e0561c')
+    r = ohne_naht(r)
+    r = rauchsaeule(r, x, y, (.700, .092), '#4a3c39', .16, .040, -.42, .95, 3, '#e8501a')
     r = nebelband(r, x, y, .345, .030, '#a4532c', .45, 2)
-    return tonung(r, '#1c1418', '#f0a870', .30)
+    return kraeftiger(tonung(r, '#15151c', '#eab08a', .30), 1.15, 1.12)
 
 
-GEMAELDE = dict(auge=(-7.3, -12., 3.0), blick=(.6, 12., -2.5), brenn=28, belichtung=1.35,
-                himmel=('#2a2023', '#b5532a'), wolken=('#1a1415', '#b86a3e', .66), berge=(('#4c332c', .05),),
+GEMAELDE = dict(auge=(-7.3, -12., 3.0), blick=(.6, 12., -2.5), brenn=28, belichtung=1.55,
+                himmel=('#231d22', '#b04e28'), wolken=('#18141a', '#a8603c', .62), berge=(('#4c332c', .05),),
                 dunst=('#7c4630', 16., 170., .90), sonne=(.66, .10, .13, '#ff7a34', .9), nachher=asche)

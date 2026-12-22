@@ -5,7 +5,7 @@
 cd "$(dirname "$0")"; PY=${WERKSTATT_PY:-/tmp/claude-0/s/912902530416/scratchpad/bvenv/bin/python}; AUS=${AUS:-/tmp/claude-0/s/912902530416/scratchpad/look}; mkdir -p "$AUS" /tmp/werkstatt; was=$1; shift
 eins() {
   while :; do for i in 1 2 3; do exec 9>/tmp/werkstatt/platz$i; if flock -n 9; then
-    if [ "$was" = karte ]; then FAEDEN=${FAEDEN:-2} PROBEN=${PROBEN:-14} PX=${PX:-300x390} WERKSTATT_TMP=$AUS timeout 300 "$PY" mach.py karte $1 "$AUS/k_$1.webp" 2>&1
-    else FAEDEN=${FAEDEN:-2} PROBEN=${PROBEN:-16} WERKSTATT_TMP=$AUS timeout 300 "$PY" zeig.py $1 $POSEN 2>&1; fi | grep -v '^Fra\|Saved\|^$\|CUEW' | tail -${ZEILEN:-9}; return; fi; done; sleep 1; done
+    if [ "$was" = karte ]; then FAEDEN=${FAEDEN:-2} PROBEN=${PROBEN:-10} PX=${PX:-300x390} WERKSTATT_TMP=$AUS timeout 300 "$PY" mach.py karte $1 "$AUS/k_$1.webp" 2>&1
+    else FAEDEN=${FAEDEN:-2} PROBEN=${PROBEN:-8} WERKSTATT_TMP=$AUS timeout 300 "$PY" zeig.py $1 $POSEN 2>&1; fi | grep -v '^Fra\|Saved\|^$\|CUEW' | tail -${ZEILEN:-9}; return; fi; done; sleep 1; done
 }
 for n in "$@"; do eins "$n" & done; wait

@@ -1,6 +1,6 @@
 """Goblinfluch: ein Krieger bricht in grünem Licht in die Knie, Gesicht und Hände werden schon zum Goblin; der Helm liegt im Gras."""
 from karten import *
-from figuren.teile_f import goblin, wichthaut, lege, tieraugen
+from figuren.teile_f import goblin, wichthaut, lege
 
 
 def halb(fig, v):
@@ -47,7 +47,7 @@ def szene():
     kopf = f.punkt('kopf', kopfmass(f)[0])
     lege(f, h, 'R', kopf + (-.20, -.02, -.06), (.15, .2, 1), pol=(1, -.1, -.3)).faust('R', .40, .3)
     lege(f, h, 'L', kopf + (.24, -.40, -.34), (.3, -.1, 1), pol=(1, .3, -.8)).faust('L', .30, .15)
-    m, k = kopfmass(fig('eisenwaechter').fig)
+    k = kopfmass(fig('eisenwaechter').fig)[1]
     helm_ = drehteil([(.98, -1.05), (1.06, -.98), (1.10, -.1), (1.06, .35), (.98, .74), (.70, .98), (0, 1.04)], 32, deckel=False).verdickt(.06).skaliert(*(k * 1.15))
     kreuz = (kasten(.12, .06, 1.75, .02).verschoben(0, -1.12, -.12) + kasten(1.62, .10, .05, .02).verschoben(0, -1.075, .06)).skaliert(*(k * 1.15))
     liegt = lambda n: n.gedreht('x', -78).gedreht('z', 38).verschoben(-.50, -.52, .15)

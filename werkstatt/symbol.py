@@ -7,7 +7,7 @@ sys.path.insert(0, HIER)
 import bpy
 from mathutils import Vector
 from PIL import Image
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, zoom
 from kit import *
 from kit import bild as B
 from kit.bauwerk import summe
@@ -51,7 +51,7 @@ def helm_():
     band = ring(.872, .040, 100, 8, 2.).verschoben(0, 0, .24)
     niet += [kugel(.034, 10, 6, (.915 * math.sin(a), -.915 * math.cos(a), .24)) for a in np.linspace(0, TAU, 17)[:-1]]
     rand = rohr([(1.17 * math.sin(a), -1.17 * math.cos(a), -.27) for a in np.linspace(0, TAU, 121)], .030, 7, deckel=False)
-    return [(n.verformt(beulen).genarbt(.012, 3.5, 4), S.eisen('#8a8077', '#4a3426', rost=1.7, rauh=.5)), (summe(spangen + [band, rand]).verformt(beulen), S.eisen('#74685c', '#3a281e', rost=1.9, rauh=.55)),
+    return [(n.verformt(beulen).genarbt(.012, 3.5, 4), S.eisen('#8c6e56', '#4a2e1e', rost=1.8, rauh=.52)), (summe(spangen + [band, rand]).verformt(beulen), S.eisen('#7a5a44', '#3a2418', rost=1.9, rauh=.58)),
             (summe(niet).verformt(beulen), S.eisen('#a0978c', '#5a4636', rost=.8))]
 
 
@@ -59,17 +59,20 @@ def runenstein():
     """Aufrechter Findling hinter dem Schädel: grob behauen, ein Bogen großer glühender Zeichen, glimmende Risse. → [(Netz, Stoff)]"""
     a = np.linspace(-math.pi / 2, 1.5 * math.pi, 120)[:-1]
     form = np.stack([1.82 * np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .62, 1.95 * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .80], 1)
-    form[:, 0] *= 1 - .10 * np.clip(form[:, 1], 0, 2)
-    form *= (1 + .030 * np.sin(a * 3 + 1) + .022 * np.sin(a * 7) + .012 * np.sin(a * 13 + 2))[:, None]
+    form[:, 0] = np.where(form[:, 1] < 0, 1.82 * np.sign(form[:, 0]) * np.minimum(1, np.abs(form[:, 0]) / 1.82 * 2.2), form[:, 0] * (1 - .10 * np.clip(form[:, 1], 0, 2)))
+    for t, h in ((52, 1.84), (28, 1.80), (74, 1.90), (100, 1.93), (128, 1.80), (158, 1.74), (182, 1.72), (4, 1.72)):      # grob zugehauen: gerade Bruchkanten
+        d = np.array([math.cos(math.radians(t)), math.sin(math.radians(t))])
+        form -= np.maximum(form @ d - h, 0)[:, None] * d
+    form *= (1 + .012 * np.sin(a * 7) + .010 * np.sin(a * 13 + 2) + .008 * np.sin(a * 23))[:, None]
     ringe = [(.02, -.30), (.35, -.30), (.62, -.30), (.76, -.30), (.90, -.27), (.965, -.20), (1., -.06), (1., .2), (.95, .3)]
     n = gitter(np.stack([kurve(np.array([(x * k, y, z * k) for k, y in ringe]), 60) for x, z in form]), True, False, True)
     zeichen = []
-    for t, i, k in ((-24, 1, .9), (4, 4, 1.), (33, 2, 1.05), (62, 6, 1.), (90, 4, 1.1), (118, 0, 1.05), (147, 3, 1.), (176, 7, 1.), (204, 5, .9)):
+    for t, i, k in ((-24, 1, .9), (4, 4, 1.), (33, 2, 1.05), (62, 6, 1.), (90, 4, .9), (118, 0, 1.05), (147, 3, 1.), (176, 7, 1.), (204, 5, .9)):
         w = math.radians(t)
         for x0, z0, x1, z1 in RUNEN[i]:
             s = np.linspace((x0 * .19 * k, 0, z0 * .28 * k), (x1 * .19 * k, 0, z1 * .28 * k), 6)
-            zeichen.append(rohr(s, .036, 7, quer=.7).gedreht('y', 90 - t).verschoben(1.40 * math.cos(w), -.305, 1.50 * math.sin(w)))
-    hinten = lambda l: l.verschoben(0, 1.55, .12)
+            zeichen.append(rohr(s, .036, 7, quer=.7).gedreht('y', 90 - t).verschoben(1.40 * math.cos(w), -.305, 1.50 * math.sin(w) + .10 * math.sin(w) ** 8))
+    hinten = lambda l: l.verschoben(0, 1.55, .20)
     return [(hinten(n.genarbt(.075, 1.5, 7, 5)), S.fels('#57504a', '#1d1a18', .1, .8, 1.)), (hinten(summe(zeichen)), S.glut('#f4600f', '#ffac48', 6.))]
 
 
@@ -83,7 +86,7 @@ def kragen():
         return n
     kette_ = mantel([(.50, -.74), (.66, -.84), (.74, -.98), (.70, -1.10), (.92, -1.20), (1.28, -1.36), (1.42, -1.58), (1.40, -1.64)], 8, .10)
     leder_ = mantel([(.9, -1.22), (1.35, -1.44), (1.75, -1.75), (1.95, -2.6)], 5, .06)
-    return [(kette_.verdickt(.03), S.kette('#85878a', 62.)), (leder_, S.leder('#2c2019', '#0f0a07'))]
+    return [(kette_.verdickt(.03), S.kette('#85878a', 62.)), (leder_, S.leder('#1a1410', '#090705', '#4a3626'))]
 
 
 # ---------------------------------------------------------------- Bild
@@ -93,7 +96,9 @@ def lampe(sc, art, ort, ziel, farbe, watt, groesse):
     if art == 'AREA':
         l.size = groesse
     else:
-        l.shadow_soft_size, l.spot_size, l.spot_blend = groesse, math.radians(27), .5
+        l.shadow_soft_size = groesse
+    if art == 'SPOT':
+        l.spot_size, l.spot_blend = math.radians(31), .5
     o = bpy.data.objects.new('l', l)
     sc.collection.objects.link(o)
     o.location = ort
@@ -106,9 +111,8 @@ def rechnen(px, proben, faeden):
     B.himmel(sc, '#3a4658', '#2a1a12', .10)
     kopf_ = lambda n: n.gedreht('z', -17).gedreht('x', 5).verschoben(0, 0, -.02)
     knochen = S.knochen('#c9b58d', '#6d5230', '#1c130b', .75)
-    hoehlen = summe(kugel((.17, .10, .13), 20, 12, (g * .36, -.50, .0)) for g in (1, -1))
-    augen = summe(kugel(.036, 12, 8, (g * .35, -.60, -.01)) for g in (1, -1))
-    T = [(kopf_(schaedel()), knochen), (kopf_(hoehlen), S.glatt('#0a0705', .9)), (kopf_(augen), S.glut('#ff4a10', '#ff9a40', 7.))]
+    hoehlen = summe(kugel((.17, .10, .13), 20, 12, (g * .36, -.48, .0)) for g in (1, -1))
+    T = [(kopf_(schaedel()), knochen), (kopf_(hoehlen), S.glatt('#0a0705', .9))]
     T += [(kopf_(n.gedreht('x', -11).gedreht('y', -4).verschoben(0, .05, .30)), st) for n, st in helm_()]
     T += kragen() + runenstein()
     for n, st in T:
@@ -121,15 +125,16 @@ def rechnen(px, proben, faeden):
         me.shade_smooth()
         me.set_sharp_from_angle(angle=math.radians(42))
         sc.collection.objects.link(bpy.data.objects.new('t', me))
-    lampe(sc, 'SPOT', (-2.6, -5.0, 1.5), (0, 0, .20), '#ffe8c8', 900, .5)
+    lampe(sc, 'SPOT', (-2.6, -5.0, 1.7), (0, 0, .42), '#ffe8c8', 1900, .5)
+    lampe(sc, 'AREA', (-3., -5., 5.), (0, 1., .5), '#a8b8d0', 130, 1.5)
     lampe(sc, 'AREA', (3.6, -3.4, .2), (0, 0, -.2), '#7fa0c8', 80, 2.5)
     # Schein der Runen: Flächen dicht vor dem Stein, die nur nach vorn auf Helm und Schultern leuchten
-    for x, z in ((-1.75, .9), (1.75, .9), (0, 2.1), (-1.7, -.5), (1.7, -.5)):
-        lampe(sc, 'AREA', (x, 1.10, z), (0, -.2, .2), '#ff7a22', 95, .6)
+    for x, z, watt in ((-1.75, .9, 95), (1.75, .9, 95), (0, 2.1, 80), (-1.7, -.3, 14), (1.7, -.3, 14)):
+        lampe(sc, 'AREA', (x, 1.10, z), (0, -.2, .8), '#ff7a22', watt, .6)
     b = int(round(px * RAND / 2)) * 2
-    k = B.kamera(sc, 3.55 * RAND, b, b, (0, 0, .16), math.radians(3), 0., 12)
+    k = B.kamera(sc, 3.72 * RAND, b, b, (0, 0, .22), math.radians(3), 0., 12)
     k.data.type = 'PERSP'
-    k.data.angle = 2 * math.atan(3.55 * RAND / 2 / 12)
+    k.data.angle = 2 * math.atan(3.72 * RAND / 2 / 12)
     return B.rendere(sc, 'symbol')
 
 
@@ -139,8 +144,11 @@ def entwickeln(rgba, m):
     h = len(s)
     y, x = np.mgrid[0:h, 0:h] / h
     q = h / 1310
-    mitte = np.exp(-(((x - .5) / .36) ** 2 + ((y - .46) / .34) ** 2))[..., None]
-    grund = np.array([.045, .040, .042]) + mitte * np.array([.20, .085, .035])
+    # Rauch hinter dem Stein, vom Schein der Zeichen gefärbt: davor steht der Stein als dunkler Umriss
+    rg = np.random.default_rng(5)
+    rauch = sum(k * zoom(rg.uniform(0, 1, (n, n)), h / n, order=3)[:h, :h] for n, k in ((5, .5), (11, .3), (24, .2)))
+    schein = np.exp(-(((x - .5) / .33) ** 2 + ((y - .38) / .30) ** 2))
+    grund = np.array([.040, .037, .040]) + (schein * np.clip(rauch * 1.9 - .35, .05, 1.2))[..., None] * np.array([.62, .25, .09])
     r = s * a[..., None] + grund * (1 - a[..., None])
     leucht = np.clip(r - .6, 0, 1) * .5 + m[..., 2:3] * r
     for weit, k in ((7, .55), (26, .50), (80, .55)):
@@ -153,7 +161,7 @@ def entwickeln(rgba, m):
 
 def main():
     ziel = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HIER, '..', 'icons')
-    px, proben, faeden = (int(os.environ.get(k, v)) for k, v in (('KANTE', 1024), ('PROBEN', 64), ('FAEDEN', 0)))
+    px, proben, faeden = (int(os.environ.get(k, v)) for k, v in (('KANTE', 1024), ('PROBEN', 40), ('FAEDEN', 0)))
     r = entwickeln(*rechnen(px, proben, faeden))
     voll = Image.fromarray((r * 255 + .5).astype(np.uint8)).convert('RGBA')
     o = (voll.width - px) // 2

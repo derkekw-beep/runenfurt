@@ -44,8 +44,8 @@ def bau():
     schleier = fig.huelle(schultern, .030, .008, 8)
     fig.teil('schleier', schleier, tuch, fein=1)
     fig.teil('schleier_h', fig.umhang(.80, .36, .30, .40, .05, 5, .022, saat=8, zipfel=.30, nu=36), tuch, schwung=wehen(.05))
-    pelz(fig, schleier, moos, .10, .0065, 200, (0, 0, -1), .35, .6, 4, 'moos', lambda p: (np.sin(p[:, 0] * 23 / f) + np.sin(p[:, 1] * 31 / f + 2) > .5) * 1.)
-    pelz(fig, rock, moos, .10, .0065, 170, (0, 0, -1), .3, .6, 6, 'moos_unten', lambda p: (p[:, 2] < fig.z(.30)) * (np.sin(p[:, 0] * 17 / f) + np.sin(p[:, 1] * 13 / f + 1) > .4))
+    pelz(fig, schleier, moos, .11, .0045, 420, (0, 0, -1), .35, .6, 4, 'moos', lambda p: (np.sin(p[:, 0] * 23 / f) + np.sin(p[:, 1] * 31 / f + 2) > .5) * 1.)
+    pelz(fig, rock, moos, .11, .0045, 380, (0, 0, -1), .3, .6, 6, 'moos_unten', lambda p: (p[:, 2] < fig.z(.30)) * (np.sin(p[:, 0] * 17 / f) + np.sin(p[:, 1] * 13 / f + 1) > .4))
     # Knochen und Zähne an Schnüren um Hals und Gürtel
     hals = fig.G['hals'][0]
     bein = S.knochen()
@@ -98,7 +98,7 @@ def bau():
     schwebend(fig, 'fluchkern', stein(.030 * f, 7, .5, 10), S.glut('#a070d0', '#f0dcff', 5.), 'hand.R', hand, 'fluch', .22)
 
     ruhe = Haltung().rumpf(4, neig=4, dreh=-10).kopf(8, neig=-7, dreh=6).bein('L', vor=6, knie=8, seit=4, ein=-8).bein('R', vor=-6, knie=12, seit=5, ein=-12)
-    ruhe.greif('L', (.20, -.60, -.12), (.05, -.04, 1), pol=(.9, .4, -.7)).greif('R', (.18, -.36, -.52), (.55, -.35, .75), pol=(.9, .8, -.4)).faust('L').faust('R', .32, .25)
+    ruhe.greif('L', (.42, -.54, -.12), (.10, -.04, 1), pol=(.9, .4, -.7)).greif('R', (.18, -.36, -.52), (.55, -.35, .75), pol=(.9, .8, -.4)).faust('L').faust('R', .32, .25)
 
     def schleichen(t):
         """Gleitet beinahe: kleine Schritte unter dem Rock, der Oberkörper bleibt ruhig, der Kopf hängt nach vorn."""

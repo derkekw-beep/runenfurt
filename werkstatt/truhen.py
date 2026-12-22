@@ -81,6 +81,14 @@ def geldlager(tr, hoch=.10, muenzen=170, dinge=(), wand_=.05, tief=.07, bereich=
     return T + [(erst, gold), (H.muenzen(int(muenzen * .55), r, bereich=bereich), gold)]
 
 
+def auf_woelbung(n, linie, h, x, y):
+    """Legt ein Netz, dessen Schauseite nach -Y zeigt, bei (x, y) flach auf einen gewölbten Deckel."""
+    i = max(1, int(np.searchsorted(linie[:, 0], y)))
+    p, q = linie[i - 1], linie[i]
+    e = norm(q - p)
+    return n.gedreht('x', -math.degrees(math.atan2(e[0], e[1]))).verschoben(x, *(p + (q - p) * (y - p[0]) / (q[0] - p[0])) + (0, h))
+
+
 def gedreht(teile, achse, grad):
     return [(n.gedreht(achse, grad), st) for n, st in teile]
 
@@ -222,25 +230,29 @@ def steindeckel(b, t, kante, hoch, first, saat=0):
     R += [(b + (first[0] - b) * u, t + (first[1] - t) * u, kante + (hoch - kante) * u) for u in (.12, .3, .5, .7, .88, .97)] + [(first[0] - 2 * c, first[1] - 2 * c, hoch)]
     rauh = lambda n: n.verformt(lambda v: v + np.stack([fraktal(v, 6., 4, saat + i) for i in range(3)], 1) * .009)
     ganz = np.stack([rechteck(*q) for q in R], 1)
-    return rauh(gitter(ganz[:, 3:], True, False, True)), rauh(gitter(ganz[:, :4], True, False, True))
+    aussen, innen = gitter(ganz[:, 3:], True), gitter(ganz[:, :4], True)
+    m = len(R) - 3
+    aussen.f.append(tuple(i * m + m - 1 for i in range(len(ganz))))
+    innen.f.append(tuple(i * 4 for i in range(len(ganz)))[::-1])
+    return rauh(aussen), rauh(innen)
 
 
 def runen():
     """Runentruhe: Steinlade aus schwarzem Fels mit Walmdeckel, in Eisen gefasst; in den Rillen glimmt es."""
     b, t, h = .98, .58, .45
     tr = Truhe(b, t, h, 1.0, 101, '#b9a6ea', 6.)
-    glut = '#8466d8'
+    glut = '#7d62c8'
     bild('runen_vorn', runenzeile(b, .26, [0, 6, None, 9, 1], .58))
     bild('runen_seite', runenzeile(t, .26, [7, 2, 3], .60))
     bild('runen_deckel', runenzeile(b, .20, [None, None, None, 3, 7, 0, None, None, None], .50, rand=False))
-    vorn = runenfels(glut=glut, gravur=('runen_vorn', (-b / 2, .12), (b / 2, .38), (0, 2)), staerke=2.4)
-    seite = runenfels(glut=glut, gravur=('runen_seite', (-t / 2, .12), (t / 2, .38), (1, 2)), staerke=2.4)
+    vorn = runenfels(glut=glut, gravur=('runen_vorn', (-b / 2, .12), (b / 2, .38), (0, 2)), staerke=2.)
+    seite = runenfels(glut=glut, gravur=('runen_seite', (-t / 2, .12), (t / 2, .38), (1, 2)), staerke=2.)
     fels, ei = runenfels('#3a3b40'), schmiede('#6c6e73', '#2c2d31', rost=.8)
     platte_ = lambda l, saat: bohle(l, h - .07, .085, .016, saat, .0035, 7, 26).gedreht('x', 90)
     tr.fest += [(platte_(b, 1).verschoben(0, -t / 2 + .0425, h / 2 + .035), vorn), (platte_(b, 2).verschoben(0, t / 2 - .0425, h / 2 + .035), fels)]
     tr.fest += [(platte_(t - .17, 3 + i).gedreht('z', 90).verschoben(s * (b / 2 - .0425), 0, h / 2 + .035), seite) for i, s in enumerate((-1, 1))]
     tr.fest.append((bohle(b + .11, t + .11, .085, .018, 8, .004, 9, 26).verschoben(0, 0, .0425), fels))
-    decke = runenfels('#3a3b40', glut=glut, gravur=('runen_deckel', (-b / 2, -t / 2 - .02), (b / 2, -t / 2 + .18), (0, 1)), staerke=2.4)
+    decke = runenfels('#3a3b40', glut=glut, gravur=('runen_deckel', (-b / 2, -t / 2 - .02), (b / 2, -t / 2 + .18), (0, 1)), staerke=2.)
     aussen, hoehlung = steindeckel(b + .09, t + .09, .075, .25, (b * .60, .13), 4)
     tr.deckel += [(aussen.verschoben(0, 0, h + .004), decke), (hoehlung.verschoben(0, 0, h + .004), fels)]
     G, N = [], []
@@ -279,7 +291,7 @@ def runenkiste():
     """Runenkiste: niedrige Lade aus Mooreiche, von Ketten gehalten, die ein glimmender Runenstein auf dem Deckel verschließt. Darin Runenscherben."""
     b, t, h, hoch = .98, .66, .30, .13
     tr = Truhe(b, t, h, 1.02, 103, '#b9a6ea', 6.)
-    w = dict(farbe='#33291f', dunkel='#0f0a07', grau=.12, abrieb='#7c6a54')
+    w = dict(farbe='#4a3b2c', dunkel='#0e0906', grau=.12, abrieb='#8e7a60')
     x_, y_ = eiche(achse=0, **w), eiche(achse=1, **w)
     ei = schmiede('#55575a', rost=.8)
     v, s = rahmenwand(b, t, h - .05, 2, .055, .05, 11)
@@ -296,10 +308,10 @@ def runenkiste():
         tr.deckel.append((q + k, ei))
     # Runenstein in vier Klauen, Mitte des Deckels
     zo = h + hoch + .012
-    fass_ = drehteil([(.165, 0), (.170, .014), (.140, .026), (.120, .020)], 28)
-    klauen = [rohr([(.158, 0, .005), (.165, 0, .045), (.128, 0, .088), (.085, 0, .096)], [.019, .017, .013, .005], 8, 14).gedreht('z', 45 + i * 90) for i in range(4)]
+    fass_ = drehteil([(.178, 0), (.183, .014), (.152, .026), (.130, .020)], 28)
+    klauen = [rohr([(.172, 0, .005), (.180, 0, .045), (.150, 0, .090), (.112, 0, .100)], [.019, .017, .013, .005], 8, 14).gedreht('z', -13 + i * 90) for i in range(4)]
     tr.deckel.append(((fass_ + summe(klauen)).verschoben(0, 0, zo), ei))
-    tr.deckel += [(z.verschoben(0, 0, zo + .040), st) for z, st in runenstein(.142, 4, 3, '#9474e4', 2.4, '#55535a', .50)]
+    tr.deckel += [(z.verschoben(0, 0, zo + .040), st) for z, st in runenstein(.160, 4, 3, '#9474e4', 2.2, '#66646c', .46)]
     glied = schmiede('#6a6c6f', rost=.75)
     def lauf(sx, sy):
         P = [(sx * .13, sy * .10, zo + .022), (sx * .27, sy * t * .30, zo + .012), (sx * .335, sy * (t / 2 + .035), h + .07), (sx * .345, sy * (t / 2 + .040), h - .02), (sx * .35, sy * (t / 2 + .035), .13)]
@@ -474,7 +486,7 @@ def sieg():
     stoff = S.tuch('#5f2620', '#240d0a', dreck=1.)
     tr.zu.append((bannertuch(linie, h + .004, -.40, -.03, .24, .10, 3), stoff))
     tr.zu += [(siegel((.16, -t / 2 - .058, .200), .098, 1), siegelwachs('#8c1c13'))]
-    zunge = lambda x, l, k: flaeche(np.array([[(x + a * .046 + .010 * math.sin(z * 30 + k), -t / 2 - .050 - .012 * math.sin(z * 24 + k), .185 - z - .016 * abs(a) * (z > l * .95)) for z in np.linspace(0, l, 12)] for a in (-.5, 0, .5)]), .003)
+    zunge = lambda x, l, k: gitter(np.array([[(x + a * .046 + .010 * math.sin(z * 30 + k), -t / 2 - .050 - .012 * math.sin(z * 24 + k), .185 - z - .016 * abs(a) * (z > l * .95)) for z in np.linspace(0, l, 12)] for a in (-.5, 0, .5)])).verdickt(.003)
     tr.zu.append((zunge(.135, .150, 0) + zunge(.195, .130, 2), pergament('#a98f60')))
     tr.zu += [(n_.gedreht('z', 20).verschoben(.30, .02, h + .088), st) for n_, st in helm(.150)]
     tr.offen.append((bannertuch(np.array([(-t / 2 - .004, 0), (-t / 2 + .054, 0)]), h + .010, -.42, -.10, .25, .08, 3), stoff))
@@ -485,9 +497,14 @@ def sieg():
     return tr
 
 
+def raute_blech(r):
+    """Rautenförmiges Zierblech mit vier Nägeln, Schauseite -Y."""
+    return platte([(0, -r), (r * .74, 0), (0, r), (-r * .74, 0)], .014, (0, 0, 0)) + naegel([(0, -.012, r * .72), (0, -.012, -r * .72), (r * .5, -.012, 0), (-r * .5, -.012, 0)], r=.009)
+
+
 LOSE = {   # Stufe: Maße, Hölzer und Beschläge der fünf Schicksalstruhen
     1: dict(gross=.93, reihen=3, holz=dict(farbe='#77706a', dunkel='#2e2a26', grau=.75, abrieb='#a39a8c'), beschlag=lambda: schmiede('#5c5148', '#2c211a', rost=1.25, kante=.35)),
-    2: dict(gross=.96, reihen=2, holz=dict(farbe='#6f5030', dunkel='#2a1a0c', grau=.15), beschlag=lambda: schmiede('#7f8283', '#3c3e40', rost=.35)),
+    2: dict(gross=.96, reihen=2, holz=dict(farbe='#6f5030', dunkel='#2a1a0c', grau=.15), beschlag=lambda: schmiede('#74777a', '#35373a', rost=.8)),
     3: dict(gross=.99, reihen=2, holz=dict(farbe='#74402a', dunkel='#2a120a', grau=.05, abrieb='#b07c50'), beschlag=lambda: altgold('#a06a3a', '#432512', .38)),
     4: dict(gross=1.01, reihen=1, holz=dict(farbe='#3a2f3a', dunkel='#120d14', grau=.10, abrieb='#7d6c78'), beschlag=lambda: schmiede('#b4b6bb', '#5f6168', rost=.03, rauh=.32, blank='#e2e3e6')),
     5: dict(gross=1.04, reihen=1, holz=dict(farbe='#30201a', dunkel='#140b08', grau=0., abrieb='#6e4a34', glanz=.2), beschlag=lambda: altgold('#c0903f', '#5a3a14', .30)),
@@ -507,12 +524,13 @@ def los(stufe):
     d = .045
     linie = bogenlinie(t + .02, hoch, 13 if stufe < 4 else 21, 2.3)
     innen = bogenlinie(t - .06, hoch - .035, 21, 2.3)
-    raute = [edelstein('#4a3a24', '#c79a52'), edelstein('#1f3a22', '#6fae6a'), edelstein('#6e2c10', '#e08a3a'), edelstein('#2e1650', '#9a6ae0'), edelstein('#4a0a0c', '#b02a20')][stufe - 1]
-    if stufe == 2:
-        haut = S.leder('#3f4a2e', '#1a2012', '#7f8058', boden=.10)
+    raute = [edelstein('#4a3a24', '#c79a52'), edelstein('#122417', '#4a7a4c'), edelstein('#4f1f0b', '#c06e2a'), edelstein('#23113c', '#7d56b4'), edelstein('#4a0a0c', '#b02a20')][stufe - 1]
+    if stufe in (2, 4):   # Leder über Holz, Deckel aus einem Stück, innen Dauben
+        haut = bezug() if stufe == 2 else bezug('#43304f', '#1a1122', '#75607a')
         tr.fest += [(n, haut) for n in rahmenwand(b, t, h - fuss, 1, d, fuss, 2)]
-        tr.deckel.append((dauben(b, linie, .040, 3, 0., .003).geglaettet(1).verschoben(0, 0, h + .004), haut))
-        tr.deckel.append((summe([giebel(innen + (0, .012), .05, s * (b / 2 - .022)) for s in (-1, 1)]).verschoben(0, 0, h + .004), haut))
+        tr.deckel.append((haube(b, t + .02, hoch, .020, 3).verschoben(0, 0, h + .004), haut))
+        tr.deckel.append((dauben(b - .03, bogenlinie(t - .022, hoch - .021, 13, 2.3), .018, 5 * stufe).verschoben(0, 0, h + .004), eiche('#6b4a30', '#26160b', .15, 0)))
+        tr.deckel.append((summe([giebel(innen + (0, .010), .05, s * (b / 2 - .030)) for s in (-1, 1)]).verschoben(0, 0, h + .004), haut))
     else:
         muster = stufe == 3
         v, s = rahmenwand(b, t, h - fuss, a['reihen'], d, fuss, 7 * stufe)
@@ -520,10 +538,10 @@ def los(stufe):
         tr.deckel += [(dauben(b + .01, linie, .040, 5 * stufe).verschoben(0, 0, h + .004), x_), (summe([giebel(innen, .040, s * (b / 2 - .030)) for s in (-1, 1)]).verschoben(0, 0, h + .004), y_)]
         if muster:
             bild('flecht', flechtband(b - .10, .17, 5))
-            schnitz = schnitzwerk(('flecht', (-b / 2 + .05, fuss + .045), (b / 2 - .05, fuss + .215), (0, 2)))
-            tr.fest.append((kasten(b - .10, .020, .170, .004, (0, -t / 2 - .004, fuss + .130)), schnitz))
+            schnitz = schnitzwerk(('flecht', (-b / 2 + .05, fuss + .135), (b / 2 - .05, fuss + .305), (0, 2)))
+            tr.fest.append((kasten(b - .10, .020, .170, .004, (0, -t / 2 - .004, fuss + .220)), schnitz))
             bild('flecht_s', flechtband(t - .12, .17, 3))
-            tr.fest.append((kasten(.020, t - .12, .170, .004, (b / 2 + .004, 0, fuss + .130)), schnitzwerk(('flecht_s', (-t / 2 + .06, fuss + .045), (t / 2 - .06, fuss + .215), (1, 2)))))
+            tr.fest.append((kasten(.020, t - .12, .170, .004, (b / 2 + .004, 0, fuss + .220)), schnitzwerk(('flecht_s', (-t / 2 + .06, fuss + .135), (t / 2 - .06, fuss + .305), (1, 2)))))
     vorn = -t / 2
     # Bänder über Deckel und Front
     breit = (.055, .060, .075, .060, .070)[stufe - 1]
@@ -548,18 +566,17 @@ def los(stufe):
         tr.deckel.append((naegel([(x, vorn + .092, h + .188) for x in (-.12, -.09, .16, .19)], (0, -.75, .6), .011, 4), be))
         tr.fest.append((seilgriff((b / 2 - .008, 0, .25), (1, 0, 0), .22, .11, .016), leinen()))
     else:
-        tr.fest.append((ringgriff((b / 2 + .008, 0, fuss + .255), (1, 0, 0), .070, .0125), be))
+        tr.fest.append((ringgriff((b / 2 + .008, 0, fuss + (.255 if stufe != 3 else .32)), (1, 0, 0), .070, .0125), be))
     # Schlossblech mit den fünf Rauten
-    zr = h - (.115 if stufe != 3 else .055)
     if stufe == 1:
-        tr.fest += rautenreihe((0, vorn - .002, .10), 1, 5, raute, be, .075, .022)
+        tr.fest += rautenreihe((0, vorn - .002, .052), 1, 5, raute, be, .075, .022)
         tr.deckel.append((band([(0, vorn + .05, h + .150), (0, vorn - .004, h + .055), (0, vorn - .012, h - .01), (0, vorn - .012, h - .15)], .066, .010, (1, 0, 0), (0, 0, h), 5, (.05, 0)), be))
         tr.zu += schloss((0, vorn - .040, h - .085), .92, eisen=schmiede('#5e5650', rost=1.2, kante=.4))
     else:
-        zeile = fuss + (.10, .275, .10, .10)[stufe - 2]
+        zeile = fuss + (.10, .085, .10, .10)[stufe - 2]
         if stufe > 3:
             tr.fest.append((band([(-b / 2, vorn, zeile), (b / 2, vorn, zeile)], .090, .014, (0, 0, 1), (0, 0, zeile), 81), be))
-        tr.fest += rautenreihe((0, vorn - (.018 if stufe == 3 else .012 if stufe > 3 else 0.), zeile), stufe, 5, raute, be, .092, .029)
+        tr.fest += rautenreihe((0, vorn - (.012 if stufe > 3 else 0.), zeile), stufe, 5, raute, be, .092, .029)
         sb = {2: (.17, .20), 3: (.17, .15), 4: (.18, .20), 5: (.20, .22)}[stufe]
         tr.fest += schluesselblech((0, vorn - .020, h - sb[1] * .50 - .004), *sb, be)
         weg = [(0, y * 1.03 - .006, z + h + .004) for y, z in linie[:len(linie) // 3 + 1][::-1]] + [(0, vorn - .030, h + .015), (0, vorn - .036, h - .060)]
@@ -574,7 +591,7 @@ def los(stufe):
     if stufe == 3:
         tr.fest.append((summe([fusskugel((sx * (b / 2 - .08), sy * (t / 2 - .08)), .055) for sx in (-1, 1) for sy in (-1, 1)]), be))
         tr.fest.append((band([(-b / 2, t / 2, fuss + .020), (-b / 2, vorn, fuss + .020), (b / 2, vorn, fuss + .020), (b / 2, t / 2, fuss + .020)], .045, .018, (0, 0, 1), (0, 0, .1), 90), be))
-        tr.deckel += [(platte([(0, -.055), (.045, 0), (0, .055), (-.045, 0)], .012, (0, 0, 0)).gedreht('x', -52).verschoben(x, vorn + .080, h + .160), be) for x in (-.18, .18)]
+        tr.deckel.append((summe([auf_woelbung(raute_blech(.055), linie, h + .004, x, -.20) for x in (-.18, .18)]), be))
     if stufe >= 4:
         P = []
         for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
@@ -586,8 +603,8 @@ def los(stufe):
         tr.deckel.append((summe(G), be))
     if stufe == 4:
         tr.fest.append((summe([drehteil([(.026, 0), (.052, .015), (.055, .035), (.034, .060)], 16).verschoben(sx * (b / 2 - .01), sy * (t / 2 - .01), 0) for sx in (-1, 1) for sy in (-1, 1)]), be))
-        tr.deckel.append((platte([(0, -.075), (.055, 0), (0, .075), (-.055, 0)], .014, (0, 0, 0)).gedreht('x', -58).verschoben(-.18, vorn + .110, h + .195) + platte([(0, -.075), (.055, 0), (0, .075), (-.055, 0)], .014, (0, 0, 0)).gedreht('x', -58).verschoben(.18, vorn + .110, h + .195), be))
-        tr.deckel.append((summe([kugel((.026, .018, .036), 14, 9).gedreht('x', -58).verschoben(x, vorn + .100, h + .206) for x in (-.18, .18)]), raute))
+        tr.deckel.append((summe([auf_woelbung(raute_blech(.085), linie, h + .004, x, -.20) for x in (-.18, .18)]), be))
+        tr.deckel.append((summe([auf_woelbung(kugel((.030, .024, .042), 16, 10, (0, -.012, 0)), linie, h + .004, x, -.20) for x in (-.18, .18)]), raute))
     if stufe == 5:
         tr.fest.append((summe([tatze((sx * (b / 2 - .035), sy * (t / 2 - .035), 0), (40 if sx > 0 else -40) if sy < 0 else (140 if sx > 0 else -140), 1.0) for sx in (-1, 1) for sy in (-1, 1)]), be))
         zf = h + hoch
@@ -595,13 +612,13 @@ def los(stufe):
         F = [kasten(b - .03, .040, .022, .006, (0, 0, zf + .012))] + [nach_aussen(umriss(kamm, .016, .005)).verschoben(x, 0, zf + .020) for x in np.linspace(-b / 2 + .08, b / 2 - .08, 11)]
         F += [kugel((.034, .034, .034), 18, 12, (sx * (b / 2 - .02), 0, zf + .040)) + kugel(.012, 10, 6, (sx * (b / 2 - .02), 0, zf + .078)) for sx in (-1, 1)]
         tr.deckel.append((summe(F), be))
-        tr.deckel.append((summe([kugel((.024, .016, .032), 14, 9).gedreht('x', -58).verschoben(x, vorn + .092, h + .192) for x in (-.25, .25)]), raute))
-        tr.deckel.append((summe([platte([(0, -.066), (.050, 0), (0, .066), (-.050, 0)], .014, (0, 0, 0)).gedreht('x', -58).verschoben(x, vorn + .100, h + .182) for x in (-.25, .25)]), be))
+        tr.deckel.append((summe([auf_woelbung(raute_blech(.075), linie, h + .004, x, -.20) for x in (-.25, .25)]), be))
+        tr.deckel.append((summe([auf_woelbung(kugel((.028, .022, .038), 16, 10, (0, -.012, 0)), linie, h + .004, x, -.20) for x in (-.25, .25)]), raute))
     dinge = {
         1: [(beutel(.115, 1, leinen('#80715a')), -.18, .06, .2), (gedreht(rolle(.26, .032, 1, False), 'z', 20), .18, .12, 0)],
         2: [(beutel(.125, 2), -.26, .08, .2), (gedreht(rolle(.32, .038, 2), 'z', 16), .10, .14, 0), (gedreht(runenstein(.070, 2, 1), 'x', 22), .26, -.05, .1)],
         3: [(beutel(.125, 3), -.28, .08, .2), (gedreht(rolle(.34, .040, 3), 'z', -14), .04, .16, 0), (kelch(.19), .28, .06, .1), (gedreht(runenstein(.078, 0, 2), 'x', 22), .06, -.06, .1)],
-        4: [(kelch(.21), -.26, .06, .08), (gedreht(rolle(.34, .040, 4), 'z', 14), .02, .17, 0), (gedreht(runenstein(.085, 6, 3, '#9474e4', 2.), 'x', 24), .10, -.04, .1), (beutel(.12, 4, S.leder('#46304a', '#1c101e', '#80627f')), .31, .10, .2), (gedreht([(kugel((.036, .036, .026), 8, 6), edelstein('#2e1650', '#9a6ae0'))], 'x', 20), -.12, -.10, .1)],
+        4: [(kelch(.21), -.26, .06, .08), (gedreht(rolle(.34, .040, 4), 'z', 14), .02, .17, 0), (gedreht(runenstein(.085, 6, 3, '#9474e4', 2.), 'x', 24), .10, -.04, .1), (beutel(.12, 4, S.leder('#46304a', '#1c101e', '#80627f')), .31, .10, .2), (gedreht([(kugel((.036, .036, .026), 8, 6), edelstein('#23113c', '#7d56b4'))], 'x', 20), -.12, -.10, .1)],
         5: [(krone(.125, .135), .03, .06, .12), (kelch(.23), -.30, .08, .06), (gedreht(runenstein(.085, 9, 4), 'x', 26), -.13, -.08, .1), (gedreht(rolle(.30, .038, 5), 'z', -20), .28, .16, 0), (gedreht(runenstein(.078, 4, 5), 'x', 26), .24, -.06, .1), ([(kugel((.036, .036, .028), 8, 6), raute)], .12, -.13, .1), ([(kugel((.030, .030, .024), 8, 6), edelstein('#0b1628', '#2c4d78'))], -.24, -.15, .1)],
     }[stufe]
     tr.inhalt = lambda: geldlager(tr, (.03, .06, .08, .10, .13)[stufe - 1], (35, 95, 150, 190, 240)[stufe - 1], dinge, .05, (.13, .10, .085, .075, .06)[stufe - 1], saat=stufe * 10)

@@ -248,18 +248,16 @@ def gekaemmt(fig, st, n=380, stirn=.50, ab=.010, dicke=.0060, ziel=(0, 1.05, -.7
     baum, nacken = cKDTree(v), m + np.array(ziel) * h + rg.normal(size=(n, 3)) * .022 * f
     p, hoehe, weg = v[rg.choice(k, n)], rg.uniform(.001, .006, (n, 1)) * f, []
     for i in range(schritte + haengen):
-        if i < schritte:
-            d, j = baum.query(p, 5)
-            g = 1 / np.maximum(d, 1e-4)
-            g = (g / g.sum(1, keepdims=True))[..., None]
-            nah = np.linalg.norm(nacken - p, axis=1, keepdims=True) > .03 * f
-            auf = (v[j] * g).sum(1) + norm((a[j] * g).sum(1)) * hoehe
-            p = np.where(nah | (haengen == 0), auf, p)
+        rest = np.linalg.norm(nacken - p, axis=1, keepdims=True)
+        am_kopf = (rest > .03 * f) & (i < schritte)
+        d, j = baum.query(p, 5)
+        g = 1 / np.maximum(d, 1e-4)
+        g = (g / g.sum(1, keepdims=True))[..., None]
+        p = np.where(am_kopf, (v[j] * g).sum(1) + norm((a[j] * g).sum(1)) * hoehe, p)
         weg.append(p)
-        fallend = np.array([0, .10, -1.]) + rg.normal(size=(n, 3)) * .22
-        am_ziel = np.linalg.norm(nacken - p, axis=1, keepdims=True) < .03 * f
-        richtung = norm(nacken - p) if i < schritte and not haengen else np.where(am_ziel | (i >= schritte), fallend, norm(nacken - p))
-        p = p + richtung * weit * f * np.minimum(1, np.linalg.norm(nacken - p, axis=1, keepdims=True) / (weit * f) if i < schritte and not haengen else 1)
+        zum_nacken = (nacken - p) * np.minimum(1, weit * f / np.maximum(rest, 1e-6))
+        fallend = (np.array([0, .10, -1.]) + rg.normal(size=(n, 3)) * .22) * weit * f
+        p = p + np.where(am_kopf | (haengen == 0), zum_nacken, fallend)
     t = np.linspace(0, 1, len(weg))
     N = straenge(np.stack(weg, 1), dicke * f * np.interp(t, [0, .1, .75, 1], [.5, 1, .9, .15]))
     return fig.teil('straehnen', kopfgewicht(fig, N, 1.0, .20), st, kante=0)

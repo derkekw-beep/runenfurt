@@ -9,6 +9,9 @@ def neu(proben=32, faeden=0):
     bpy.ops.wm.read_factory_settings(use_empty=True); S.leeren(); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; c = sc.cycles; c.device = 'CPU'; c.samples = proben; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_prefilter = 'FAST'; c.denoising_quality = 'BALANCED'; c.max_bounces = 5; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transparent_max_bounces = 12; c.caustics_reflective = c.caustics_refractive = False; c.filter_width = 1.1; sc.render.film_transparent = True; sc.render.use_persistent_data = False; sc.render.image_settings.media_type = 'MULTI_LAYER_IMAGE'; sc.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; sc.render.image_settings.color_depth = '16'
     if faeden: sc.render.threads_mode = 'FIXED'; sc.render.threads = faeden
     vl = sc.view_layers[0]; a = vl.aovs.add(); a.name = 'maske'; a.type = 'COLOR'; sc.view_settings.view_transform = 'Standard'; w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; return sc
+def sparsam(sc):
+    """Einmal gestreutes Licht genügt für kleine Bilder: halbe Rechenzeit, kein sichtbarer Unterschied."""
+    c = sc.cycles; c.max_bounces = 2; c.diffuse_bounces = c.glossy_bounces = 1
 def himmel(sc, oben='#8fa3bd', unten='#4a4038', staerke=.55):
     """Umgebungslicht: kühl von oben, warm-dunkel vom Boden."""
     t = sc.world.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputWorld'); b = t.nodes.new('ShaderNodeBackground'); g = t.nodes.new('ShaderNodeNewGeometry'); s = t.nodes.new('ShaderNodeSeparateXYZ'); m = t.nodes.new('ShaderNodeMix'); m.data_type = 'RGBA'; r = t.nodes.new('ShaderNodeMapRange'); r.inputs[1].default_value = -.4; r.inputs[2].default_value = .8; tc = t.nodes.new('ShaderNodeTexCoord'); t.links.new(tc.outputs['Generated'], s.inputs[0]); t.links.new(s.outputs[2], r.inputs[0]); t.links.new(r.outputs[0], m.inputs[0]); m.inputs[6].default_value = S.hexf(unten); m.inputs[7].default_value = S.hexf(oben); t.links.new(m.outputs[2], b.inputs[0]); lp = t.nodes.new('ShaderNodeLightPath'); mr = t.nodes.new('ShaderNodeMapRange'); t.links.new(lp.outputs['Is Glossy Ray'], mr.inputs[0]); mr.inputs[3].default_value = staerke; mr.inputs[4].default_value = staerke * 2.4; t.links.new(mr.outputs[0], b.inputs[1]); t.links.new(b.outputs[0], o.inputs[0])
@@ -62,7 +65,7 @@ def _szene_figur(fig, h, phase, winkel, abstand, reihe=None, feinheit=None):
 def probe(fig, posen, ziel, px=420, winkel=(-35,), el=math.radians(12), proben=40, hoch=1.25, breit=1.0, hinter='#3a3733', feinheit=None, sprites=True, groesse=None):
     """Schnelle Vorschau: große Ansicht je Haltung und Blickwinkel; darunter dieselben Haltungen in Spielgröße (dreifach vergrößert)."""
     from PIL import Image
-    t0 = time.time(); sc = bpy.context.scene; bilder = []; H = fig.h
+    t0 = time.time(); sc = bpy.context.scene; bilder = []; H = fig.h; sparsam(sc)
     for (h, ph) in posen:
         for w in winkel:
             col = _szene_figur(fig, h, ph, [w], 1, feinheit=feinheit); k = kamera(sc, H * breit, int(px * breit / hoch), px, (0, 0, H * hoch * .43), el); s, a = entwickeln(rendere(sc)[0]); bg = np.array(S.hexf(hinter)[:3]) ** (1 / 2.2); g = np.linspace(1.25, .6, s.shape[0])[:, None, None]; bilder.append(np.clip(s * a[..., None] + bg * g * (1 - a[..., None]), 0, 1)); aufraeumen(col)

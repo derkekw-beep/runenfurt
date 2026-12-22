@@ -50,7 +50,7 @@ def koerper(z):
     if z == 'truemmer':
         T += [(rundmauer(.56, .28, .14, .28, .20, 6, 0, 0, lambda a, q: q > .14 and np.sin(np.radians(a * 3)) > -.2), MAUER()), (quaderschutt(.72, 18, 4, .10, (.24, .18, .13)), MAUER())]
         k = korb(True)
-        T += [(n.verschoben(0, 0, -.86).gedreht('x', 74).gedreht('z', 28).verschoben(.10, -.10, .40), S.fels('#2a2624', '#0c0a09') if i == 1 else s) for i, (n, s) in enumerate(k)]
+        T += [(n.verschoben(0, 0, -.86).gedreht('x', 74).gedreht('z', 28).verschoben(.10, -.10, .28), S.fels('#2a2624', '#0c0a09') if i == 1 else s) for i, (n, s) in enumerate(k)]
         T += [(stamm((-.92, .40, .06), (.10, .52, .16), .032, .1, 2), HOLZ()), (plane(.34, .10, 5, streck=(1.2, .8)).verschoben(-.42, .34, .10), TEAM())]
         return T + [(summe([stamm((x, y, .05), (x + .26, y + .1, .07), .04, 0, i) for i, (x, y) in enumerate(((.42, -.56), (.56, -.30), (-.72, -.40)))]), KOHLE())]
     kaputt = z == 'schaden'

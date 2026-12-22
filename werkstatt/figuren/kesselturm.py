@@ -30,8 +30,8 @@ def kessel():
     korb = ring(.30, .016, 26, 6).verschoben(0, 0, -.27) + ring(.30, .016, 26, 6).verschoben(0, 0, -.35)
     kohlen = summe([stein((.06, .055, .045), i, .6, 9).verschoben(q * np.cos(a), q * np.sin(a), -.31) for i, (a, q) in enumerate(zip(np.linspace(0, 4 * TAU, 22), np.linspace(.04, .26, 22)))])
     scheite = summe([balken((.40 * np.cos(a), .40 * np.sin(a), -.33), (.10 * np.cos(a), .10 * np.sin(a), -.26), .055) for a in np.radians((70, 110, 200, 235, 320, 350))])
-    tropfen = summe([rohr([(np.cos(a) * .315, np.sin(a) * .315, .235), (np.cos(a) * .325, np.sin(a) * .325, .16), (np.cos(a) * .318, np.sin(a) * .318, .235 - l)], [.030, .024, .016], 7, 10) for a, l in ((-1.9, .26), (-1.3, .18), (-.4, .22), (2.6, .20), (1.2, .24))])
-    eisen = S.schwarzstahl(rost=.7)
+    tropfen = summe([rohr([(np.cos(a) * .315, np.sin(a) * .315, .235), (np.cos(a) * .325, np.sin(a) * .325, .16), (np.cos(a) * .318, np.sin(a) * .318, .235 - l)], [.030, .024, .016], 7, 10) for a, l in ((-1.9, .20), (-1.2, .13), (-.4, .17), (2.6, .16), (1.2, .20))])
+    eisen = S.eisen('#5b5650', '#25211d', rost=.95, rauh=.5)
     T = [(leib + beine_, eisen), (ringe + korb, S.eisen('#5d5853', '#2a2623', rost=.95)), (kohlen, S.glut('#ff4a0c', '#ffb04a', 4.5, 12.)), (scheite, S.holz(*KOHLE, alt=.1)), (tropfen, S.glatt('#0a0807', .2))]
     spiegel = drehteil([(.262, .185), (.20, .195), (.10, .205), (0, .21)], 26, deckel=False).genarbt(.012, 9, 2)
     return [(n.skaliert(1.12).verschoben(*KESSEL), s) for n, s in T + [(spiegel, pech())]]

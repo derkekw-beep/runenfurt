@@ -19,10 +19,10 @@ def russknochen(z0=.42, z1=.92, glimmt=6.):
     krumm = b.n('ShaderNodeVectorMath', {0: p, 1: b.n('ShaderNodeVectorMath', {0: b.n('ShaderNodeTexNoise', {'Vector': p, 'Scale': 5}).outputs[1], 1: (.35, .35, .35)}, operation='MULTIPLY').outputs[0]}, operation='ADD').outputs[0]
     riss = b.zellen(6.5, 'DISTANCE_TO_EDGE', 0, krumm)
     g = b.math('MULTIPLY', b.math('MULTIPLY', b.stufe(riss, .035, .0), b.stufe(kohle, .35, .9)), glimmt)
-    c = b.misch(b.stufe(riss, .05, .0, 0, .8), c, '#080504')
+    c = b.misch(b.math('MULTIPLY', b.stufe(riss, .04, .0), b.math('ADD', b.math('MULTIPLY', kohle, .7), .18)), c, '#080504')
     ao = b.hoehlung(.10)
     c = b.misch(b.stufe(ao, .85, .30), c, '#120a06')
-    m = b.fertig(c, .72, relief=b.math('ADD', b.math('MULTIPLY', fein, .6), b.stufe(riss, 0, .08)), relief_staerke=.5, relief_weit=.02, glut=g, glutfarbe='#ff6a18')
+    m = b.fertig(c, .72, relief=b.math('ADD', b.math('MULTIPLY', fein, .6), b.math('MULTIPLY', b.stufe(riss, 0, .06), b.math('ADD', kohle, .25))), relief_staerke=.45, relief_weit=.02, glut=g, glutfarbe='#ff6a18')
     return leuchtmaske(m, b.math('MINIMUM', g, 1.))
 
 
@@ -31,10 +31,10 @@ def bau():
     w, oben, unten, ort = schaedelwesen(kn, gross=.80, mitte=.50, hoehe=1.35)
     # Glut in Augen, Nase und Rachen: kleiner heißer Kern in weichem Schein, tief in den Höhlen
     kern = S.glut('#ff7a1c', '#ffd890', 6., 14.)
-    hof = schein('#ff5a10', 2.6, .9)
+    hof = schein('#ff5a10', 2.6, .6)
     w.starr('augen', sum((kugel((.020, .015, .015), 10, 7, ort((g * .132, -.245, -.002))) for g in (1, -1)), LEER), 'kopf', kern)
     w.starr('augenschein', sum((kugel((.070, .050, .060), 14, 10, ort((g * .137, -.265, .003))) for g in (1, -1)), LEER) + kugel((.035, .030, .055), 10, 8, ort((0, -.33, -.15))), 'kopf', hof)
-    w.starr('rachen', kugel((.12, .13, .10), 16, 10, ort((0, -.06, -.27))), 'kopf', schein('#e8480c', 2.4, .8))
+    w.starr('rachen', kugel((.12, .13, .10), 16, 10, ort((0, -.06, -.27))), 'kopf', schein('#e8480c', 2.4, .55))
     # Flammen: auf Scheitel und Hinterkopf, dazu Zungen aus den Augenhöhlen
     rg = np.random.default_rng(3)
     a = oben.normalen()

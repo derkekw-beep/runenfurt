@@ -1,7 +1,7 @@
 """Gebeinhallen: unterirdisches Beinhaus des ersten Krieges. Knochenstaub auf alten Platten, Mauern aus Gebein, Pfeiler, Kerzen, schwarzes Grundwasser."""
 from figuren.teile_arenen2 import *
 
-BELICHTUNG = 1.15
+BELICHTUNG = 1.3
 STEIN = dict(farbe='#877a66', dunkel='#3c342a', skala=1., riss=.7)
 PFEILER = []        # die niedrigen Pfeiler des Bodenbilds; im Gemälde treten hohe an ihre Stelle
 
@@ -47,12 +47,17 @@ def gebeinmauer(sc, p, q, saat=0, luecke=.18):
 
 
 def pfeiler(sc, x, y, h=6.4, saat=0):
-    """Vierkantpfeiler mit Schädelbändern."""
+    """Vierkantpfeiler mit Schädelbändern; unter drei Feldern Höhe ist er abgebrochen."""
     st = S.fels(**STEIN)
-    T = [kasten(2.0, 2.0, .5, .06).verschoben(0, 0, .25), kasten(1.45, 1.45, h, .10).genarbt(.02, 1.4, saat).verschoben(0, 0, h / 2), kasten(1.9, 1.9, .3, .06).verschoben(0, 0, h - .55), kasten(2.3, 2.3, .45, .08).verschoben(0, 0, h - .2)]
+    schaft = kasten(1.45, 1.45, h, .10).genarbt(.02, 1.4, saat).verschoben(0, 0, h / 2)
+    T = [kasten(2.0, 2.0, .5, .06).verschoben(0, 0, .25)]
+    if h < 3:
+        T += [mauer((-.72, q), (.72, q), h, .36, .7, .5, saat + i, 0, lambda t, z, q=q: z > h * (.55 + .4 * math.sin(t * 5 + q * 4))) for i, q in enumerate((-.48, 0, .48))]
+    else:
+        T += [schaft, kasten(1.9, 1.9, .3, .06).verschoben(0, 0, h - .55), kasten(2.3, 2.3, .45, .08).verschoben(0, 0, h - .2)]
     ding(sc, [(summe(T), st)], (x, y, 0))
     P, W = [], []
-    for z in (1.3, 1.62, 3.6, 3.92):
+    for z in (1.3, 1.62, 3.6, 3.92) if h > 3 else ():
         for w in range(4):
             for t in (-.54, -.18, .18, .54):
                 a = math.radians(w * 90)
@@ -81,12 +86,12 @@ def kerzen(sc, ort, n=8, k=1.6, saat=0, watt=14., r=.35):
 def schaedelhuegel(sc, ort, r, h, saat=0, k=1.3, dicht=1.):
     """Kegel aus Schädeln und Knochen."""
     rg = np.random.default_rng(saat)
-    n = int(dicht * math.pi * r * math.hypot(r, h) / (.30 * k) ** 2 * .55)
+    n = int(dicht * math.pi * r * math.hypot(r, h) / (.30 * k) ** 2 * 1.5)
     a, q = rg.uniform(0, TAU, n), np.sqrt(rg.uniform(0, 1, n))
-    form = lambda q, a: h * (1 - q) ** 1.15 * (1 + .12 * np.sin(a * 3 + saat)) + .08
-    P = np.stack([ort[0] + np.cos(a) * q * r, ort[1] + np.sin(a) * q * r, ort[2] + form(q, a) + rg.normal(size=n) * .06 * k], 1)
+    form = lambda q, a: h * (1 - q ** 1.3) * (1 + .12 * np.sin(a * 3 + saat) * q) + .08
+    P = np.stack([ort[0] + np.cos(a) * q * r, ort[1] + np.sin(a) * q * r, ort[2] + form(q, a) + rg.normal(size=n) * .05 * k], 1)
     kern = drehteil([(r, -.2), (r * .97, 0)] + [(r * t, form(t, 0.) * .96 - .1) for t in np.linspace(.9, 0, 12)], 40)
-    ding(sc, [(kern.genarbt(.2 * k, 1.2 / k, saat), S.knochen('#7a6848', '#40301c'))], ort)
+    ding(sc, [(kern.genarbt(.2 * k, 1.2 / k, saat), S.knochen('#4a3d2a', '#241b10'))], ort)
     reihe(sc, totenkoepfe(k), P[: n * 3 // 4], np.degrees(a[: n * 3 // 4]) + 90 + rg.normal(size=n * 3 // 4) * 30, 1., saat)
     streue(sc, [[(langknochen(.46 * k, .042 * k), S.knochen('#a8946c', '#64492a'))]], P[n * 3 // 4:], (.8, 1.2), 25, saat)
 
@@ -107,23 +112,25 @@ def bau(sc):
     tageslicht(sc, '#f0dcb8', 3.0, (-8, -7, 17), 9., ('#7c7468', '#3a3024', 1.0), ('#8c9cb8', .6))
     z = gelaende(sc, hoehe, zonen, [
         lage('coast_sand_01', 6., '#b0a48c', .98, .40, .8, .9),
-        lage('monastery_stone_floor', 4.4, '#c8b496', .98, .30, .8, .8, .9),
+        lage('monastery_stone_floor', 4.4, '#d6c29e', 1.25, .32, .8, .8, .9),
         lage('ganges_river_pebbles', 4.5, '#b09a74', .62, .30, .9),
-        lage('slab_tiles', 4.6, '#cbb490', 2.3, .22, .8, .7)], bruch=.5)
+        lage('cobblestone_floor_08', 2.7, '#b39c78', .58, .30, .9, .8)], bruch=.5)
     wasser(sc, '#070908', '#1c1c14')
     for i, x in enumerate((-5.5, 5.5)):
         beinbruecke(sc, x, i)
     st = S.fels(**STEIN)
     # Grabplatten im Boden, bündig und kaum dunkler als der Staub
-    platten = [(-2.4, 6.6, 8), (2.2, 5.2, -5), (.2, 9.0, 3), (-2.2, -5.4, -6), (2.5, -6.8, 9), (-.2, -9.2, -2), (-8., 4.4, 2), (8., -4.8, -3)]
+    platten = [(-2.3, 6.4, 8), (2.4, 8.6, -5), (-2.4, -8.2, -6), (2.3, -5.6, 9), (-8., 4.4, 2), (8., -4.8, -3)]
     for i, (x, y, d) in enumerate(platten):
-        ding(sc, [(kasten(.92, 1.9, .10, .03).genarbt(.010, 2., i), S.fels('#a0937c', '#5c503f', 0., 1.2)), (zeichen(i, .55, .06, .02).verschoben(0, .25, .052), S.fels('#5a4e3c', '#383022', 0.))], (x, y, -.012), d)
+        ding(sc, [(kasten(.92, 1.9, .10, .03).genarbt(.010, 2., i), S.fels('#857962', '#554a39', 0., 1.2)), (zeichen(i, .55, .06, .02).verschoben(0, .25, .052), S.fels('#4a402f', '#2e271b', 0.))], (x, y, -.026), d)
     # Mauern aus Gebein
     for i, (p, q) in enumerate([((-9.75, 16.5), (-3.4, 16.5)), ((3.4, 16.5), (9.75, 16.5)), ((-9.75, -16.7), (9.75, -16.7)), ((-9.75, 2.), (-9.75, 16.5)), ((9.75, 2.), (9.75, 16.5)), ((-9.75, -16.7), (-9.75, -2.)), ((9.75, -16.7), (9.75, -2.))]):
         gebeinmauer(sc, p, q, i)
-    for i, (x, y) in enumerate([(s * 11.9, y) for s in (-1, 1) for y in (-14.4, -7.4, 5.0, 12.0, 19.4)]):
-        PFEILER.extend(neu_hinzu(sc, pfeiler, x, y, 6.4, i))
-    for i, (x, y, d) in enumerate(((-11.9, 8.5, 90), (11.9, 8.5, 86), (-11.9, -10.9, 94), (11.9, -10.9, 90), (-11.8, -4.2, 82), (11.9, -3.9, 96))):
+    for i, (x, y, h) in enumerate(((-11.9, -14.4, 6.4), (-12., -7.4, 2.2), (-11.8, 5., 5.6), (-11.9, 12.4, 6.6), (-12., 19.6, 6.2), (11.9, -14.8, 5.4), (11.8, -7.2, 6.6), (12., 5.4, 6.2), (11.9, 12.2, 2.6), (11.9, 19.4, 6.6))):
+        PFEILER.extend(neu_hinzu(sc, pfeiler, x, y, h, i))
+        if h < 3:
+            ding(sc, [(quaderschutt(1.5, 16, i, .35, (.7, .5, .4)), st)], (x + (.4 if x < 0 else -.4), y - 1.8, .1))
+    for i, (x, y, d) in enumerate(((-11.7, 8.7, 6), (11.8, 8.7, -8), (-11.6, -10.9, -5), (11.8, -10.9, 7), (-11.6, -4., 12), (11.7, 2.6, -6))):
         grablege(sc, (x, y, .05), d, i)
     # Schädelberg mit der Krone
     schaedelhuegel(sc, (0, 21.0, 0), 4.2, 2.6, 3)
@@ -156,7 +163,7 @@ def lichtschacht(r, x, y):
 GEMAELDE = dict(
     auge=(-1.6, -15., 7.4), blick=(.3, 6., .2), brenn=21,
     himmel=('#0b0908', '#1c1610'), wolken=('#0b0908', '#1c1610', .1), berge=(),
-    dunst=('#4c3e2c', 24., 80., .80), belichtung=1.25, nachher=lichtschacht)
+    dunst=('#4c3e2c', 24., 80., .80), belichtung=1.45, nachher=lichtschacht)
 
 
 def gewoelbe(sc):
@@ -196,8 +203,9 @@ def buehne(sc):
     for o in PFEILER:
         o.hide_render = True
     ohne_sonne(sc)
-    B.himmel(sc, '#6a6458', '#2c2218', .42)
-    B.sonne(sc, (-9, -12, 12), .55, '#c8a878', 25., False)
+    B.himmel(sc, '#6a6458', '#2c2218', .6)
+    for ort, farbe, st in (((-9, -12, 10), '#d8b484', 1.5), ((10, -4, 5), '#b87a44', .8), ((2, 14, 9), '#a8b0c0', .7)):      # das Gewölbe hält den Himmel ab: Aufhellung ohne Schatten
+        B.sonne(sc, ort, st, farbe, 30., False)
     fernland(sc, lambda X, Y: rauh(X, Y, .3, 5) * .25, lambda X, Y: np.stack([X * 0, X * 0 + 1, X * 0], -1), [lage('coast_sand_01', 6., '#b0a48c', .98, .40), lage('coast_sand_01', 6., '#b0a48c', .98, .40), lage('ganges_river_pebbles', 6., '#b09a74', .62, .30), lage('coast_sand_01', 6., '#b0a48c', .98, .40)], x=22., y=(-26., 92.))
     gewoelbe(sc)
     # Schädelberg mit den Feldzeichen der Fähnlein
@@ -205,9 +213,9 @@ def buehne(sc):
     for i, (x, y, z, h, n) in enumerate(((.2, 43, 8.8, 7.5, 5), (-3.4, 41, 5.4, 6.4, -9), (3.8, 41.5, 5.2, 6.8, 12), (-6.2, 40.5, 2.6, 5.2, -14), (6.6, 41, 2.4, 5.4, 9))):
         ding(sc, standarte((0, 0, 0), h, 1.9, 3.6, ['#5e2c28', '#4a4c56', '#5f5138', '#54382c', '#3e4a44'][i], i, n), (x, y, z), 6 * (i - 2))
     spot = bpy.data.lights.new('schacht', 'SPOT')
-    spot.energy, spot.color, spot.spot_size, spot.spot_blend, spot.shadow_soft_size = 60000., S.hexf('#f0dfbc')[:3], math.radians(42), .7, 1.2
+    spot.energy, spot.color, spot.spot_size, spot.spot_blend, spot.shadow_soft_size = 110000., S.hexf('#f0dfbc')[:3], math.radians(42), .7, 1.2
     o = bpy.data.objects.new('schacht', spot)
     o.location, o.rotation_euler = (3.2, 41., 33.), (math.radians(-6), math.radians(5), 0)
     sc.collection.objects.link(o)
     for i, (x, y, z, w) in enumerate(((-4.6, 16.5, 0, 120), (4.6, 16.9, 0, 120), (-9.4, 24, 0, 160), (9.4, 24, 0, 160), (-9.8, 35, 0, 220), (9.8, 35, 0, 220), (-5.5, 33.8, .4, 200), (5.5, 34., .4, 200), (-3.0, 3.0, 0, 60), (2.8, 2.6, 0, 60))):
-        kerzen(sc, (x, y, z), 14, 2.6 if y > 10 else 2., i + 20, w, .6)
+        kerzen(sc, (x, y, z), 14, 2.6 if y > 10 else 2., i + 20, w * 7, .6)

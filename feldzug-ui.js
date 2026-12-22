@@ -74,7 +74,7 @@ export function createFeldzugUi(ctx) {
     const z = el('ul', 'fzZiele'); ziele(m).map((t, i) => [t, 1 << i]).forEach(([t, b]) => z.append(el('li', `${bits & b ? 'on' : ''}${r.neu & b ? ' neu' : ''}`, `<i></i><span>${t}</span>`))); d.append(z);
     let loot = null; if (r.lohn) loot = P.grantReward(p, m.lohn); if (r.stern) p.gems += r.stern;
     if (r.lohn || r.stern) d.append(el('p', 'fzLohn', `${r.lohn ? lohnText(m.lohn) : ''}${r.stern ? `<span class="ico gem"></span><b>${r.stern} Runensplitter</b>` : ''}`));
-    if (r.frei) d.append(el('div', 'fzNeu', `<span class="fh ${r.frei}"></span><span><b>${TK.FELDHERREN[r.frei].name}</b><em>${TK.FELDHERREN[r.frei].titel}</em><small>${TK.FELDHERREN[r.frei].lore}</small><small>Ab sofort kannst du ${TK.FELDHERREN[r.frei].name.split(' ')[0]} als Feldherrn wählen.</small></span>`));
+    if (r.frei) d.append(el('div', 'fzNeu', `<span class="fh ${r.frei}"></span><span><b>${TK.FELDHERREN[r.frei].name}</b><em>${TK.FELDHERREN[r.frei].titel}</em><small>${TK.FELDHERREN[r.frei].lore}</small><small>Ab sofort steht ${TK.FELDHERREN[r.frei].name} zur Wahl.</small></span>`));
     ctx.save(); zeile(); return { loot, weiter: g.winner === 0 ? F.naechster(f) : m, sieg: g.winner === 0 };
   }
   document.querySelector('#feldBtn').addEventListener('click', () => { sfx('click'); karte(); });

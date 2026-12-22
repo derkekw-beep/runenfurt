@@ -2,11 +2,11 @@
 from figuren.teile_arenen1 import *
 from kit.bauwerk import stamm
 
-BELICHTUNG = 1.12
+BELICHTUNG = 1.28
 KANTE = 19.6        # hier bricht das Land zur See hin ab
 
 
-def schiefer(moos=.45): return S.fels('#676d70', '#2b2f33', moos, 1.1, .7, '#5a6440')
+def schiefer(moos=.25): return S.fels('#868c8e', '#34393d', moos, 1.1, .7, '#5f6847')
 
 
 def meer(sc, tiefe=-5.2, weit=(-60, 60, 16, 60), schritt=(160, 90)):
@@ -20,9 +20,9 @@ def meer(sc, tiefe=-5.2, weit=(-60, 60, 16, 60), schritt=(160, 90)):
     z = b.n('ShaderNodeSeparateXYZ', {0: o}).outputs[2]
     kraus = b.rausch(1., 7, .68, .8, b.n('ShaderNodeMapping', {0: o, 3: (.7, 1.6, 1)}).outputs[0])
     hoch = b.math('ADD', b.math('MULTIPLY', b.math('SUBTRACT', z, tiefe), .55), b.math('MULTIPLY', kraus, .9))
-    c = b.misch(b.stufe(hoch, .45, .85), '#0d171b', '#33474b')
+    c = b.misch(b.stufe(hoch, .45, .85), '#0a1316', '#2a3d40')
     c = b.misch(b.stufe(hoch, .86, 1.04, 0, .85), c, '#aab6b6')
-    ding(sc, [(g, b.fertig(c, .22, relief=kraus, relief_staerke=.5, relief_weit=.25, team='haupt'))])
+    ding(sc, [(g, b.fertig(c, .45, relief=kraus, relief_staerke=.5, relief_weit=.25, team='haupt'))])
 
 
 def bruecke(sc, X, saat):
@@ -47,10 +47,10 @@ def bau(sc):
     hoehe = lambda X, Y: rauh(X, Y, .4, 1) * (.04 + .14 * np.clip(draussen(X, Y), 0, 3)) + np.clip(np.abs(X) - 10, 0, 9) * .10 + flussbett(X, Y) - 7. * (1 - land(X, Y))
     zonen = lambda X, Y: np.stack([wege(X, Y, 1.25) * .95, np.maximum(ufer(X, Y, .7), glattstufe(-.9, -.1, Y - kante(X) + .5 * rauh(X, Y, 1.2, 9)) + .85 * glattstufe(.6, 2., draussen(X, Y)) * glattstufe(.12, .3, rauh(X, Y, .5, 8))), plaetze(X, Y)], -1)
     z = gelaende(sc, hoehe, zonen, [
-        lage('rocky_terrain_02', 5., '#c2bfb4', 1.05, .42, .8, rauheit=.55),
+        lage('rocky_terrain_02', 5., '#c6c2ae', 1.05, .55, .8, rauheit=.6),
         lage('brown_mud_03', 4., '#b4aea6', .92, .35, .8, rauheit=.32),
         lage('aerial_rocks_02', 4.5, '#a2a8aa', .66, .28, 1.1, rauheit=.5),
-        lage('slab_tiles', 3.4, '#c4c8cc', 2.1, .10, .7, rauheit=.38)])
+        lage('monastery_stone_floor', 3.6, '#b9c4ca', 1.45, .12, .8, rauheit=.42)])
     wasser(sc, '#0c1417', '#36474a', welle=1.5)
     meer(sc)
     for i, x in enumerate((-5.5, 5.5)):
@@ -58,13 +58,13 @@ def bau(sc):
     # Steinreihen als Feldrand, dazu ein Steinkreis oben und einzelne Riesen an den Seiten
     rg = np.random.default_rng(4)
     st = schiefer()
-    reihe = [form(menhir(h, .26, i + 20), st) for i, h in enumerate((.62, .85, .5, .72, .95))]
+    reihe = [form(menhir(h, .30, i + 20), st) for i, h in enumerate((.75, 1.0, .6, .88, 1.15))]
     stellen = [(x, g * 16.6) for g in (-1, 1) for x in np.arange(-9.4, 9.6, 1.12)] + [(g * 9.6, s * y) for g in (-1, 1) for s in (-1, 1) for y in np.arange(2.2, 16., 1.12)]
     for x, y in stellen:
         if rg.uniform() > .20:
             zeige(sc, reihe[int(rg.integers(5))], (x + rg.normal() * .08, y + rg.normal() * .08, -.05), rg.uniform(0, 360), rg.uniform(.75, 1.1), (rg.normal() * 6, rg.normal() * 6))
-    gross = [form(menhir(h, .46, i + 40), st) for i, h in enumerate((1.9, 2.4, 1.6, 2.1))]
-    kreis = [(-6.2 + 1.7 * np.cos(a), 18.3 + .95 * np.sin(a)) for a in np.linspace(0, TAU, 8)[:-1]]
+    gross = [form(menhir(h, .56, i + 40), st) for i, h in enumerate((2.3, 2.9, 1.9, 2.6))]
+    kreis = [(-5.9 + 2.3 * np.cos(a), 18.25 + .95 * np.sin(a)) for a in np.linspace(0, TAU, 8)[:-1]]
     for i, (x, y) in enumerate(kreis + [(4.4, 18.5), (5.7, 18.2), (12.2, 13.8), (11.6, 7.6), (12.4, 4.4), (-12., 11.4), (-12.6, 5.8), (-12.2, -6.8), (12.2, -5.2), (11.7, -11.8), (-12.4, -13.2), (-6.4, -20.2), (3.8, -20.8), (8.6, -19.4)]):
         zeige(sc, gross[i % 4], (x, y, float(z([x], [y])[0]) - .1), rg.uniform(-25, 25), rg.uniform(.75, 1.05), (rg.normal() * 5, rg.normal() * 7))
     oben = lambda X, Y: Y < kante(X) - .35
@@ -81,22 +81,23 @@ def bau(sc):
 
 def buehne(sc):
     """Fürs Gemälde: ein Riese von einem Runenstein vorn, Steinkreis und Klippen dahinter, die See unter aufreißenden Wolken."""
-    licht_neu(sc, (-8, 24, 13), '#e4ecec', 3.6, ('#8fa2b0', '#33382f', 1.15), 6., ((9, -9, 8), '#9db2c4', .9))
-    st = schiefer(.35)
+    licht_neu(sc, (-17, 7, 12), '#e6ede6', 4.2, ('#8c9ca8', '#3a4034', 1.1), 5., ((9, -9, 8), '#9db2c4', .7))
+    st = schiefer(.30)
     # der große Stein mit eingehauenen Zeichen
-    ding(sc, [(menhir(8.4, 1.05, 63, .55), st)], (3.7, 5.4, -.7), -16)
-    for i, (x, y, h, d, s) in enumerate([(-8.4, 10.2, 4.6, 10, 41), (-10.4, 13.6, 5.2, -15, 42), (-7.4, 16.6, 4.8, 25, 43), (-3.4, 17.6, 4.4, 0, 44), (5.4, 17.8, 5.0, -8, 45), (7.0, -4.8, 2.6, 12, 46)]):
+    ding(sc, [(menhir(8.0, 1.10, 63, .55), st)], (4.0, 5.2, -.7), -16)
+    for i, (x, y, h, d, s) in enumerate([(-8.4, 10.2, 4.6, 10, 41), (-10.4, 13.6, 5.2, -15, 42), (-7.4, 16.6, 4.8, 25, 43), (-3.4, 17.6, 4.4, 0, 44), (5.4, 17.8, 5.0, -8, 45), (3.0, -4.4, 1.5, 12, 46), (7.9, 3.2, 3.4, 20, 47)]):
         ding(sc, [(menhir(h, .95, s, .6), st)], (x, y, -.4), d)
     ding(sc, [(kasten(3.9, 1.2, .75, .12).genarbt(.09, 1.3, 4), st)], (-9.4, 11.9, 4.35), 122)
     wand = schichtfels('#565c5e', '#1e2224', '#7f8686', .55, .6)
-    ding(sc, [(felswand([(-48, 62), (-32, 52), (-22, 43), (-18.5, 34), (-24, 26), (-40, 20)][::-1], 12., 5, .42, 2.6, .20, 14.).verschoben(0, 0, -5.4), wand)])
+    ding(sc, [(felswand([(-60, 70), (-42, 60), (-31, 50), (-25.5, 40), (-29, 31), (-44, 24)][::-1], 12., 5, .42, 2.6, .20, 14.).verschoben(0, 0, -5.4), wand)])
     ding(sc, [(felswand([(-30, 120), (-10, 112), (6, 118), (20, 108), (44, 120)], 15., 8, .9, 4., .22, 20.).verschoben(0, 0, -6.), wand)])
-    for i, (x, y, r, h) in enumerate([(-9.5, 44, 2.4, 12.), (-14., 56, 3.0, 15.), (-4.6, 60, 1.7, 7.), (4., 52, 2.0, 9.)]):
+    for i, (x, y, r, h) in enumerate([(-15.5, 46, 2.2, 11.), (-19., 58, 3.0, 15.), (-9., 74, 1.7, 7.), (5., 60, 2.0, 9.)]):
         ding(sc, [(felszahn(r, h, i + 3, 40), wand)], (x, y, -5.4))
     meer(sc, -5.2, (-150, 150, 40, 330), (260, 220))
 
 
 def sturm(r, x, y):
+    r = ohne_naht(r)
     # ein Riss in den Wolken: Lichtbahnen fallen auf die See
     for x0, b, k in ((.27, .020, .20), (.32, .014, .15), (.39, .026, .17)):
         m = x0 + (y - .10) * -.22
@@ -104,9 +105,9 @@ def sturm(r, x, y):
         r = r + strahl[..., None] * np.array([.86, .90, .86])
     r = nebelband(r, x, y, .365, .022, '#a9b6b8', .50, 3)
     r = regen(r, x, y, .11, .26, 5)
-    return tonung(r, '#1a242c', '#ccd6d2', .34)
+    return kraeftiger(tonung(r, '#16222b', '#c9d6cc', .30), 1.5, 1.08)
 
 
-GEMAELDE = dict(auge=(7.6, -12.2, 3.0), blick=(-.5, 12., -2.7), brenn=28, belichtung=1.1,
-                himmel=('#27323b', '#a3b0ae'), wolken=('#171e24', '#b5c0bf', .72), berge=(),
-                dunst=('#8b9a9e', 14., 120., .92), sonne=(.33, .13, .12, '#e6eee4', .9), nachher=sturm)
+GEMAELDE = dict(auge=(7.6, -12.2, 3.0), blick=(-.5, 12., -2.7), brenn=28, belichtung=1.15,
+                himmel=('#27323b', '#a3b0ae'), wolken=('#171e24', '#a3b0b0', .72), berge=(),
+                dunst=('#8b9a9e', 14., 190., .92), sonne=(.33, .13, .085, '#dfe9e0', .6), nachher=sturm)

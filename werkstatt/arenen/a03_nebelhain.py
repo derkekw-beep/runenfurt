@@ -3,10 +3,10 @@ from figuren.teile_arenen1 import *
 from kit.bauwerk import quaderschutt
 
 BELICHTUNG = 1.1
-RINDE = ('#5a5348', '#1f1b17')
+RINDE = ('#8d8778', '#37322b')
 
 
-def grabstein_(): return S.fels('#8b8f86', '#3b3f39', .16, 1.6, .5, '#565e44')
+def grabstein_(): return S.fels('#9a9d94', '#444840', .14, 1.6, .5, '#565e44')
 def rost(): return S.eisen('#5a4d44', '#2a2320', 1., .6, 1., .3)
 
 
@@ -73,17 +73,17 @@ def bau(sc):
     zonen = lambda X, Y: np.stack([wege(X, Y, 1.35) * .95, sumpf(X, Y), plaetze(X, Y)], -1)
     z = gelaende(sc, hoehe, zonen, [
         lage('withered_grass', 4.5, '#a7b39c', .72, .30, .8),
-        lage('brown_mud_03', 4., '#b9ac90', .92, .35, .7, rauheit=.78),
+        lage('brown_mud_03', 4., '#b9ac90', .74, .35, .7, rauheit=.78),
         lage('forest_leaves_02', 4., '#98a08c', .42, .30, .8, rauheit=.7),
         lage('stone_pathway', 4., '#b2b8ae', .84, .18, .8)])
     wasser(sc, '#0b1210', '#2a342e', art='sumpf')
     for i, x in enumerate((-5.5, 5.5)):
         bruecke(sc, x, i + 4)
     # Totenacker: Gräberreihen oben, unten und an den Seiten, dazwischen eine Gruft
-    grabfeld(sc, [(-8.6, 8.8, 17.9), (-9.4, -2.6, 19.9), (3.4, 9.6, 19.9), (-9., -2.4, 21.9), (3., 9., 22.1), (-8.6, 8.8, -18.2), (-9., 9., -20.4)], 3)
-    grabfeld(sc, [(g * 11.2 - .7, g * 11.2 + 1.6, y) for g in (-1, 1) for y in (15., 12.6, 8.4, 5.6, -5., -8.2, -12.4, -15.2)], 4)
-    ding(sc, [(gruft(), grabstein_())], (.2, 21.2, 0), 3)
-    ding(sc, [(gruft(), grabstein_())], (-12.6, 2.9 + .6, 0), 80, .8)
+    grabfeld(sc, [(-8.6, 8.8, 17.9), (-9.4, -2.6, 19.9), (3.4, 9.6, 19.9), (-9., -2.4, 21.9), (3., 9., 22.1), (-8.6, 8.8, -18.2), (-9., 9., -20.4)], 3, 1.3)
+    grabfeld(sc, [(g * 11.2 - .7, g * 11.2 + 1.6, y) for g in (-1, 1) for y in (15., 12.6, 8.4, 5.6, -5., -8.2, -12.4, -15.2)], 4, 1.3)
+    ding(sc, [(gruft(), grabstein_())], (.2, 20.3, 0), 3)
+    ding(sc, [(gruft(), grabstein_())], (-12.6, 3.5, 0), 80, .8)
     # rostiges Gitter als Feldrand
     felder = [form(gitterzaun(2.4, .72, i), rost()) for i in range(4)]
     rg = np.random.default_rng(8)
@@ -92,7 +92,7 @@ def bau(sc):
         if rg.uniform() > .14:
             zeige(sc, felder[int(rg.integers(4))], (x, y, 0), d + rg.normal() * 1.5, 1., (rg.normal() * 5, 0))
     rand = lambda ab: (lambda X, Y: (draussen(X, Y) > ab) * (np.abs(Y) > 1.9))
-    streue(sc, toter_baum(5, RINDE, hoch=4.4, dick=.20, tiefe=5, weit=.62), orte(34, z, lambda X, Y: draussen(X, Y) > np.where(Y < -16, 4.6, np.where(np.abs(X) > 9, 2.0, 2.4)), 1, 2.6), (.7, 1.1), 5)
+    streue(sc, toter_baum(5, RINDE, hoch=5.0, dick=.26, tiefe=5, weit=.60), orte(34, z, lambda X, Y: draussen(X, Y) > np.where(Y < -16, 4.6, np.where(np.abs(X) > 9, 2.0, 2.4)), 1, 2.6), (.7, 1.1), 5)
     streue(sc, busch(('#3d443a', '#6a715c', '#1a1e18'), .42), orte(70, z, rand(1.), 3, .8), (.5, 1.2))
     streue(sc, gras(('#5a604c', '#969a80'), hoch=.30, halme=24, weit=.20), orte(3400, z, lambda X, Y: rand(.15)(X, Y) * .9, 5), (.6, 1.5))
     streue(sc, gras(('#5d644e', '#8f957a'), hoch=.13, halme=18, weit=.20), orte(1500, z, lambda X, Y: ruhig(X, Y) * innen(X, Y, .1) * (rauh(X, Y, .5, 5) > .05), 6), (.7, 1.3))
@@ -130,6 +130,7 @@ def buehne(sc):
 
 
 def nebelwetter(r, x, y):
+    r = ohne_naht(r)
     r = nebelband(r, x, y, .345, .030, '#a9b9ac', .70, 1)
     r = nebelband(r, x, y, .425, .020, '#a5b5a8', .75, 4)
     r = nebelband(r, x, y, .575, .030, '#87978c', .60, 7)

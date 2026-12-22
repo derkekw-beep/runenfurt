@@ -20,7 +20,7 @@ def aufstieg(r=1.45):
     n = q.verzerrt(q.rauschen(.55, 4, 3, .6, (1, 1, 3.2)), .8, .16, 8)
     saum = np.exp(-((R_ - r * .92) / .17) ** 2) * glattstufe(2.7, .0, q.Z) + .30 * glattstufe(r, r * .3, R_) * glattstufe(3.1, .6, q.Z)
     d = saum * np.clip(.35 + n * .9, 0, 2)
-    return q.wolke(d, rauchstoff('#c8a878', .55, [(0., '#b86a1c', .9), (.45, '#eba94a', 1.), (1., '#ffe6b0', 1.3)], .62), np.clip(saum * (.6 + .6 * n), 0, 1))
+    return q.wolke(d, rauchstoff('#c8a878', .55, [(0., '#b86a1c', .9), (.45, '#eba94a', 1.), (1., '#ffe6b0', 1.3)], 1.1), np.clip(saum * (.6 + .6 * n), 0, 1))
 
 
 def szene():

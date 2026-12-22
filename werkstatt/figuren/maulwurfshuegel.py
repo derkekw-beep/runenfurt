@@ -3,6 +3,7 @@ from figuren.teile_lager import *
 ERDREICH = lambda: S.fels('#6e553a', '#33261a', 0., 2.6, .3)
 STEINE = lambda: S.fels('#6e6456', '#2e2820')
 SPITZE = v3(.02, .16, 1.62)
+K0 = .84      # das Ganze etwas kleiner gebaut: der Hügel ist nur ein halbes Feld im Radius
 FUESSE = (v3(-.66, -.10, 0), v3(.68, -.06, 0), v3(.06, .78, 0))
 
 
@@ -85,12 +86,13 @@ def bohrer():
 
 
 def koerper(z):
+    return an(teile(z), k=K0)
+def teile(z):
     schacht = (drehteil([(0, .014), (.40, .016)], 30), RUSS())
     if z == 'truemmer':
         T = [(erdwall(.60, .20, 4), ERDREICH()), (stein((.34, .32, .13), 5, .5, 24).genarbt(.03, 6).verschoben(0, .02, .03), ERDREICH()), (steine((0, 0), .72, 40, (.04, .10), 3, .14), STEINE())]
         T += [(summe([stamm((-.62, -.34, .10), (.48, .30, .34), .045, 0, 1), stamm((.62, -.40, .08), (-.30, .46, .30), .045, 0, 2), stamm((-.10, -.66, .10), (.14, .30, .32), .040, .1, 3)]), HOLZ()), (plane(.40, .16, 4).verschoben(-.26, .16, .16), TEAM())]
-        s = np.concatenate([bohrer().teile[0].netz.v])
-        return T + [(Netz(s, bohrer().teile[0].netz.f).skaliert(.72).verschoben(0, 0, -.4).gedreht('x', 78).gedreht('z', 60).verschoben(.30, -.12, .26), ROSTEISEN()), (schaedel((-.36, -.72, .10), -16, 1.0), S.knochen())]
+        return T + [(bohrer().teile[0].netz.skaliert(.72).verschoben(0, 0, -.4).gedreht('x', 78).gedreht('z', 60).verschoben(.30, -.12, .26), ROSTEISEN()), (schaedel((-.36, -.72, .10), -16, 1.0), S.knochen())]
     kaputt = z == 'schaden'
     T = [(erdwall(), ERDREICH()), schacht, (schollen(), S.fels('#4c4630', '#241d12', .35, 3., .2)), (steine((0, 0), .98, 44, (.025, .075), 7, .06), STEINE())]
     T += dreibein(kaputt) + beiwerk(kaputt)
@@ -100,4 +102,4 @@ def koerper(z):
 
 
 def bau():
-    return Bauwerk(koerper, 1.7, Oben(bohrer(), {'idle': (8, lambda t: t)}, dirs=1), feuer=[(.3, 0, .6), (-.3, .2, .9)], licht=[(.52, -.10, .5, .4)])
+    return Bauwerk(koerper, 1.45, Oben(bohrer(), {'idle': (8, lambda t: t)}, k=K0, dirs=1), feuer=[(.25, 0, .5), (-.25, .2, .75)], licht=[(.44, -.08, .4, .35)])

@@ -6,7 +6,8 @@ from figuren.teile_a import *
 def bartaxt(laenge=.72, griff=.20):
     """Bartaxt: nach unten gezogenes Blatt, geschwungener Stiel."""
     eis, hz, z = S.eisen(farbe='#94989c', dunkel='#44464a', rost=.55), S.holz('#6a4c30', '#2a1a0e'), laenge - griff - .08
-    rand = [(-.014, -.030), (.045, -.030), (.075, -.085), (.105, -.150), (.150, -.135), (.172, -.075), (.180, 0), (.174, .055), (.150, .098), (.085, .060), (.045, .034), (-.014, .030)]
+    rand = [(-.014, -.030), (.045, -.030), (.075, -.085), (.105, -.150), (.150, -.135), (.172, -.075), (.180, 0), (.174, .055),
+            (.150, .098), (.085, .060), (.045, .034), (-.014, .030)]
     n = umriss(rand, .024, .007)
     n.v[:, 1] *= np.clip(1.1 - n.v[:, 0] / .18, .10, 1)
     auge = zylinder((0, 0, -.045), (0, 0, .050), .025, .023, 12, .005) + kasten(.040, .032, .050, .008).verschoben(-.028, 0, 0)
@@ -20,12 +21,14 @@ def haartracht(fig, haar):
     m, h = kopfmass(fig)
     gekaemmt(fig, haar, 270, .52)
     p = lambda x, y, z: m + v3(x, y, z) * h
-    dick = zopf([p(0, .95, .35), p(0, 1.35, -.2), p(.05, 1.55, -1.1), p(.15, 1.75, -2.2), p(.10, 1.95, -3.4), p(.12, 1.75, -4.4)], .024, 8, 90, .5)
+    dick = zopf([p(0, .95, .35), p(0, 1.35, -.2), p(.05, 1.55, -1.1), p(.15, 1.75, -2.2), p(.10, 1.95, -3.4), p(.12, 1.75, -4.4)], .024, 8,
+                90, .5)
     band = [(p(.12, 1.76, -4.15), .017), (p(0, 1.30, -.12), .027)]
     fig.teil('zopf', kopfgewicht(fig, dick, .9, .22), haar)
     fig.teil('zopfband', kopfgewicht(fig, summe(ring(r, .007, 14, 6, 2.).verschoben(o) for o, r in band), .9, .22), S.leder('#2f1e13'))
     for g in (1, -1):
-        duenn = zopf([p(g * .80, -.42, .30), p(g * 1.10, -.55, -.35), p(g * 1.12, -.75, -1.1), p(g * .95, -1.05, -2.0), p(g * .85, -1.20, -2.7)], .010, 8, 60, .6)
+        duenn = zopf([p(g * .80, -.42, .30), p(g * 1.10, -.55, -.35), p(g * 1.12, -.75, -1.1), p(g * .95, -1.05, -2.0),
+                      p(g * .85, -1.20, -2.7)], .010, 8, 60, .6)
         fig.teil(f'schlaefenzopf{g}', kopfgewicht(fig, duenn, 1.0, .14), haar)
 
 
@@ -55,28 +58,31 @@ def bau():
         'kopf': 1.18, 'hals': (.85, 1.15), 'schluessel': (1.10, 1.1), 'oarm': (.98, 1.22), 'uarm': (.98, 1.22), 'hand': 1.32,
         'brust': (1., 1.08, 1.08), 'bauch': (.94, 1.10, 1.10), 'oschenkel': (.90, 1.12), 'uschenkel': (.90, 1.15), 'fuss': 1.22})
     f = fig.h / 1.8
-    leder, eis, team, pelz = S.leder('#4a3020', '#1f130b'), S.eisen(rost=.6, dunkel='#404246'), S.tuch(team='haupt'), S.fell('#4c4036', '#8d7f6c', '#17110c')
+    leder, team, pelz = S.leder('#4a3020', '#1f130b'), S.tuch(team='haupt'), S.fell('#4c4036', '#8d7f6c', '#17110c')
     fig.teil('augen', fig.augen, S.auge('#4c646c', '#9f9686'))
     # Wollhose, Unterkleid, Kettenhemd
     hose(fig, S.tuch('#463c30', '#1f1a14', boden=.25), .014, 1.9)
     hemd(fig, S.tuch('#6d5d48', '#33291e'), .010, 1.45, .50, .012)
     hemd(fig, S.kette('#73767a'), .020, .72, .43, -.004)
     for a in (90, 270):   # Kettensaum an den Seiten, vorn und hinten liegen die Schurzbahnen
-        fig.teil(f'kettensaum{a}', fig.rock(.56, .385, weite=.05, falten=12, tiefe=.010, ab=.034, bogen=(a - 52, a + 52), nu=28, nv=12, zipfel=.012), S.kette('#73767a'), schwung=faellt(fig, .012, .022))
+        fig.teil(f'kettensaum{a}', fig.rock(.56, .385, weite=.05, falten=12, tiefe=.010, ab=.034, bogen=(a - 52, a + 52), nu=28, nv=12,
+                                            zipfel=.012), S.kette('#73767a'), schwung=faellt(fig, .012, .022))
     # Schurzbahnen in Teamfarbe, Schärpe, Wehrgehänge
     for a, b in ((-52, 52), (128, 232)):
         bahn = fig.rock(.585, .215, weite=.10, falten=6, tiefe=.020, ab=.054, bogen=(a, b), nu=40, nv=20, zipfel=.07, beine=.95)
         fig.teil(f'bahn{a}', bahn, team, schwung=faellt(fig, .04, .034))
     fig.teil('schaerpe', fig.guertel(.610, .085, .014, ab=.040), team)
     fig.teil('gurt', fig.guertel(.600, .042, .016, ab=.052), leder)
-    trage(fig, 'huefte', [('schnalle', ring(.034, .008, 18, 7).gedreht('x', 90) + kasten(.012, .012, .06, .003), S.bronze())], vorn(fig, .60, .070), f)
+    trage(fig, 'huefte', [('schnalle', ring(.034, .008, 18, 7).gedreht('x', 90) + kasten(.012, .012, .06, .003), S.bronze())],
+          vorn(fig, .60, .070), f)
     riemen(fig, 'schultergurt', [(-.14, -.05, 1.44), (-.04, -.15, 1.33), (.08, -.16, 1.18), (.16, -.08, 1.06)], leder, .040, .034)
     pelzkragen(fig, pelz, .235, .125, .036, n=800)
     # Unterarme: Lederschienen, Wadenfelle über den Stiefeln
     schienen(fig, leder, ('uarm',), .017, .22, .95)
     stiefel(fig, S.leder('#33221a', boden=.12), .52, .014)
     v = fig.koerper.v
-    wade = (v[:, 2] < fig.G['uschenkel.L'][0][2] * .86) & (v[:, 2] > fig.G['uschenkel.L'][0][2] * .42) & (fig.g('uschenkel.L', 'uschenkel.R') > .5)
+    wade = (v[:, 2] < fig.G['uschenkel.L'][0][2] * .86) & (v[:, 2] > fig.G['uschenkel.L'][0][2] * .42) & (fig.g('uschenkel.L',
+        'uschenkel.R') > .5)
     fell(fig, pelz, fig.koerper, .085, .0095, 330, (0, 0, -1), wade, 5, .3, .5, 'wadenfell')
     for q in 'LR':
         a, b = fig.G['uschenkel.' + q]
@@ -86,7 +92,8 @@ def bau():
     haut_weg(fig, fuesse(fig))
     gib(fig, 'R', bartaxt(), 1.28)
     gib(fig, 'L', bartaxt(), 1.22)
-    ruhe = Haltung().rumpf(14, dreh=-12).kopf(-10, dreh=10).bein('L', vor=24, knie=30, seit=13, ein=-8).bein('R', vor=-14, knie=26, seit=13, ein=-24)
+    ruhe = Haltung().rumpf(14, dreh=-12).kopf(-10, dreh=10).bein('L', vor=24, knie=30, seit=13, ein=-8).bein('R', vor=-14, knie=26, seit=13,
+        ein=-24)
     ruhe.greif('R', (.52, -.34, -.38), (.42, -.40, .82)).greif('L', (.40, -.62, -.20), (.30, -.52, .80)).faust('R').faust('L')
     gang = A.gehen(ruhe, 36, 56, vorlage=10, dreh=10, wiegen=4, beuge=20, rahmen=.09)
     tod = sterben(fig, ruhe, 'seite', ((.85, -.30, -.10), (.4, -1, 0)), ((.75, -.45, -.10), (-.5, -1, 0)))

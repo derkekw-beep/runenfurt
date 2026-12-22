@@ -11,4 +11,4 @@ def szene():
     fass_an(e.fig, h, 'L', (.60, -.46, 1.02), (-.5, -.8, .2), pol=(1, .4, -.4))
     h.extra['zug'] = v3(-.7, .5, .2)
     k = Haltung(r.anims['idle'][1](0)).rumpf(-14, dreh=10).kopf(-22, dreh=-8).bein('L', vor=34, knie=30, seit=9).bein('R', vor=-26, knie=34, seit=9)
-    return dict(gruppe=[(e.fig, h, (.06, 0), -14), (r.fig, k, (-.62, -1.05, -.10), 160, .60)], stimmung='sonne', el=-5, hoehe=2.06, mitte=1.20, fuell=1.2)
+    return dict(gruppe=[(e.fig, h, (.06, 0), -14), (r.fig, k, (-.44, -.95, -.16), 158, .56)], stimmung='sonne', el=-5, hoehe=2.16, mitte=1.14, fuell=1.5, belichtung=1.15, team=(.26, .13, .07))

@@ -76,6 +76,13 @@ class Buehne:
         return fig, h, tuple(rot('z', s.dreh) @ np.asarray(stand, float) * s.k + s.ort), blick + s.dreh, k * s.k
 
 
+def lampe(ort, ziel, groesse=1.2, staerke=6., farbe='#ffd9b0'):
+    """Leuchtende Fläche außerhalb des Bildes: zusätzliches Licht für Kartenszenen, die hoch über dem Boden spielen. → (Netz, Stoff)"""
+    k = groesse / 2
+    n = Netz([(-k, -k, 0), (k, -k, 0), (k, k, 0), (-k, k, 0)], [(0, 1, 2, 3)])
+    return n.matrix(ausrichten((0, 0, 1), np.asarray(ziel, float) - ort), ort), S.glut(farbe, farbe, staerke)
+
+
 @S._merk
 def schattenstoff(rx, ry, x0, y0, dicht):
     b = S.Bau('schatten')

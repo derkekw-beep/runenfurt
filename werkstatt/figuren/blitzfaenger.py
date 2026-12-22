@@ -67,10 +67,10 @@ def bau():
     handschuh(fig, leder, .10, .008)
     # Haar: langes Grau, vom Strom nach oben und hinten gerissen, hohe Stirn; Kinnbart, gesträubte Brauen
     haar = S.haar('#8d8a88', '#cfccc8')
-    schopf(fig, haar, lambda q: (q[:, 2] > .42) & (q[:, 1] > -.42) & (q[:, 2] - .5 * q[:, 1] > .30), .30, .0085, 420, (0, .42, 1), -.10, .14, .30, 3, 'schopf')
-    schopf(fig, haar, lambda q: (q[:, 2] > -.35) & (q[:, 2] < .55) & (q[:, 1] > .10), .25, .0085, 330, (0, 1, .75), -.05, .16, .45, 4, 'nackenhaar')
-    schopf(fig, haar, lambda q: (np.abs(q[:, 0]) < .62) & (np.abs(q[:, 0]) > .12) & (q[:, 2] > .02) & (q[:, 2] < .13) & (q[:, 1] < -.55), .040, .0055, 60, (0, -.3, 1), 0, .3, .3, 5, 'brauen')
-    schopf(fig, haar, lambda q: (np.abs(q[:, 0]) < .22) & (q[:, 2] < -.92) & (q[:, 1] < -.55), .13, .0060, 70, (0, -.25, -1), .4, .12, .2, 6, 'kinnbart')
+    schopf(fig, haar, lambda q: (q[:, 2] > .42) & (q[:, 1] > -.42) & (q[:, 2] - .5 * q[:, 1] > .30), .30, .0052, 950, (0, .42, 1), -.10, .22, .30, 3, 'schopf', 44)
+    schopf(fig, haar, lambda q: (q[:, 2] > -.35) & (q[:, 2] < .55) & (q[:, 1] > .10), .25, .0052, 750, (0, 1, .75), -.05, .24, .45, 4, 'nackenhaar', 38)
+    schopf(fig, haar, BRAUEN, .042, .0040, 110, (0, -.3, 1), 0, .3, .3, 5, 'brauen', 12)
+    schopf(fig, haar, lambda q: (np.abs(q[:, 0]) < .22) & (q[:, 2] < -.92) & (q[:, 1] < -.55), .13, .0042, 170, (0, -.25, -1), .4, .15, .2, 6, 'kinnbart', 6)
     # Stab
     stab, z1 = blitzstab(cu, S.holz('#4a3a2c', '#1c140e'), S.glatt('#b9b1a0', .35))
     k = 1.12

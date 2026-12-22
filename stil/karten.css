@@ -1,7 +1,7 @@
 /* Karten: das eigene Heer, die Sammlung, das Kartenblatt, das Aufwerten und die Truhen */
 
 /* ---- Karten allgemein: Name füllt das Schild je nach Länge ---- */
-.card .name, .card .name.long, .card .name.xlang { font-size: min(12.6cqw, calc(160cqw / var(--n, 12))); }
+.card .name { font-size: min(12.6cqw, calc(160cqw / var(--n, 12))); }
 .card .runeMark, .card .runeMark.off { left: 5.5%; min-width: 0; width: 15cqw; height: 18cqw; padding: 3cqw 0 0; background: linear-gradient(to top, #6a49ae calc(var(--f, 1) * 100%), #211d2b 0); } .card .runeMark i { display: none; }
 .card .runeMark::before, .card .runeMark.off::before { content: ''; width: 9.5cqw; height: 11cqw; background: #efe5ff; -webkit-mask: var(--zk) center / contain no-repeat; mask: var(--zk) center / contain no-repeat; --zk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M14 3h5v42h-5zM19 5l15 10v5.500L19 11zM19 18l15 10v5.500L19 24z'/%3E%3C/svg%3E"); } .card .runeMark.off::before { background: #a093bd; }
 
@@ -15,7 +15,7 @@
 
 #deckGrid, #towerGrid, #collGrid { gap: 25px 9px; padding: 5px 3px 21px; }
 #deckGrid { padding-bottom: 24px; } #towerGrid { padding-bottom: 40px; } #deckGrid .card:nth-child(n+5) { margin-top: 22px; }
-#tabCards .grid .card .lv, .rollGrid .card .lv { font-size: 14.2cqw; padding: .5cqw 2.5cqw 0; } #tabCards .grid .card .lv i { font-weight: 600; opacity: .8; }
+#tabCards .grid .card .lv, .wurf .grid .card .lv { font-size: 14.2cqw; padding: .5cqw 2.5cqw 0; } #tabCards .grid .card .lv i { font-weight: 600; opacity: .8; }
 #tabCards .grid .card .meter { height: 15px; bottom: -18px; } #tabCards .grid .card .meter::after { font-size: 12.5px; }
 #tabCards .grid .card .cost { font-size: 22cqw; }
 /* Die drei besonderen Plätze stehen in einem Sockel; er leuchtet erst, wenn die Karte dort auch wirklich so spielt */
@@ -49,7 +49,7 @@
 
 /* Sammlung ordnen: Auswahl als Marken, Reihenfolge als stille Textzeile */
 #filterChips { margin: 0 -14px; padding: 2px 14px 6px; } #filterChips button { min-height: 46px; padding: 0 13px; border: solid transparent; border-width: 5px 0; background-clip: padding-box; font-size: 15px; } #filterChips { gap: 6px; }
-.ordnen { display: flex; justify-content: space-between; margin: 0 0 8px; } .ordnen button { min-height: 44px; font-size: 14px; font-weight: 700; color: var(--talg); } .ordnen button.on { color: var(--knochen); text-decoration: underline 2px var(--messing); text-underline-offset: 6px; }
+.ordnen { display: flex; justify-content: space-between; margin: 0 0 8px; } .ordnen button { min-height: 44px; min-width: 44px; font-size: 14px; font-weight: 700; color: var(--talg); } .ordnen button.on { color: var(--knochen); text-decoration: underline 2px var(--messing); text-underline-offset: 6px; }
 .grid .teiler { grid-column: 1 / -1; margin: 8px 0 -8px; padding-top: 14px; box-shadow: inset 0 1px 0 #46525780; color: var(--talg); font-size: 14.5px; } .grid .teiler b { display: block; font: 600 21px/1.15 var(--titel); color: var(--knochen); } .grid .empty { grid-column: 1 / -1; color: var(--talg); margin: 4px 0 0; }
 
 /* Deck benennen, Plätze erklärt */
@@ -57,10 +57,10 @@
 .pz { display: flex; gap: 14px; padding: 11px 0; box-shadow: inset 0 -1px 0 #46525766; } .pz i { flex: none; width: 34px; height: 40px; display: grid; place-items: center; font: 600 21px/1 var(--zahl); background: #3f484c; clip-path: polygon(0 0, 100% 0, 100% 74%, 50% 100%, 0 74%); padding-bottom: 5px; } .pz.rune i { background: #5b3f97; } .pz.hero i { background: #8a6632; } .pz.wild i { background: linear-gradient(110deg, #5b3f97 48%, #8a6632 52%); } .pz.zu { opacity: .55; } .pz b { font: 600 21px/1.1 var(--titel); } #sheet .pz small { display: block; margin-top: 2px; font-size: 14.5px; color: #cfc5af; } .pz.zeichen i { background: var(--messing); clip-path: none; width: 26px; height: 26px; margin: 4px; padding: 0; } .pz.zeichen .rune { background: var(--rune); } .plaetze .small { margin-top: 12px; }
 
 /* ---- Kartenblatt ---- */
-.kblatt { --rar: #aab6ba; position: relative; } #sheet:has(> .kblatt) { padding: 0; } .kblatt.r-selten, .rar-selten { --rar: #dc9763; } .kblatt.r-episch, .rar-episch { --rar: #bda2ee; } .kblatt.r-legendaer, .rar-legendaer { --rar: #f0cf86; } .kblatt.r-held, .rar-held { --rar: #eb9482; }
+.kblatt { --rar: #aab6ba; position: relative; } #sheet:has(> .kblatt) { padding: 0; } .kblatt.r-selten, .rar-selten { --rar: #dc9763; } .kblatt.r-episch, .rar-episch { --rar: #bda2ee; } .kblatt.r-legendaer, .rar-legendaer { --rar: #f0cf86; } .kblatt.r-held, .rar-held { --rar: #f0d29a; }
 /* Leiste über dem Gemälde: erst nur das Kreuz; ist das Bild weggescrollt, steht dort der Name */
 .bZu { position: sticky; top: 0; height: 0; z-index: 6; } .bZu > div { display: flex; align-items: center; justify-content: space-between; height: 58px; padding: 0 4px 0 16px; } .bZu b { font: 600 25px/1 var(--titel); opacity: 0; transition: opacity .15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bZu .kreuz { color: var(--knochen); background: #0c0f10d9; clip-path: polygon(18% 0, 82% 0, 100% 18%, 100% 82%, 82% 100%, 18% 100%, 0 82%, 0 18%); }
-.kblatt.weg .bZu > div { background: linear-gradient(#262e32, #20272a); box-shadow: 0 1px 0 #0a0c0d, 0 2px 0 #465257, 0 8px 14px #0008; } .kblatt.weg .bZu b { opacity: 1; } .kblatt.weg .kreuz { background: none; color: var(--talg); }
+.kblatt.weg .bZu > div { background: linear-gradient(#262e32, #20272a); box-shadow: 0 1px 0 #0a0c0d, 0 2px 0 #465257, 0 8px 14px #0008; } .kblatt.weg .bZu b { opacity: 1; } .bName h3 { transition: opacity .15s; } .kblatt.weg .bName h3 { opacity: 0; } .kblatt.weg .kreuz { background: none; color: var(--talg); }
 .bBild { position: relative; height: clamp(214px, 40vh, 350px); overflow: hidden; background: #0c0f10; } .bBild img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%; } .bBild::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 46%, #171c1eb8 74%, #171c1e 99%), radial-gradient(120% 90% at 50% 34%, transparent 58%, #0c0f1099); }
 .bBild .kosten { position: absolute; z-index: 1; left: 12px; top: 12px; width: 52px; height: 56px; display: grid; place-items: center; padding-bottom: 2px; font: 600 33px/1 var(--zahl); color: #f4ead2; text-shadow: 0 1px 2px #000; background: radial-gradient(circle at 42% 34%, #4f7fc4, #23457f 58%, #14294f); clip-path: polygon(50% 0, 96% 26%, 96% 74%, 50% 100%, 4% 74%, 4% 26%); }
 .bName { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 4px; display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; text-shadow: 0 2px 6px #000, 0 0 2px #000; } #sheet .bName h3 { margin: 0; padding: 0; font-size: 40px; line-height: .92; hyphens: auto; } #sheet .bName p { margin: 6px 0 0; color: #d9cfba; font-size: 15px; } .bName p b { margin-right: 9px; color: var(--rar); }
@@ -117,8 +117,8 @@
 .stueck.edel .card { animation: enthuellt .9s .1s both; } @keyframes enthuellt { 0%, 38% { filter: brightness(0) drop-shadow(0 0 0 #0000); } 52% { filter: brightness(2.2); } 100% { filter: none; } }
 .tInfo { min-height: 104px; padding: 6px 20px 0; text-align: center; } .tInfo.da > * { animation: nach .28s .12s both; } .tInfo h3 { font-size: 33px; } .tInfo p { margin: 6px 0 0; color: #cfc5af; } .tInfo p b { margin-right: 10px; color: var(--rar); } .tInfo .mal { font: 600 20px/1 var(--zahl); color: var(--knochen); } .tInfo .hin { font-weight: 700; color: var(--messing-h); } .tInfo .hin.moos { color: var(--moos); } .tInfo .hin.runeF { color: #cdb4f7; }
 .tBeute { display: flex; gap: 6px; min-height: 48px; margin: 8px 0 calc(var(--sab) + 58px); padding: 0 16px; overflow-x: auto; scrollbar-width: none; } .tBeute::-webkit-scrollbar { display: none; } .tBeute > span { flex: none; display: flex; align-items: center; gap: 7px; height: 48px; padding: 0 11px; font: 600 17px/1 var(--zahl); background: #0b0e0fd9; box-shadow: inset 0 0 0 1px #46525780; animation: nach .25s both; } .tBeute > .k { padding-left: 0; } .tBeute img { width: 38px; height: 48px; object-fit: cover; object-position: 50% 18%; } .tBeute .ico { font-size: 20px; }
-.ico.joker.r-selten { color: #dc9763; } .ico.joker.r-episch { color: #bda2ee; } .ico.joker.r-legendaer { color: #f0cf86; } .ico.joker.r-held { color: #eb9482; }
 
 /* Beute im Überblick */
 .beuteBlatt, .chest { text-align: left; } #sheet .chest h3 { padding: 0; } .beuteBlatt > .small { margin: 14px 0 0; }
 .loot { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 9px; padding: 2px 3px 4px; } .loot .item { text-align: center; font: 600 17px/1 var(--zahl); } .loot .item > span { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 8px; } .loot .shardItem { color: #d6c6f4; } .loot .goldItem { grid-column: span 2; display: flex; align-items: center; gap: 12px; min-height: 54px; margin: -8px 0 0; box-shadow: inset 0 -1px 0 #46525780; } .loot .goldItem > span + span { display: block; margin: 0; text-align: left; } .loot .goldItem b { display: block; font: 600 22px/1 var(--zahl); } #sheet .loot .goldItem small { display: block; margin-top: 2px; font: 500 13px/1.1 var(--text); color: var(--talg); } .loot .goldItem.breit { grid-column: 1 / -1; } .loot .goldItem .ico { font-size: 27px; }
+@media (max-height: 700px) { .bBild { height: 196px; } .bBild .kosten { width: 46px; height: 50px; font-size: 29px; } .stueck .card { width: 21vh; } }

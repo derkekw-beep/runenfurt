@@ -42,10 +42,12 @@ def schild_vor(fn, weit):
 def bau():
     zuege = Gesicht().kantig(.5).wangen(.5, .3).nase(.1, .2, .15)
     fig = Mensch('mann', hoehe=1.8, haut=S.haut('#b08468', '#95553f', '#54382a', .5, .7, falten=.3), formen=zuege, masse={
-        'kopf': 1.16, 'hals': (.8, 1.1), 'hand': 1.3, 'oarm': (.97, 1.18), 'uarm': (.97, 1.18), 'brust': (.98, 1.10, 1.12), 'schluessel': (1.08, 1.1),
+        'kopf': 1.16, 'hals': (.8, 1.1), 'hand': 1.3, 'oarm': (.97, 1.18), 'uarm': (.97, 1.18), 'brust': (.98, 1.10,
+            1.12), 'schluessel': (1.08, 1.1),
         'oschenkel': (.88, 1.14), 'uschenkel': (.88, 1.18), 'fuss': 1.22})
     f = fig.h / 1.8
-    kt, eis, leder, leinen = S.kette(), S.eisen(farbe='#8f9398', dunkel='#474a4e', rost=.65), S.leder('#3d291b'), S.tuch('#8a7c62', '#4a3f2e', boden=.4)
+    kt, eis = S.kette(), S.eisen(farbe='#8f9398', dunkel='#474a4e', rost=.65)
+    leder, leinen = S.leder('#3d291b'), S.tuch('#8a7c62', '#4a3f2e', boden=.4)
     fig.teil('augen', fig.augen, S.auge('#4a4236', '#b9ae98'))
     # Beine, Steppschoß, Kettenärmel
     hose(fig, S.tuch('#4a4136', '#231d16', boden=.3), .014, 1.9)
@@ -60,7 +62,9 @@ def bau():
     schulterplatte(fig, eis, .100, 2, hoch=.004)
     fig.teil('gurt', fig.guertel(.590, .050, .014, ab=.046), leder)
     trage(fig, 'huefte', [('schnalle', kasten(.060, .014, .060, .006), S.bronze())], vorn(fig, .59, .062), f)
-    trage(fig, 'huefte', [('tasche', kasten(.13, .06, .12, .02), leder), ('lasche', kasten(.135, .020, .070, .008).verschoben(0, .035, .030), S.leder('#55392a'))], (-.09 * f, .165 * f, fig.z(.545)), f)
+    trage(fig, 'huefte', [('tasche', kasten(.13, .06, .12, .02), leder),
+                          ('lasche', kasten(.135, .020, .070, .008).verschoben(0, .035, .030), S.leder('#55392a'))],
+                          (-.09 * f, .165 * f, fig.z(.545)), f)
     # Kettenhaube und Kesselhut
     helm(fig, 'haube', kt, zu=1.1)
     haube, (m, h) = fig.teile[-1], kopfmass(fig)
@@ -79,7 +83,8 @@ def bau():
     gang = A.gehen(ruhe, 28, 40, vorlage=4, wiegen=2, rahmen=.02)
     stoss = A.stich(ruhe, zurueck=(.28, .20, .12), vor_=(.02, -.96, .12), stiel=(-.04, -1, -.10), dreh=22)
     stoss = schild_vor(stoss[0], lambda t: .04 * t), schild_vor(stoss[1], lambda t: .04 + .20 * np.sin(np.pi * min(1, t * 1.1)))
-    sturm = Haltung(ruhe).rumpf(12, dreh=10).kopf(-6, dreh=-8).greif('R', (.30, -.22, -.30), (-.04, -1, .06)).greif('L', (.02, -.80, -.30), (0, .10, 1), pol=(1., .3, -.8))
+    sturm = Haltung(ruhe).rumpf(12, dreh=10).kopf(-6, dreh=-8).greif('R', (.30, -.22, -.30), (-.04, -1, .06)).greif('L', (.02, -.80, -.30),
+        (0, .10, 1), pol=(1., .3, -.8))
     lauf = A.gehen(sturm, 42, 78, vorlage=14, dreh=8, rahmen=.05, wind=.09)
     tod = sterben(fig, ruhe, 'hinten', ((.90, .05, -.12), (.10, -1, 0)), ((-.10, .55, .42), (0, 1, .1)))
     return Einheit(fig, 2.15, satz(ruhe, gang, stoss, tod, (4, 8, 4, 5, 6), lauf), schritt=.55)

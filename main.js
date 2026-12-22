@@ -40,7 +40,7 @@ if (params.get('safe')) { const [t, b] = params.get('safe').split(',').map(Numbe
 const SPEED = Math.min(40, Math.max(1, Number(params.get('speed')) || 1));
 const AUTO = LEVELS[params.get('auto')] ? params.get('auto') : null;
 
-const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = String(html).replace(/(\d) %/g, '$1&nbsp;%'); return e; };   // „6 %“ bricht nie um
 const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const dec = v => String(v).replace('.', ',');
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -101,7 +101,7 @@ function cardEl(id, opt = {}) {
   const cv = el('span', 'bild'), im = new Image(); art(id); im.src = artUrl(id); im.alt = ''; im.draggable = false; im.decoding = 'sync';
   cv.append(im); e.append(cv);
   if (c.type !== 'tower') e.append(el('span', 'cost', opt.cost != null ? opt.cost : c.mirror ? '+1' : c.cost)); // Türme kosten keine Kraft
-  e.append(el('span', c.name.length > 14 ? 'name xlang' : c.name.length > 11 ? 'name long' : 'name', c.name));
+  e.append(el('span', 'name', c.name));
   e.lastChild.style.setProperty('--n', Math.max(10, c.name.length));   // Schriftgröße nach Länge des Namens (stil/karten.css)
   if (opt.locked != null) { e.classList.add('locked'); e.append(el('span', 'lv', `Arena ${opt.locked + 1}`)); }
   else if (opt.lvl) e.append(el('span', 'lv', `<i>Stufe</i> ${opt.lvl}`));
@@ -110,8 +110,8 @@ function cardEl(id, opt = {}) {
     if (profile.cards[id]) { const u = P.upgradeInfo(profile, id); m.dataset.n = u.max ? '' : `${profile.cards[id].n}/${u.copies}`; }   // Stand im Balken (Karten-Reiter)
     if (opt.meter >= 1) e.classList.add('up');
   }
-  // Seltenheit: Rahmenfarbe und ein Stein oben in der Mitte (selten: Raute, episch: Doppelraute, legendär: Stern); Helden tragen ein Banner
-  if (rar === 'held') e.append(el('span', 'heroMark', 'Held')); else if (rar !== 'gewoehnlich') e.append(el('span', `rar ${rar}`, ''));
+  // Seltenheit zeigt der Rahmen (grund.css); Helden tragen dazu eine Krone
+  if (rar === 'held') e.append(el('span', 'heroMark', 'Held'));
   // Runenform: Zeichen unten links – blass mit Scherbenstand, solange sie noch nicht erweckt ist
   const rune = opt.rune === undefined ? (opt.locked == null && profile.cards[id] ? P.runeInfo(profile, id) : RUNES[id] ? { have: 0, need: P.RUNE_SHARDS, done: false } : null) : opt.rune;
   // Beschriftete Marken: „Rune“ violett, „Held“ gold; blass heißt: die Karte hat diese Form, sie ist aber noch nicht freigeschaltet
@@ -125,7 +125,7 @@ function cardEl(id, opt = {}) {
   const runeFx = opt.pips ? opt.pips.n >= opt.pips.of : !!(rune && rune.done && opt.locked == null);
   // opt.fx: der Aufrufer weiß es genauer (im Deck glänzt nur, was auf seinem Platz wirklich so spielt)
   const fx = opt.fx !== undefined ? opt.fx : c.hero && opt.locked == null ? 'held' : runeFx ? 'rune' : formFx ? 'form' : '';
-  if (fx) { e.classList.add('fx', `fx-${fx}`); cv.after(el('span', 'foil'), el('span', 'sparks'), el('span', 'fxRing')); }
+  if (fx) { e.classList.add('fx', `fx-${fx}`); cv.after(el('span', 'foil')); }
   if (opt.pips) { // Zyklen bis zur Runenform
     const row = el('span', 'pips');
     for (let i = 0; i < opt.pips.of; i++) row.append(el('i', i < opt.pips.n ? 'on' : ''));
@@ -174,7 +174,6 @@ function show(name) {
   if (TABS[name]) tab = name;
   for (const [k, s] of Object.entries(TABS)) s.hidden = k !== tab;
   for (const b of $('#nav').children) if (b.dataset.tab) b.classList.toggle('on', b.dataset.tab === tab);
-  $('#nav').style.setProperty('--i', TAB_ORDER.indexOf(tab));
   if (from !== tab) { // der neue Reiter gleitet aus der Richtung herein, in der er in der Leiste liegt
     const t = TABS[tab]; t.classList.remove('inL', 'inR'); void t.offsetWidth;
     t.classList.add(TAB_ORDER.indexOf(tab) > TAB_ORDER.indexOf(from) ? 'inR' : 'inL');
@@ -1197,7 +1196,7 @@ function bought(src, got) {
 }
 // Kasse der Kauf-Simulation: Angebot, Preis, deutlicher Hinweis – dann eine kurze „Zahlung“ und die Gutschrift
 function simCheckout(o, src) {
-  const d = el('div', 'kasse', `<h3>${o.pack ? o.name : `${fmt(o.give[0].n)} Runensplitter`}</h3>`);
+  const d = el('div', 'kasse', `<h3>${o.name}</h3>`);
   for (const r of o.give) { const pt = rewardParts(r, profile.arena); d.append(el('div', 'mile lose', `<span class="wb">${pt.ico}</span><span class="what">${pt.name}</span>`)); }
   d.append(el('div', 'kasseSumme', `<span>Zu zahlen</span><b>${P.euro(o.cents)}</b>`), el('p', 'small', 'Das ist nur gespielt. Es wird kein Geld abgebucht und nichts gespeichert außer der Summe in deinem Profil.'));
   const btns = el('div', 'btns'), no = el('button', 'btn', 'Abbrechen'), yes = el('button', 'btn primary', 'Kaufen (gespielt)');
@@ -1990,7 +1989,7 @@ function updateHud(force) {
       B.hand[i] = key;
       const e = cardEl(id, { lvl: S.levels[id] || sim.STD_LEVEL, rune: null, pips: R ? { n: Math.min(R.cycles, S.cycle[id] || 0), of: R.cycles } : null, cost: echo ? (Number.isFinite(price) ? price : '?') : null, ability: CARDS[id].hero ? CARDS[id].ability : S.forms.has(id) ? HERO_FORMS[id].ability : null });
       if (S.forms.has(id)) e.classList.add('hero');
-      if (echo && S.last) e.querySelector('.name').textContent = `↺ ${CARDS[S.last].name}`;
+      if (echo && S.last) { const n = e.querySelector('.name'); n.textContent = `Wie ${CARDS[S.last].name}`; n.style.setProperty('--n', n.textContent.length); }
       e.dataset.i = i;
       if (!force && fresh) e.classList.add('new');
       if (hand.children[i]) hand.replaceChild(e, hand.children[i]); else hand.append(e);
@@ -2151,7 +2150,7 @@ function finishBattle() {
   sfx(art3 === 'sieg' ? 'win' : art3 === 'nieder' ? 'lose' : 'draw');
   // Urteil
   const wort = w === 0 ? 'Sieg' : w === 1 ? 'Niederlage' : 'Unentschieden';
-  const wo = m ? m.name : P.ARENAS[B.arena].name, wer = `gegen ${esc(B.foe)}`;
+  const wo = m ? m.name : P.ARENAS[B.arena].name, wer = `Gegner: ${esc(B.foe)}`;
   const kopf = el('header', 'abrKopf', `${gemaelde(B.arena)}<div class="abrUrteil"><p class="abrOrt"><b>${wo}</b>${wer}</p><h3 class="${wort.length > 11 ? 'lang' : wort.length > 7 ? 'mittel' : ''}" data-t="${wort}">${wort}</h3></div>`);
   const kronenZeigen = !(m && !ich && !er);
   if (kronenZeigen) kopf.append(el('div', 'abrKronen', [[ich, 'me', 'Du'], [er, 'foe', esc(B.foe)]].map(([n, c, name]) => `<span class="${c}" aria-label="${name}: ${n} ${n === 1 ? 'Krone' : 'Kronen'}">${[0, 1, 2].map(i => `<i class="ico crown${i < n ? ' on' : ''}" style="--k:${i}"></i>`).join('')}<small>${name}</small></span>`).join('')));

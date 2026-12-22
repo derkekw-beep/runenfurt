@@ -5,8 +5,8 @@ from kit.bauwerk import quaderschutt, rundmauer
 BELICHTUNG = 1.5
 
 
-def stein_(): return marmor('#a9a9a6', '#4a4b50', '#37363a')
-def messing(): return S.eisen('#a88a50', '#4a3a20', .5, .45, 1., .6)
+def stein_(): return marmor('#8d8c88', '#3c3c40', '#2f2d2c')
+def messing(): return S.eisen('#8a7040', '#332a1a', .9, .5, 1., .4)
 def kupfer(): return S.eisen('#5f786f', '#2b3734', .55, .62, .6, .5)
 
 
@@ -88,15 +88,15 @@ def einlagen():
 
 
 def bau(sc):
-    licht(sc, '#c3d2f6', 4.4, ('#5a6c98', '#23283a', 1.15), winkel=1.6, gegen=('#7d94c8', .8))
+    licht(sc, '#d3dcf2', 4.4, ('#66728f', '#2a2c36', 1.2), winkel=1.6, gegen=('#8a9ac2', .7))
     hoehe = lambda X, Y: rauh(X, Y, .45, 1) * (.03 + .10 * np.clip(draussen(X, Y), 0, 3)) + flussbett(X, Y)
     terrasse = lambda X, Y: glattstufe(-.05, .2, rauh(X, Y, .35, 8)) * glattstufe(.3, 1., draussen(X, Y))
     zonen = lambda X, Y: np.stack([np.maximum(wege(X, Y, 1.3), .85 * terrasse(X, Y)) * glattstufe(-.42, -.15, rauh(X, Y, .5, 12)), ufer(X, Y, .8), plaetze(X, Y)], -1)
     z = gelaende(sc, hoehe, zonen, [
-        lage('withered_grass', 5., '#8d97a4', .60, .30, .8),
-        lage('stone_pathway', 4.2, '#c4cbd8', 1.0, .16, .7, rauheit=.6),
+        lage('withered_grass', 5., '#a4a59f', .64, .40, .8),
+        lage('stone_pathway', 4.2, '#c8cad0', .98, .16, .7, rauheit=.6),
         lage('rock_ground_02', 4., '#98a0ae', .85, .20, 1.),
-        lage('monastery_stone_floor', 3.6, '#cfd6e4', 1.75, .14, .5, rauheit=.5)])
+        lage('monastery_stone_floor', 3.6, '#cdd0d8', 1.6, .14, .5, rauheit=.5)])
     wasser(sc, '#060a14', '#1c2840', welle=.7)
     for i, x in enumerate((-5.5, 5.5)):
         bruecke(sc, x, i + 3)
@@ -112,17 +112,17 @@ def bau(sc):
     reihe = [(g * 10.6, y) for g in (-1, 1) for y in np.r_[np.arange(-22.6, -2., 1.95), np.arange(2.6, 23., 1.95)]] + [(x, 18.0) for x in (-9., -4.2, 4.6, 9.1)] + [(x, -18.4) for x in np.arange(-8.4, 9, 2.1)]
     for x, y in reihe:
         q = rg.uniform()
-        if q > .18:
-            zeige(sc, ganz if q > .74 else stumpf[int(rg.integers(4))], (x, y, 0), rg.uniform(0, 360), 1., (rg.normal() * 1.5, rg.normal() * 1.5))
+        if q > .30:
+            zeige(sc, ganz if q > .80 else stumpf[int(rg.integers(4))], (x, y, 0), rg.uniform(0, 360), 1., (rg.normal() * 1.5, rg.normal() * 1.5))
     trommel = form(saeule(1.1, .24, 9).verschoben(0, 0, -.4).gedreht('x', 90).verschoben(0, 0, .22), st)
     for p in orte(26, z, lambda X, Y: (draussen(X, Y) > .8) * (draussen(X, Y) < 4) * (np.abs(Y) > 2.2) * (np.hypot(X - .4, Y - 20.6) > 4), 5, 1.6):
         zeige(sc, trommel, p, rg.uniform(0, 360), rg.uniform(.7, 1.1), (rg.normal() * 4, 0))
     # Feldrand: flache Stufe aus Marmorblöcken, vielfach ausgebrochen
-    bloecke = [form(kasten(l, .42, .24, .04).genarbt(.012, 4., i), st) for i, l in enumerate((.9, 1.15, .7))]
+    bloecke = [form(kasten(l, .40, .20, .05).genarbt(.030, 3., i), st) for i, l in enumerate((.62, 1.2, .40))]
     rahmen = [(x, g * 16.5, 0) for g in (-1, 1) for x in np.arange(-9., 9.4, 1.16)] + [(g * 9.5, s * y, 90) for g in (-1, 1) for s in (-1, 1) for y in np.arange(2.5, 16.2, 1.16)]
     for x, y, d in rahmen:
-        if rg.uniform() > .20:
-            zeige(sc, bloecke[int(rg.integers(3))], (x, y, .08), d + rg.normal() * 3, 1., (rg.normal() * 2.5, rg.normal() * 2.5))
+        if rg.uniform() > .32:
+            zeige(sc, bloecke[int(rg.integers(3))], (x + rg.normal() * .10, y + rg.normal() * .07, rg.uniform(-.04, .06)), d + rg.normal() * 9, 1., (rg.normal() * 5, rg.normal() * 5))
     rand = lambda ab: (lambda X, Y: (draussen(X, Y) > ab) * (np.abs(Y) > 1.9) * (np.hypot(X - .4, Y - 20.6) > 3.4))
     streue(sc, [[(quaderschutt(.6, 9, i, .14, (.44, .30, .24)), st)] for i in range(4)], orte(40, z, rand(.5), 1, 1.4), (.5, 1.), 5)
     streue(sc, gras(('#525a5a', '#9aa294'), hoch=.32, halme=22, weit=.18), orte(2600, z, lambda X, Y: rand(.1)(X, Y) * .75, 5), (.6, 1.5))
@@ -133,11 +133,11 @@ def bau(sc):
     streue(sc, kiesel(6, S.fels('#83868c', '#3d4048', 0., 2.)), orte(420, z, lambda X, Y: .08 * ruhig(X, Y) + .9 * ufer(X, Y, .5), 11), (.03, .08), 20)
 
 
-def sterne(n=520, saat=2, weit=340.):
+def sterne(n=900, saat=2, weit=340.):
     """Sterne als winzige Kugeln weit hinter allem: so verdecken Bauten sie richtig."""
     rg = np.random.default_rng(saat)
     w, h = np.radians(rg.uniform(20, 160, n)), np.radians(rg.uniform(3, 46, n))
-    k = [kugel(q, 6, 4, (weit * np.cos(a) * np.cos(b), weit * np.sin(a) * np.cos(b), weit * np.sin(b))) for a, b, q in zip(w, h, .20 + .60 * rg.uniform(0, 1, n) ** 5)]
+    k = [kugel(q, 6, 4, (weit * np.cos(a) * np.cos(b), weit * np.sin(a) * np.cos(b), weit * np.sin(b))) for a, b, q in zip(w, h, .26 + .75 * rg.uniform(0, 1, n) ** 5)]
     return summe(k)
 
 
@@ -148,21 +148,22 @@ def buehne(sc):
     ding(sc, kuppel(7.4, 5.2, (150, 330), 5, 20), (11.8, 28.5, -.2), 0)
     ding(sc, [(ringkugel(4.6), messing())], (11.0, 27.5, 2.6), 24)
     ding(sc, [(sternrohr(9., .72), messing())], (17.2, 24.4, 3.4), -30)
-    for i, (x, y, h, b) in enumerate([(-2.75, -5.9, 5.4, False), (-7.0, 15.4, 6.4, False), (-6.6, 20.4, 6.4, False), (-6.2, 25.4, 4.6, True), (-3.4, 29., 6., False), (.6, 26.6, 5.2, True), (9.4, 13.4, 3.2, True), (11.8, 16.4, 5.4, False)]):
+    for i, (x, y, h, b) in enumerate([(-2.70, -5.9, 7.6, False), (-7.0, 15.4, 6.4, False), (-6.6, 20.4, 6.4, False), (-6.2, 25.4, 4.6, True), (-3.4, 29., 6., False), (.6, 26.6, 5.2, True), (9.4, 13.4, 3.2, True), (11.8, 16.4, 5.4, False)]):
         ding(sc, [(saeule(h, .52, i, b), st)], (x, y, -.1), i * 31)
     ding(sc, [(kasten(9.2, 1.3, .55, .08), st), (kasten(9.6, 1.6, .22, .05), st)], (-6.8, 17.9, 6.75), 94)
-    ding(sc, [(saeule(3.6, .5, 11).verschoben(0, 0, -.5).gedreht('x', 90).verschoben(0, 0, .5), st)], (-4.6, -6.2, 0), 62)
+    ding(sc, [(saeule(3.6, .5, 11).verschoben(0, 0, -.5).gedreht('x', 90).verschoben(0, 0, .5), st)], (-3.0, -6.7, 0), 68, .72)
     ding(sc, [(kasten(170, 60, .2), S.fels('#3e4348', '#1c1f24', .1, .25))], (0, 55, -.35))
     hell = S.glatt('#ffffff', 1.)
     ding(sc, [(sterne(), hell)], (-7.4, -11.8, 3.))
 
 
 def nachthimmel(r, x, y):
-    r = mondscheibe(r, x, y, (.735, .165), .052)
+    r = ohne_naht(r)
+    r = mondscheibe(r, x, y, (.735, .165), .060)
     r = nebelband(r, x, y, .385, .026, '#6d80ab', .50, 2)
-    return tonung(r, '#0e1424', '#cddcfa', .28)
+    return kraeftiger(tonung(r, '#0e1424', '#cddcfa', .28), 1.25, 1.05)
 
 
 GEMAELDE = dict(auge=(-7.4, -11.8, 3.0), blick=(.6, 12., -2.5), brenn=28, belichtung=1.7,
                 himmel=('#0f1730', '#4a5f92'), wolken=('#121a30', '#7d92c4', .40), berge=(('#2c3a5e', .06), ('#1f2a47', .035)),
-                dunst=('#55699c', 12., 70., .85), sonne=(.735, .165, .064, '#dfe8ff', 5.), nachher=nachthimmel)
+                dunst=('#55699c', 12., 70., .85), sonne=(.735, .165, .064, '#dfe8ff', 3.3), nachher=nachthimmel)

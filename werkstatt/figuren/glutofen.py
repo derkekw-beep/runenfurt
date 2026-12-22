@@ -60,7 +60,7 @@ def bau():
         x, z = np.sin(np.radians(a)) * .285, mitte + .03 + np.cos(np.radians(a)) * .20
         s.neu('brust', kasten(.085, .15, .105, .014).gedreht('y', a).verschoben(x, -np.sqrt(max(.01, (radius(z) + .035) ** 2 - x * x)) + .01, z), ziegel[1])
     # Innenraum
-    w.starr('innen', drehteil([(.0, .44)] + [(r - .055, z) for z, r in PROFIL], 34, deckel=False), 'brust', S.lava('#1b1412', '#d83c08', 5., 2.6, .05), schwung=verloeschen)
+    w.starr('innen', drehteil([(.0, .44)] + [(r - .055, z) for z, r in PROFIL], 34, deckel=False), 'brust', S.lava('#1a1210', '#d03206', 15., 2.6, .13), schwung=verloeschen)
     kohle = summe(stein((.07, .06, .05), i, .5, 10).verschoben(x, y, z) for i, (x, y, z) in enumerate(((-.17, -.33, .65), (-.06, -.36, .64), (.06, -.37, .65), (.17, -.33, .64), (-.11, -.28, .70), (.02, -.29, .71), (.12, -.27, .70), (0, -.22, .76))))
     w.starr('glutbett', kugel((.30, .20, .20), 22, 14, (0, -.20, .76)).genarbt(.05, 6) + kohle, 'brust', glut, schwung=verloeschen)
     # Rost: Eisenzähne unten fest, oben an der Klappe

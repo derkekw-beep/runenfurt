@@ -7,9 +7,9 @@ RI = [0, 45, 90, 135, 180, 225, 270, 315]
 def _proj(v, w):
     """Punkte (Meter, Figur) bei Drehung w → Bildebene der Kamera (x rechts, y oben), in Metern."""
     a = math.radians(w); x = v[:, 0] * math.cos(a) - v[:, 1] * math.sin(a); y = v[:, 0] * math.sin(a) + v[:, 1] * math.cos(a); return x, v[:, 2] * math.cos(B.EL) + y * math.sin(B.EL)
-def bildfolge(name, e, ziel, proben=16, faeden=0, breite=2048, nur=None):
+def bildfolge(name, e, ziel, proben=8, faeden=0, breite=2048, nur=None):
     """(Szene vorher mit bild.neu anlegen.) Rendert alle Bewegungen einer Einheit und schreibt sie im Format der Engine nach ziel."""
-    t0 = time.time(); sc = bpy.context.scene; sc.cycles.samples = proben; sc.render.use_persistent_data = True; fig = e.fig; k = e.groesse / fig.h; ppm = e.ppu * k; frames = {}; plan = []
+    t0 = time.time(); sc = bpy.context.scene; sc.cycles.samples = proben; sc.render.use_persistent_data = True; B.sparsam(sc); fig = e.fig; k = e.groesse / fig.h; ppm = e.ppu * k; frames = {}; plan = []
     for an, (n, fn) in e.anims.items():
         if nur and an not in nur: continue
         kreis = an in ('idle', 'walk', 'run'); ri = [45, 135, 225, 315] if an == 'die' else RI

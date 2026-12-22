@@ -76,12 +76,12 @@ def toter_baum(ort, k=1., saat=4):
     return summe(T).genarbt(.010, 9, saat).skaliert(k).verschoben(*ort)
 
 
-def friedhof(kaputt):
+def friedhof(kaputt, baum=True):
     st = S.fels('#7a766c', '#38352d', .45)
     steine_ = summe([grabstein((-1.02, -.46), 0, .62, 16, (-7, -8), 1), grabstein((-.74, -.98), 3, .66, 6, (-10, 4), 5), grabstein((1.06, -.32), 1, .60, -14, (4, 12), 2), grabstein((.78, -.92), 0, .58, -10, (-8, 6), 3), grabstein((-1.12, .28), 2, .58, 22, (5, -6), 4)][:4 if kaputt else 5])
     erde = S.fels('#4c3e2c', '#231a10', 0., 3., .2)
     huegel = summe([stein((.17, .30, .10), i, .3, 16).gedreht('z', w).verschoben(x, y, .0) for i, (x, y, w) in enumerate(((-.94, -.70, 8), (1.04, -.60, -8), (-1.02, .06, 12)))])
-    T = [(steine_, st), (huegel.genarbt(.02, 9), erde), (toter_baum((.98, .66, 0), .92), S.holz('#4a4036', '#1c1610', alt=.7))]
+    T = [(steine_, st), (huegel.genarbt(.02, 9), erde), (toter_baum((0, 0, 0), .92).gedreht('x', 0 if baum else -80).gedreht('z', 0 if baum else 50).verschoben(.98, .66, 0 if baum else .06), S.holz('#4a4036', '#1c1610', alt=.7))]
     T += aufbruch((.40, -1.02), .17, 3, .07)
     arm = rohr([(.40, -1.00, -.02), (.41, -1.01, .13), (.38, -1.05, .27)], [.022, .017, .020], 7, 10)
     finger = summe([rohr([(.38, -1.05, .27), (.38 + np.cos(w) * .035, -1.05 + np.sin(w) * .03, .335), (.38 + np.cos(w) * .065, -1.07 + np.sin(w) * .05, .37 - .02 * (i % 2))], [.010, .008, .004], 5, 7) for i, w in enumerate(np.linspace(-.4, 3.6, 5))])
@@ -95,7 +95,7 @@ def koerper(z):
     if z == 'truemmer':
         T += [(quaderschutt(.80, 34, 6, .26, (.32, .22, .18)), MAUER()), (summe([kasten(.40, .36, .07, .018).gedreht('x', a).gedreht('y', b).gedreht('z', c).verschoben(x, y, h) for x, y, h, a, b, c in ((-.42, .20, .32, 20, -14, 20), (.30, .34, .34, -18, 12, 50), (.52, -.22, .18, 8, 24, -20), (-.10, -.18, .36, -24, 8, 70), (-.62, -.42, .14, 6, -18, 35))]), PLATTEN())]
         T += [(kasten(.22, .24, .74, .035).gedreht('x', 84).gedreht('z', 34).verschoben(.26, -.72, .16) + kasten(.22, .24, .50, .035).gedreht('x', 90).gedreht('z', -52).verschoben(-.62, -.72, .13), GLATT()), (schaedel((.0, -.52, .36), 16, 1.75, -20), S.fels('#a39c8a', '#544d40', .1)), (plane(.44, .16, 5, streck=(1.25, .75)).verschoben(-.06, .10, .30), TEAM())]
-        return T + friedhof(True)[:3] + [(schaedel((-.42, -1.08, .08), -20, 1.0) + schaedel((.62, -1.0, .08), 30, 1.0) + summe([knochenstueck((x, y, .04), (x + .14, y + .06, .05), .012) for x, y in ((-.2, -.98), (.3, -1.08), (.8, -.62))]), S.knochen())]
+        return T + friedhof(True, False)[:3] + [(schaedel((-.42, -1.08, .08), -20, 1.0) + schaedel((.62, -1.0, .08), 30, 1.0) + summe([knochenstueck((x, y, .04), (x + .14, y + .06, .05), .012) for x, y in ((-.2, -.98), (.3, -1.08), (.8, -.62))]), S.knochen())]
     kaputt = z == 'schaden'
     T += gruft(kaputt) + friedhof(kaputt)
     T.append((steine((0, 0), 1.3, 22, (.025, .06), 5, .02), PLATTEN()))

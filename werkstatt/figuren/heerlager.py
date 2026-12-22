@@ -68,14 +68,14 @@ def rammbock(kaputt):
 
 def zeichen(kaputt):
     """Zwei hohe Feldzeichen, Sturmleitern an der Palisade, Köpfe auf Spießen."""
-    T = standarte((-1.02, -.10), 1.92, .56, 1.12, -8, 3, True, -3, .05) + ([] if kaputt else standarte((1.18, -.16), 1.70, .50, .96, 10, 7, True, 4, .05))
+    T = standarte((-1.02, -.10), 1.92, .56, 1.12, -8, 3, True, -3, .05) + ([] if kaputt else standarte((1.18, -.16), 1.70, .50, .96, 10, 7, False, 4, .05))
     for i, (x, y, w) in enumerate(((-.62, .92, 24), (-.42, 1.00, 12))):
-        leiter = summe([stamm((s * .12, 0, 0), (s * .10, 0, 1.55), .022, 0, i) for s in (-1, 1)] + [zylinder((-.13, 0, h), (.13, 0, h), .014, n=6) for h in np.linspace(.14, 1.42, 8)])
+        leiter = summe([stamm((s * .12, 0, 0), (s * .10, 0, 1.36), .022, 0, i) for s in (-1, 1)] + [zylinder((-.13, 0, h), (.13, 0, h), .014, n=6) for h in np.linspace(.14, 1.24, 7)])
         T.append((leiter.gedreht('x', -14).gedreht('z', w).verschoben(x, y + .14, 0), ALTHOLZ()))
     for i, (x, y, h) in enumerate(((-.30, -1.02, .74), (.20, -1.10, .66))):
         if kaputt and i: continue
         T += [(zylinder((x, y, 0), (x, y, h), .018, .012, 7), HOLZ()), (schaedel((x, y - .01, h + .02), -14 + 30 * i, 1.1), S.knochen())]
-    T += an(schild('dreieck', .95), (-1.00, -.62, .25), -26, 1., (-22, 0))
+    T += an(schild('dreieck', .95), (-.14, -.66, .25), 10, 1., (-24, 0))
     return T
 
 

@@ -6,7 +6,7 @@ QUADER = dict(farbe='#aaa89f', dunkel='#6e6c68', skala=.9, riss=.35)
 
 
 def hoehe(X, Y):
-    seite = glattstufe(.9, 4.2, np.abs(X) - 9.9 + rauh(X, Y, .4, 61) * .8) * glattstufe(23, 20, Y)
+    seite = glattstufe(.9, 4.2, np.abs(X) - 9.9 + rauh(X, Y, .4, 61) * .8) * glattstufe(23, 20, Y) * glattstufe(1.5, 3.6, np.abs(Y))
     unten = glattstufe(1.6, 5.5, -Y - 16.5 + rauh(X, Y, .4, 62) * 1.0)
     grob = (rauh(X, Y, .35, 63) + rauh(X, Y, 1.1, 64) * .5)
     return rauh(X, Y, .5, 8) * .04 - 7.5 * np.maximum(seite, unten) + grob * 1.3 * np.maximum(seite, unten) * (1 - np.maximum(seite, unten) * .3) + flussbett(X, Y, .75, 14)
@@ -33,16 +33,22 @@ def quaderbruecke(sc, x, saat):
     ding(sc, [(summe(L), S.schwarzstahl()), (summe(F), S.glut('#ff9a3a', '#ffe0a0', 5.))], (x, 0, 0))
 
 
-def schneeflecken(n=5):
-    """Angetaute Schneereste mit ausgefransten Rändern."""
-    r = []
-    for i in range(n):
-        g = np.linspace(-1, 1, 34)
-        X, Y = np.meshgrid(g, g * .7, indexing='ij')
-        d = np.hypot(X, Y / .7) + fraktal(np.stack([X, Y, X * 0 + i * 3], -1).reshape(-1, 3), 1.7, 5, i).reshape(X.shape) * .55
-        f = gitter(np.stack([X, Y, .10 * np.clip(.75 - d, 0, 1) ** .5 - .008], -1))
-        r.append([(f.teil((d < .78).ravel()), schnee('#cdd6de', '#93a6ba'))])
-    return r
+@S._merk
+def altschnee():
+    """Angetauter Schnee: zum Rand hin löchrig und dünn."""
+    b = S.Bau('altschnee')
+    r = b.n('ShaderNodeVectorMath', {0: b.n('ShaderNodeMapping', {0: b.ort(), 3: (1, 1, 0)}).outputs[0]}, operation='LENGTH').outputs['Value']
+    w = b.n('ShaderNodeNewGeometry').outputs['Position']
+    n, f = b.rausch(1.1, 6, .62, .3, w), b.rausch(7, 4, .6, 0, w)
+    d = b.math('ADD', r, b.math('MULTIPLY', b.math('SUBTRACT', b.math('ADD', b.math('MULTIPLY', n, .8), b.math('MULTIPLY', f, .2)), .5), 2.1))
+    c = b.misch(b.stufe(d, .2, .8), '#bcc7d2', '#8d9aa8')
+    return b.fertig(b.misch(b.stufe(f, .45, .7, 0, .4), c, '#7c8894'), .75, relief=b.math('ADD', n, b.math('MULTIPLY', f, .3)), relief_staerke=.5, relief_weit=.05, alpha=b.stufe(d, .86, .50))
+
+
+def schneeflecken():
+    """Flach aufliegende Schneereste für streue."""
+    g = np.linspace(-1, 1, 11)
+    return [[(gitter(np.array([[(a, b * .8, .05 * (1 - max(abs(a), abs(b)) ** 2)) for b in g] for a in g])), altschnee())]]
 
 
 def viadukt(l=40., h=14., n=6, t=2.6, pfeiler=.26):
@@ -60,11 +66,12 @@ def viadukt(l=40., h=14., n=6, t=2.6, pfeiler=.26):
 def bau(sc):
     tageslicht(sc, '#fff2e0', 4.6, (-9, -7, 15), 1.6, ('#8fb0d8', '#5a5850', .95), ('#a8c8f4', .8))
     z = gelaende(sc, hoehe, zonen, [
-        lage('withered_grass', 5.5, '#a5aa8c', .72, .55, .8),
+        lage('withered_grass', 5.5, '#b2bcb0', .80, .38, .8),
         lage('cobblestone_floor_08', 3.4, '#c0beb8', .76, .30, .8, .85, .85),
         lage('gray_rocks', 5.0, '#b0b4ba', .78, .35, 1.),
         lage('cobblestone_floor_08', 2.5, '#aeb0b4', .62, .22, .9)], bruch=.6)
-    wasser(sc, '#12303a', '#4f7680')
+    wasser(sc, '#10242a', '#33494b')
+    wasser_matt(.55)
     for i, x in enumerate((-5.5, 5.5)):
         quaderbruecke(sc, x, i)
     st = S.fels(**QUADER)
@@ -85,10 +92,10 @@ def bau(sc):
         ding(sc, tuchbahn((0, 0, 0), .8, 2.3, 0, '#46566e', i, True, .3), (x, 17.62, 4.1))
     # Schneereste im Schatten der Mauern und auf den Felsen
     flecken = schneeflecken()
-    streue(sc, flecken, [(x, y, .02) for x, y in ((-8.9, 14.8), (-8.7, 5.4), (-9.0, -6.6), (-8.6, -14.2), (8.7, 12.6), (8.8, -11.8), (-2.6, 16.1), (6.9, 16.0), (2.8, -16.3), (-6.6, -16.3))], (.7, 1.2), 0, 1)
-    streue(sc, flecken, orte(90, z, lambda X, Y: (draussen(X, Y) > 1.) * (hoehe(X, Y) < -.3), 4, 1.2) + (0, 0, .06), (.9, 2.4), 10, 2)
+    streue(sc, flecken, [(x, y, .03) for x, y in ((-8.7, 14.6), (-8.9, 5.0), (-8.9, -6.4), (-8.4, -14.6), (8.8, 12.4), (8.8, -13.8), (-3.4, 15.9), (4.6, -16.2))], (1.2, 2.2), 0, 1)
+    streue(sc, flecken, orte(90, z, lambda X, Y: (draussen(X, Y) > 1.) * (hoehe(X, Y) < -.3), 4, 1.2) + (0, 0, .10), (1.6, 3.6), 10, 2)
     block = felsen(5, S.fels('#83868b', '#44474c', 0., .8), .8, .8)
-    streue(sc, [mit_schnee(v, .08, .62) for v in block[:3]] + block, orte(150, z, lambda X, Y: (draussen(X, Y) > 1.2) * (Y < 18), 5, .8), (.25, 1.1), 14)
+    streue(sc, [mit_schnee(v, .08, .62) for v in block[:3]] + block, orte(150, z, lambda X, Y: (draussen(X, Y) > 1.2) * (Y < 18) * ((np.abs(X) > 6) | (Y < 0)), 5, .8), (.25, 1.1), 14)
     streue(sc, block, orte(26, z, lambda X, Y: (np.abs(np.abs(Y) - 1.15) < .2) * (np.abs(np.abs(X) - 5.5) > 1.8) * (np.abs(X) < 9.5), 6, .6), (.12, .28), 12)
     streue(sc, tanne(4, 2.0, .85, ('#26342c', '#4a5c46', '#0e1610')), orte(36, z, lambda X, Y: (draussen(X, Y) > 1.3) * (hoehe(X, Y) < -.8), 7, 1.3), (.6, 1.25), 10)
     streue(sc, gras(('#6a6c46', '#a8a678'), hoch=.13, halme=18, weit=.2), orte(1500, z, lambda X, Y: innen(X, Y, .1) * (rauh(X, Y, .45, 7) > .0) * (1 - wege(X, Y, 1.5)) * (1 - plaetze(X, Y, 2., 2.7)) * (np.abs(Y) > 1.4)), (.6, 1.2))
@@ -103,7 +110,7 @@ def kaltluft(r, x, y):
 GEMAELDE = dict(
     auge=(-2.0, -15., 8.), blick=(.5, 6., .8), brenn=21,
     himmel=('#3a5a86', '#b4c6d6'), wolken=('#6f8199', '#e6e4dc', .50),
-    berge=(), dunst=('#a9bfd4', 26., 170., .80),
+    berge=(), dunst=('#a9bfd4', 20., 130., .84),
     sonne=(.10, .10, .16, '#fff0d0', .45), belichtung=1.05, nachher=kaltluft)
 
 
@@ -112,16 +119,14 @@ def buehne(sc):
     fernland(sc, tal, zonen, [lage('gray_rocks', 14., '#b0b4ba', .7, .3)] * 4)
     fels_ = bergstoff('#6c7078', '#383d45', '#cfd9e4', '#7f98b6', .62, -9., .35)
     schnee_ = bergstoff('#5f6a7a', '#333c49', '#d9e2ea', '#7f9abc', .42, 8., .10)
-    # Der Burgfels mit abgeflachter Kuppe
-    fuss = bergmassiv(54, 34, 34, 6, (220, 140), 1.6)
-    fuss.v[:, 2] = np.where(fuss.v[:, 2] > 17, 17 + (fuss.v[:, 2] - 17) * .10, fuss.v[:, 2])
-    ding(sc, [(fuss, fels_)], (3, 56, -9))
+    # Der Burgfels
+    ding(sc, [(felssockel(17, 9.5, 18.6, 6), fels_)], (1.6, 50, -13.6))
     plan = [('mauer', -15, 45, 17, 45, 6.5), ('rund', -14.4, 45.6, 2.6, 9.5, 5), ('rund', -5.6, 45, 2.2, 8.5, 0), ('tor', -1.2, 43.8, 5, 8.5), ('rund', 3.2, 45, 2.2, 8.5, 0), ('rund', 16.4, 46, 3.0, 11, 0),
-            ('eck', -8.2, 53, 8, 6, 14, 5), ('rund', -13.4, 53.5, 2.0, 16, 6), ('eck', 1.4, 56, 9, 8, 19, 6), ('rund', -3.8, 54, 2.0, 21, 7), ('eck', 6.4, 53.6, 4.2, 4.2, 28, 0), ('eck', 6.4, 53.8, 2.6, 2.6, 32, 4.5), ('eck', 12.6, 54.6, 6.5, 6, 15, 5), ('rund', 15.8, 55, 2.0, 19, 6.5)]
-    ding(sc, feste(plan, S.fels('#b3b0a6', '#7c7973', 0., .22, .2), S.fels('#44566a', '#263240', 0., .3, .2), 7, fensterlicht('#ffc27a', 1.6), .5), (0, 0, 7.6))
-    ding(sc, [(viadukt(46, 22, 6), S.fels('#a8a59b', '#726f69', 0., .25, .2))], (13.5, 45, 8.2), -14)
+            ('eck', -8.2, 53, 8, 6, 14, 5), ('rund', -13.4, 53.5, 2.0, 16, 6), ('eck', 1.4, 56, 9, 8, 19, 6), ('rund', -3.8, 54, 2.0, 20, 6.5), ('eck', 6.4, 53.6, 4.2, 4.2, 24.5, 0), ('eck', 6.4, 53.8, 2.6, 2.6, 27, 4.5), ('eck', 12.6, 54.6, 6.5, 6, 15, 5), ('rund', 15.8, 55, 2.0, 19, 6.5)]
+    ding(sc, gestellt(feste(plan, S.fels('#b3b0a6', '#8a877f', 0., .12, .0), S.fels('#44566a', '#2c3a4a', 0., .2, .0), 7, fensterlicht('#ffc27a', 1.6), .5), (.4, 9.6, 4.7), .8))
+    ding(sc, [(viadukt(46, 22, 6, 2.2), S.fels('#a8a59b', '#7c7973', 0., .15, .0))], (13.0, 46.5, 5.4), -12)
     # Die hohen Gipfel
-    for x, y, b, t, h, i, d in ((-34, 108, 80, 40, 62, 2, 14), (46, 122, 90, 44, 74, 9, -12), (4, 150, 110, 40, 66, 12, 0)):
-        ding(sc, [(bergmassiv(b, t, h, i, (260, 120)), schnee_)], (x, y, -14), d)
-    schwaden(sc, (0, 38, -12), 90, 13, '#b8c8d8', .55, 2)
-    schwaden(sc, (0, 78, -12), 150, 20, '#b8c8d8', .75, 5)
+    for x, y, b, t, h, i, d in ((-44, 112, 120, 70, 48, 2, 14), (58, 128, 150, 80, 60, 9, -12), (4, 170, 190, 80, 62, 12, 0)):
+        ding(sc, [(bergmassiv(b, t, h, i, (260, 150), .8, .75), schnee_)], (x, y, -14), d)
+    nebelbank(sc, (0, 38, -12), 90, 13, '#b8c8d8', .55, 2)
+    nebelbank(sc, (0, 78, -12), 150, 20, '#b8c8d8', .75, 5)

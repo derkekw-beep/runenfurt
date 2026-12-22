@@ -25,7 +25,7 @@ def glutnest_stoff():
     kern = b.stufe(b.math('ADD', r, b.math('MULTIPLY', b.math('SUBTRACT', n, .5), .9)), .62, .12)
     g = b.math('MULTIPLY', b.math('MULTIPLY', b.stufe(v, .085, .0), kern), b.stufe(b.rausch(1.9, 3, .5, 0, w), .40, .60))
     c = b.misch(b.stufe(b.rausch(9, 4, .6, 0, w), .5, .72), '#12100e', '#5a534c')
-    a = b.stufe(b.math('ADD', r, b.math('MULTIPLY', b.math('SUBTRACT', n, .5), 1.1)), .98, .55)
+    a = b.math('MULTIPLY', b.stufe(b.math('ADD', r, b.math('MULTIPLY', b.math('SUBTRACT', n, .5), 1.3)), .88, .40), b.stufe(r, .98, .75))
     return b.fertig(c, .95, relief=v, relief_staerke=.5, relief_weit=.03, glut=b.math('MULTIPLY', g, 7.), glutfarbe=b.misch(g, '#c42c06', '#ff9a3c'), alpha=a)
 
 
@@ -100,7 +100,7 @@ def drachengerippe():
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S_, axis=0), axis=1))]
     ort = lambda q: np.array([np.interp(q, s, S_[:, j]) for j in range(3)])
     rg = np.random.default_rng(6)
-    T, q = [], .25
+    T, q, nr = [], .25, 0
     gross = lambda x: float(np.interp(x, [-13.5, -7, -2, 3, 7, 10.6], [.10, .30, .46, .50, .36, .30]))
     while q < s[-1] - .1:
         p, t = ort(q), norm(ort(q + .1) - ort(q - .1))
@@ -110,15 +110,17 @@ def drachengerippe():
         dorn = g * np.interp(p[0], [-13, -5, 3, 8, 10], [.8, 1.6, 3.2, 1.6, .7])
         wirbel = stein((g * .52, g * .55, g * .55), int(q * 10), .25, 10) + umriss([(-g * .22, 0), (g * .26, 0), (-g * .10, dorn), (-g * .34, dorn * .96)], g * .22, g * .05) + kasten(g * .34, g * 2.0, g * .20, .02).verschoben(0, 0, g * .08)
         T.append(wirbel.gedreht('y', -neig).gedreht('z', w).verschoben(*p))
-        if -3.8 < p[0] < 5.0:       # Rippen
+        nr += 1
+        if -3.8 < p[0] < 5.0 and nr % 2:       # Rippen
             u = np.clip((p[0] + 3.8) / 8.8, 0, 1)
             weit = 2.5 * np.sin(np.pi * (.18 + .72 * u)) ** .8
             seite = norm(np.cross(t, (0, 0, 1)))
             for e in (-1, 1):
-                bruch = rg.uniform() < .20
-                P = [p + seite * e * g * .4, p + seite * e * weit * .72 + (0, 0, .25), p + seite * e * weit * 1.06 + (0, 0, -p[2] * .42), p + seite * e * weit * .98 + (0, 0, -p[2] * .80), p + seite * e * weit * .66 + (-.2, 0, -p[2] * 1.03)]
-                K = kurve(P, 24)[: int(rg.uniform(9, 17)) if bruch else None]
-                T.append(rohr(K, [.13, .15, .13, .07 if not bruch else .11], 8).genarbt(.012, 3., int(q * 7)))
+                bruch = rg.uniform() < .28
+                hin, f = rg.normal(size=3) * (.24, 0, 0), rg.uniform(.90, 1.10)      # jede hängt etwas anders
+                P = [p + seite * e * g * .4, p + seite * e * weit * .72 * f + (0, 0, .30), p + seite * e * weit * 1.08 * f + (-.25, 0, -p[2] * .42) + hin * .6, p + seite * e * weit * .98 * f + (-.6, 0, -p[2] * .80) + hin, p + seite * e * weit * .60 + (-1.0, 0, -p[2] * 1.03) + hin * 1.6]
+                K = kurve(P, 26)[: int(rg.uniform(9, 19)) if bruch else None]
+                T.append(rohr(K, [.15, .20, .17, .08 if not bruch else .14], 9).genarbt(.015, 3., int(q * 7)))
         q += g * 1.02
     # Schulter, Becken, Beine
     glied = lambda P, r: rohr(P, [r * 1.7, r * 1.05, r * .9, r * 1.05, r * 1.6], 10, 18)
@@ -143,16 +145,17 @@ def drachengerippe():
 
 
 def bau(sc):
-    tageslicht(sc, '#ffcfa6', 4.4, (-10, -7, 13), 6., ('#8d8580', '#3a2c22', .95), ('#a8a4b4', .7))
+    tageslicht(sc, '#ffd4b0', 4.4, (-10, -7, 13), 6., ('#86868e', '#3a2c22', 1.0), ('#a8a4b4', .7))
     z = gelaende(sc, hoehe, zonen, [
-        lage('burned_ground_01', 6.5, '#b0a89e', 1.05, .28, .8, .9, .75),
-        lage('mud_cracked_dry_03', 5.0, '#a89c90', .56, .22, .5, .9, .8),
-        lage('burned_ground_01', 4.2, '#8a827a', .60, .45, 1., .8),
-        lage('volcanic_rock_tiles', 4.0, '#d0c4b8', 1.9, .3, .9)], bruch=.7)
-    wasser(sc, '#14110e', '#2f2922', art='sumpf')
+        lage('burned_ground_01', 6.5, '#a2a2a4', .74, .22, .8, .9, .8),
+        lage('mud_cracked_dry_03', 5.0, '#b2aeaa', .60, .10, .5, .9, .8),
+        lage('burned_ground_01', 4.2, '#7c7876', .46, .45, 1., .8),
+        lage('volcanic_rock_tiles', 4.0, '#c8c4c0', 1.35, .2, .9)], bruch=.7)
+    wasser(sc, '#0e0c0b', '#26211d', art='sumpf')
+    wasser_matt(.4)
     for i, x in enumerate((-5.5, 5.5)):
         brandbruecke(sc, x, i)
-    DRACHE[:] = neu_hinzu(sc, ding, drachengerippe(), (.4, 20.6, 0), 0, .92)
+    DRACHE[:] = neu_hinzu(sc, ding, drachengerippe(), (.6, 20.9, 0), 0, .92)
     # Angekohlter Verhau als Feldgrenze
     rg = np.random.default_rng(12)
     T = []
@@ -179,11 +182,11 @@ def bau(sc):
     streue(sc, knochenreste(6), orte(120, z, lambda X, Y: (draussen(X, Y) > .3) * .8, 6, .4), (1., 1.4), 25)
     kohlebaum = [[(ast_baum(i * 3 + 1, 3.6, .20, 4, .25, .6)[0], kohle('#231e1a', '#5a524b'))] for i in range(3)]
     streue(sc, kohlebaum, orte(20, z, lambda X, Y: (draussen(X, Y) > np.where(Y < -16, 4.6, 1.8)) * (np.abs(X) > np.where(Y > 16, 9, 0)), 1, 2.6), (.7, 1.2), 7)
-    # Glutnester: im Feld klein und abseits der Wege, am Rand groß
-    for x, y, r in ((-1.6, 4.4, .55), (1.9, 9.6, .5), (8.1, 6.0, .5), (-8.1, 13.6, .55), (1.4, -4.6, .5), (-2.2, -8.6, .55), (8.0, -12.6, .5), (-8.0, -4.6, .5)):
+    # Glutnester: im Feld nur wenige kleine am Rand, draußen große
+    for x, y, r in ((8.3, 5.6, .6), (-8.2, 13.9, .65), (8.2, -13.4, .6), (-8.3, -4.4, .6)):
         glutnest(sc, x, y, r)
     for x, y, r in ((-11.4, 5.6, 1.3), (11.6, 2.8, 1.2), (12.0, 10.4, 1.5), (-12.2, -9.6, 1.4), (11.4, -8.0, 1.2), (-11.8, 15.4, 1.4), (-6.6, -19.0, 1.5), (6.6, -18.4, 1.2), (-12.6, 20.6, 1.6), (12.4, 20.2, 1.5), (.6, -20.6, 1.6), (12.2, -15.6, 1.4)):
-        glutnest(sc, *auf(z, x, y)[:2], r, float(z(x, y).item()) + .07)
+        glutnest(sc, x, y, r, auf(z, x, y, .07)[2])
         lampe(sc, (x, y, .7), '#ff6a24', 22., .3)
     streue(sc, felsen(5, S.fels('#5a534c', '#231e1a', 0., 1.)), orte(60, z, lambda X, Y: draussen(X, Y) > .6, 4, .9), (.14, .5), 14)
     streue(sc, kiesel(6, S.fels('#4a443e', '#1d1916', 0., 2.)), orte(520, z, lambda X, Y: .2 * innen(X, Y) + .7 * ufer(X, Y, .5)), (.025, .07), 20)
@@ -191,37 +194,44 @@ def bau(sc):
 
 
 def brandluft(r, x, y):
-    return tonung(himmelskante(r), '#1c110e', '#eab88c', .30)
+    r = himmelskante(r)
+    krater = bildort(GEMAELDE, (-30., 116., 21.))
+    r = schein(r, x, y, krater, '#ff6a2a', .040, .9)
+    r = rauchsaeule(r, x, y, krater, .30, (.022, .17), '#241d1c', '#8a5236', 3, .9, -.06)
+    for (px, py, pz), w, b, i in (((14., 60., 8.), .12, .05, 5), ((-13., 50., 8.5), .10, .04, 7), ((27., 80., 9.), .08, .04, 9)):
+        r = rauchsaeule(r, x, y, bildort(GEMAELDE, (px, py, pz)), w, (.006, b), '#2a2220', '#75503c', i, .75, .03)
+    return tonung(r, '#15141a', '#e6b084', .34)
 
 
 GEMAELDE = dict(
-    auge=(1.6, -15., 7.6), blick=(-.4, 6., .4), brenn=21,
-    himmel=('#2a2321', '#a8683e'), wolken=('#1f1a19', '#b9804f', .84),
-    berge=(('#6b4a3a', .055), ('#4a352b', .030)), dunst=('#94694a', 20., 66., .80),
-    sonne=(.27, .21, .085, '#ff9a5a', .75), belichtung=1.08, nachher=brandluft)
+    auge=(1.2, -15., 7.6), blick=(-.4, 6., .4), brenn=21,
+    himmel=('#2b2224', '#b8552e'), wolken=('#201a1b', '#c8743f', .80),
+    berge=(('#5a4038', .030),), dunst=('#8a6350', 20., 80., .82),
+    sonne=(.72, .245, .075, '#ff8a4a', .85), belichtung=1.12, nachher=brandluft)
 
 
 def buehne(sc):
-    fernland(sc, hoehe, zonen, [lage('burned_ground_01', 14., '#b0a89e', 1., .3)] * 4)
+    fernland(sc, hoehe, zonen, [lage('burned_ground_01', 14., '#a2a2a4', .74, .22)] * 4)
     ohne_sonne(sc)
-    B.sonne(sc, (-16, 26, 13), 4.6, '#ff9a5c', 4.)
-    B.sonne(sc, (-9, -10, 11), 1.9, '#e8c0a4', 14.)
-    # Der Drache liegt groß hinter der feindlichen Burg
+    B.sonne(sc, (14, 26, 12), 4.8, '#ff9a5c', 4.)
+    B.sonne(sc, (-9, -10, 11), 2.0, '#d8c4bc', 14.)
+    # Der Drache liegt groß hinter der feindlichen Burg, der Schädel nach vorn
     for o in DRACHE:
-        o.scale, o.location, o.rotation_euler = (2.1,) * 3, (1.5, 34, -.2), (0, 0, math.radians(-6))
+        o.scale, o.location, o.rotation_euler = (2.,) * 3, (-6.5, 38, -.2), (0, 0, math.radians(-20))
     # Der aufgebrochene Berg
-    berg = bergmassiv(70, 30, 27, 4)
-    spitze = np.hypot(berg.v[:, 0], berg.v[:, 1])
-    berg.v[:, 2] = np.minimum(berg.v[:, 2], 20 + rauschen(berg.v, .3) * 1.5) + 7 * np.exp(-(spitze / 14) ** 2)
-    ding(sc, [(berg, S.fels('#4c423c', '#211b18', 0., .12))], (-32, 118, -2))
-    for x, y, b, h, l in ((-30, 116, 40, 46, '#ff5a1c'), (22, 66, 15, 34, '#ff6a24'), (-17, 54, 9, 24, '#ff6a24'), (33, 90, 16, 32, None)):
-        schwaden(sc, (x, y, 14 if y > 110 else 0), b, h, '#574b44', .85, int(x) % 9, True, l)
-    schwaden(sc, (0, 27, -.2), 60, 4.5, '#8a7060', .35, 3)
+    b = np.linspace(0, 1, 60)
+    a = np.linspace(0, TAU, 160, endpoint=False)
+    A_, B_ = np.meshgrid(a, b, indexing='ij')
+    p = np.stack([np.cos(A_) * 3, np.sin(A_) * 3, B_ * 2], -1).reshape(-1, 3)
+    rinne = np.abs(fraktal(p, 1.6, 4, 3).reshape(A_.shape))
+    R_ = 48 * (1 - B_) ** 1.7 + 7 + rinne * 7 * (1 - B_) + fraktal(p, .6, 3, 5).reshape(A_.shape) * 3
+    kegel = gitter(np.stack([np.cos(A_) * R_, np.sin(A_) * R_, B_ * 25 + (B_ > .98) * fraktal(p, 2.4, 4, 8).reshape(A_.shape) * 5], -1), True)
+    ding(sc, [(kegel, S.fels('#4a403c', '#1e1917', 0., .10, .2))], (-32, 118, -3))
+    nebelbank(sc, (0, 27, -.2), 60, 4.5, '#8a7060', .35, 3)
     rg = np.random.default_rng(9)
     for i in range(16):
-        x = rg.uniform(-30, 30)
-        speerstrauss(sc, x, rg.uniform(24, 40), 4, i + 40, 1.)
-    for i, (x, y, h, n) in enumerate(((-12.5, 23, 7, 10), (13.4, 25, 7.5, -13), (-7.6, 27, 6, -16))):
+        speerstrauss(sc, rg.uniform(-30, 30), rg.uniform(24, 40), 4, i + 40, 1.)
+    for i, (x, y, h, n) in enumerate(((-12.5, 23, 7, 10), (15.4, 25, 7.5, -13), (-8.6, 27, 6, -16))):
         ding(sc, standarte((0, 0, 0), h, 1.8, 3.4, ['#5a2c26', '#44464e', '#4e4636'][i], i, n), (x, y, 0), 8 * (i - 1))
-    for x, y in ((-3.0, -5.6), (3.4, 4.6)):
+    for x, y in ((-3.0, -3.6), (3.4, 4.6)):
         speerstrauss(sc, x, y, 4, int(y * y), .35)

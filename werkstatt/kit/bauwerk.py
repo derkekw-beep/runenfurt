@@ -130,7 +130,7 @@ def _schnitt(rgba, m, ppu, cx, cy):
 ERDE = lambda: S.fels('#4a4031', '#29231a', 0., 2.5, .3)
 def baubild(name, e, ziel, proben=32, faeden=0, breite=1024, nur=None, roh=False):
     """Rendert Zustände und Oberteil eines Bauwerks → <name>.webp, _m.webp, .json (Feld 'bau'). roh=True: nur die Bilder zurückgeben (Vorschau)."""
-    t0 = time.time(); sc = bpy.context.scene; sc.cycles.samples = proben; sc.render.use_persistent_data = True; ppu = PPU_BAU
+    t0 = time.time(); sc = bpy.context.scene; sc.cycles.samples = proben; sc.render.use_persistent_data = True; B.sparsam(sc); ppu = PPU_BAU
     if faeden: sc.render.threads_mode = 'FIXED'; sc.render.threads = faeden
     B.licht_figur(sc, gegen=False); R = {}; W = 6.4; cam = B.kamera(sc, W, int(W * ppu), int(W * ppu), (0, 0, 1.1), EL_BAU); cx = W * ppu / 2; cy = W * ppu / 2 + 1.1 * math.cos(EL_BAU) * ppu
     me = bpy.data.meshes.new('grund'); me.from_pydata([(-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0)], [], [(0, 1, 2, 3)]); gr = bpy.data.objects.new('grund', me); sc.collection.objects.link(gr); gr.is_shadow_catcher = True

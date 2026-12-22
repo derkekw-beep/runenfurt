@@ -12,4 +12,4 @@ def szene():
     vorn.bein('L', vor=36, knie=34, seit=6).bein('R', vor=-20, knie=22, seit=8)
     links = Haltung(a['walk'][1](.62)).kopf(-6, dreh=16).dreh('kiefer', 'x', 10)
     rechts = Haltung(a['windup'][1](1.)).kopf(-6, dreh=-6).dreh('kiefer', 'x', 12)
-    return dict(gruppe=[(e.fig, vorn, (.06, -.1), -10), (e.fig, links, (-.80, 1.75), 0), (e.fig, rechts, (.74, 1.25), -34)], stimmung='wald', el=1, hoehe=1.66, mitte=.90, fuell=1.15, saat=3)
+    return dict(gruppe=[(e.fig, vorn, (.06, -.1), -10), (e.fig, links, (-.80, 1.75), 0), (e.fig, rechts, (.74, 1.25), -34)], stimmung='wald', el=1, hoehe=1.66, mitte=.90, fuell=1.9, belichtung=1.2, saat=3)

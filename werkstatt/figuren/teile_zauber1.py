@@ -4,6 +4,7 @@ darum rechnen Bilder mit Wolken ohne ihn (dunst=0) und bringen Himmel und Nebelb
 import atexit, itertools, os
 import bpy
 from scipy.ndimage import map_coordinates
+from scipy.spatial import cKDTree
 from kit import *
 from kit import ausgabe as O, bild as B
 
@@ -42,17 +43,23 @@ class Raum:
         s.n = np.ceil((np.asarray(hi, float) - s.lo) / zelle).astype(int)
         s.X, s.Y, s.Z = (a.astype(np.float32) for a in np.meshgrid(*[s.lo[i] + zelle * np.arange(s.n[i]) for i in range(3)], indexing='ij'))
 
-    def rauschen(s, weite, stufen=4, saat=0, rauh=.55, strecken=(1, 1, 1), ballig=False):
-        """Rauschen um 0 (etwa −1..1); weite: Größe der gröbsten Flocken in Metern; strecken: Dehnung je Achse; ballig: runde Bäusche mit scharfen Kehlen (0..1)."""
+    def rauschen(s, weite, stufen=4, saat=0, rauh=.55, strecken=(1, 1, 1), ballig=False, achse=None):
+        """Rauschen um 0 (etwa −1..1); weite: Größe der gröbsten Flocken in Metern; strecken: Dehnung je Achse; ballig: runde Bäusche mit scharfen Kehlen (0..1); achse: dorthin zeigt die dritte Achse (Schweife)."""
         rg = np.random.default_rng(saat)
         r, g = np.zeros(s.n, np.float32), 0.
+        if achse is None:
+            P, lang = [a - o for a, o in zip((s.X, s.Y, s.Z), s.lo)], s.n * s.zelle
+        else:
+            M = ausrichten((0, 0, 1), achse)
+            P = [np.asarray((s.X * M[0, i] + s.Y * M[1, i] + s.Z * M[2, i]), np.float32) for i in range(3)]
+            lang = np.array([np.ptp(a) for a in P])
+            P = [a - a.min() for a in P]
         for k in range(stufen):
             w = weite * .5 ** k
             if w < s.zelle * 1.6: break
-            zellen = np.maximum(2, np.ceil(s.n * s.zelle / (w * np.asarray(strecken, float))).astype(int) + 3)
+            zellen = np.ceil(lang / (w * np.asarray(strecken, float))).astype(int) + 4
             grob = rg.normal(size=zellen).astype(np.float32)
-            orte = [np.arange(s.n[i]) * s.zelle / (w * strecken[i]) + rg.uniform(.6, 1.4) for i in range(3)]
-            feld = map_coordinates(grob, np.meshgrid(*orte, indexing='ij'), order=2, mode='mirror')
+            feld = map_coordinates(grob, [a / (w * k_) + rg.uniform(.6, 1.4) for a, k_ in zip(P, strecken)], order=2, mode='mirror')
             r += (np.abs(feld) * 1.3 if ballig else feld) * rauh ** k
             g += rauh ** k
         return r / g * (1. if ballig else 1.5)
@@ -62,6 +69,11 @@ class Raum:
         w = [s.rauschen(weite, stufen, saat + 31 * i) * staerke / s.zelle for i in range(3)]
         i = np.meshgrid(*[np.arange(n, dtype=np.float32) for n in s.n], indexing='ij')
         return map_coordinates(feld, [a + b for a, b in zip(i, w)], order=1, mode='nearest')
+
+    def abstand(s, punkte, weit=1.):
+        """Entfernung jeder Zelle zum nächsten der Punkte, höchstens 'weit' (für den Lichthof um Blitze)."""
+        d, _ = cKDTree(punkte).query(np.stack([s.X, s.Y, s.Z], -1).reshape(-1, 3), distance_upper_bound=weit)
+        return np.minimum(d, weit).reshape(s.n).astype(np.float32)
 
     def wolke(s, dichte, stoff, hitze=None):
         """Dichte (und Hitze) als Wolke in die Szene stellen."""
@@ -89,8 +101,8 @@ class Raum:
         return o
 
 
-def rauchstoff(farbe='#2a2522', dichte=8., feuer=None, staerke=6., streu=.2):
-    """Rauch, Dunst oder Feuer. farbe: Farbe des Rauchs; feuer: [(hitze 0..1, farbe, helligkeit)] – Glut nach dem Hitzefeld."""
+def rauchstoff(farbe='#2a2522', dichte=8., feuer=None, staerke=1., streu=.2):
+    """Rauch, Dunst oder Feuer. farbe: Farbe des Rauchs; feuer: [(hitze 0..1, farbe, helligkeit)] – Glut nach dem Hitzefeld; wo die Wolke deckt, ist sie so hell wie angegeben (über 2 brennt sie weiß aus)."""
     b = S.Bau('rauch')
     dicht = b.n('ShaderNodeAttribute', attribute_name='density').outputs['Fac']
     e = {'Color': farbe, 'Density': b.math('MULTIPLY', dicht, dichte), 'Density Attribute': '', 'Anisotropy': streu, 'Blackbody Intensity': 0.}
@@ -105,7 +117,7 @@ def rauchstoff(farbe='#2a2522', dichte=8., feuer=None, staerke=6., streu=.2):
             m = b.stufe(hitze, t0, t1)
             c, h = b.misch(m, c, f), b.math('ADD', b.math('MULTIPLY', h, b.math('SUBTRACT', 1., m)), b.math('MULTIPLY', m, w))
         b.setz(k, 'Emission Color', c)
-        b.setz(k, 'Emission Strength', b.math('MULTIPLY', b.math('MULTIPLY', h, dicht), staerke))
+        b.setz(k, 'Emission Strength', b.math('MULTIPLY', b.math('MULTIPLY', h, dicht), dichte * staerke))
     b.t.links.new(k.outputs[0], b.aus.inputs[1])
     return b.m
 
@@ -214,4 +226,4 @@ def summe(netze):
     return sum(netze, Netz(np.zeros((0, 3)), []))
 
 
-FEUER = [(.0, '#3a0a02', 0.), (.22, '#a81c04', .5), (.45, '#f0560c', 1.6), (.72, '#ff9a30', 3.6), (1., '#ffe2a0', 8.)]
+FEUER = [(.0, '#2a0802', 0.), (.20, '#b02404', .5), (.42, '#ff5a0c', 1.2), (.70, '#ff8a20', 2.1), (1., '#ffc468', 3.4)]

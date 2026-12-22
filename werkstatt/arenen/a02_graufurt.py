@@ -137,6 +137,7 @@ def buehne(sc):
 
 
 def rauch(r, x, y):
+    r = ohne_naht(r)
     r = rauchsaeule(r, x, y, (.36, .335), '#3b3b3b', .33, .012, .20, .8, 3, '#d8581c')
     r = rauchsaeule(r, x, y, (.93, .345), '#4a4a48', .28, .010, .16, .6, 8, '#b04818')
     r = nebelband(r, x, y, .385, .030, '#b3aea0', .55, 2)

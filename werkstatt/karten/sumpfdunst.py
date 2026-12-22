@@ -14,7 +14,7 @@ def giftwolke():
     gasse = np.exp(-(((q.X + .05) / .62) ** 2 + ((q.Y + .35) / .75) ** 2))
     d = d - 1.1 * gasse
     dichte = glattstufe(.0, .16, d) * (.55 + .45 * glattstufe(.1, .6, d))
-    return q.wolke(dichte, rauchstoff('#a5a648', 9., [(0., '#6c7a1c', .35), (1., '#c0c050', .7)], .30, .35), glattstufe(.7, .1, ball))
+    return q.wolke(dichte, rauchstoff('#a5a648', 9., [(0., '#6c7a1c', .35), (1., '#c0c050', .7)], .12, .35), glattstufe(.7, .1, ball))
 
 
 def krug(ort):

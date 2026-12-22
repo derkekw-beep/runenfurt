@@ -22,4 +22,4 @@ def szene():
         'ua.L', 'x', -8
     )
     schwinge(h, 30, 10, 8, 10)
-    return dict(gruppe=[(e.fig, h, (0.02, 0, 0.02), -22, 1.60)], stimmung='burg', el=-5, hoehe=2.10, mitte=1.28, fuell=1.3)
+    return dict(gruppe=[(e.fig, h, (0.02, 0, 0.02), -22, 1.60)], stimmung='burg', el=-5, hoehe=2.42, mitte=1.24, fuell=1.3)

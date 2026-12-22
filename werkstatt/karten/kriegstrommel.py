@@ -48,7 +48,7 @@ def szene():
     q = Raum((-2.2, .35, .0), (2.2, 3.6, 3.4), .05)
     n = q.verzerrt(q.rauschen(1., 5, 6, .56, ballig=True), .8, .16, 3)
     hoehe = glattstufe(3.3, .4, q.Z)
-    q.wolke(np.clip(hoehe * .95 - n * .9, 0, 1) * glattstufe(.4, 1.3, q.Y), rauchstoff('#7a2416', 1.5, [(0., '#7a1206', .7), (1., '#ff4a1a', 1.2)], .55), np.clip(1.2 * hoehe - n, 0, 1))
+    q.wolke(np.clip(hoehe * .95 - n * .9, 0, 1) * glattstufe(.4, 1.3, q.Y), rauchstoff('#7a2416', 1.5, [(0., '#7a1206', .7), (1., '#ff4a1a', 1.2)], .5), np.clip(1.2 * hoehe - n, 0, 1))
     licht((0, 2.2, 1.2), 420, '#ff3a16', .6)
     licht((0, -1.1, .5), 26, '#ff6a3a', .4)
     fell_ort = v3(.04, -.66, .56)

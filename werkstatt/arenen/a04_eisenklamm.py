@@ -167,13 +167,14 @@ def buehne(sc):
     ding(sc, schmelzofen(), (-6.6, 15.4, 0), 14, 1.25)
     lampe(sc, (-6.2, 13.0, .9), '#ff7a2a', 260, .3)
     ding(sc, lore(True, 5), (-3.6, -6.3, .05), 74, 1.1)
-    ding(sc, [(felswand([(-9.4, -3.2), (-7.7, -4.6), (-7.5, -6.2), (-9.6, -9.)], 6.4, 21, .16, .5, .10, 2.), fels_)])
+    ding(sc, [(felswand([(-9.8, -2.8), (-8.0, -4.4), (-7.8, -6.0), (-9.9, -9.)], 6.4, 21, .16, .5, .10, 2.), fels_)])
 
 
 def staub(r, x, y):
+    r = ohne_naht(r)
     r = rauchsaeule(r, x, y, (.085, .36), '#57483d', .30, .012, .13, .75, 3, '#d8581c')
     r = nebelband(r, x, y, .375, .035, '#c49a72', .55, 2)
-    return tonung(r, '#2a1a14', '#eac496', .28)
+    return kraeftiger(tonung(r, '#2a1a16', '#ecc496', .28), 1.12, 1.05)
 
 
 GEMAELDE = dict(auge=(-7.2, -12.4, 2.9), blick=(.3, 12., -2.5), brenn=27, belichtung=1.05,

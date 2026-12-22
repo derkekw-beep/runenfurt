@@ -33,8 +33,8 @@ def szene():
     e = fig('torknacker')
     ork = e.anims['strike'][1](.12).glied[1]
     lauf = e.anims['walk'][1](.62).glied[0]
-    lauf.dreh('hals', 'x', -12).dreh('kopf', 'x', -8).dreh('kiefer', 'x', 16)
+    lauf.dreh('hals', 'x', -18).dreh('kopf', 'x', -8).dreh('kiefer', 'x', 16)
     ork.rumpf(-4, dreh=-20).kopf(0, dreh=18).greif('R', (.22, -.42, .30), (.42, .10, .88), pol=(1, .4, -.1)).mitgreifen('L', -.30)
     held = e.anims['idle'][1](0)
     held.glied = [lauf, ork]
-    return dict(gruppe=[(e.fig, held, (.22, 0), -26)], stimmung='burg', el=1, hoehe=2.95, mitte=1.42, extra=tor(), fuell=1.2)
+    return dict(gruppe=[(e.fig, held, (.22, 0), -26)], stimmung='burg', el=1, hoehe=2.72, mitte=1.42, extra=tor(), fuell=1.6)

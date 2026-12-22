@@ -91,7 +91,7 @@ def bau():
     ansatz = w & ((z > .50 - .12 * x) | (y > .02) & (z > -.55)) & ~((x > .82) & (z < .02) & (y < .35))
     kappe = fig.huelle(ansatz, .014, .010, 3)
     fig.teil('haar', kappe, haar, fein=1)
-    pelz(fig, kappe, haar, .075, .0050, 620, (0, 1., .35), .03, .04, 3, 'haarlinien', anliegend=True)
+    pelz(fig, kappe, haar, .080, .0030, 1300, (0, 1., .35), .03, .04, 3, 'haarlinien', anliegend=True)
     knoten = LEER
     for i in range(5):
         a = np.linspace(0, TAU * 1.5, 40)

@@ -102,8 +102,9 @@ def bau():
     lage.bein('L', vor=12, knie=42, seit=10, fuss=-40).bein('R', vor=-10, knie=30, seit=9, fuss=-40)
     griff = np.array([.16, -.47, .74]) - versatz
 
-    def haengen(h, vor=0.):
+    def haengen(h):
         return lege(fig, h, 'L', griff, (-1, 0, 0), pol=(1, .6, -.4)).faust('L').faust('R')
+
     def speer(h, ort, richtung):
         return lege(fig, h, 'R', np.asarray(ort) - versatz, richtung, pol=(1, .5, .3))
     ruhe = speer(haengen(Haltung(lage)), (-.30, -.42, .70), (.10, 1, .22))

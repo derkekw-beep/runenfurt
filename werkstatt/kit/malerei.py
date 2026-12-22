@@ -37,9 +37,9 @@ def _entlang(f, tx, ty, lang, weit):
             x = x + px; y = y + py; w = np.exp(-i * i / (2 * weit * weit)); s += w * map_coordinates(f, [y, x], order=1, mode='nearest'); g += w
             vx, vy = (map_coordinates(q, [y, x], order=1, mode='nearest') for q in (tx, ty)); k = np.sign(vx * px + vy * py) + 1e-9; px, py = vx * k, vy * k
     return s / g
-def stich(b, saat=0, staerke=1., nah=None, linie=1., schraffur=.85, satt=.78):
+def stich(b, saat=0, staerke=1., nah=None, linie=1., schraffur=.85, satt=.78, hell=.9):
     """Kolorierter Stich: Tuschelinien entlang der Formen, Schraffur, die sich um die Körper biegt, darunter gedämpfte Lasurfarben auf rauem Papier.
-    b: Bild 0..1 (h, b, 3). nah: Karte 0..1 (1 = vorn): Ferne wird zarter gezeichnet. staerke: alles zusammen. linie, schraffur: Deckung; satt: Farbkraft."""
+    b: Bild 0..1 (h, b, 3). nah: Karte 0..1 (1 = vorn): Ferne wird zarter gezeichnet. staerke: alles zusammen. linie, schraffur: Deckung; satt: Farbkraft; hell unter 1 hebt die Mitten, damit die Karte auch klein in der Hand lesbar bleibt."""
     b = np.clip(b, 0, 1); rg = np.random.default_rng(saat); h, w = b.shape[:2]; W = np.array([.3, .59, .11]); l = (b @ W).astype(np.float32); G = gaussian_filter; e = h / 546
     l = np.clip(l + .55 * (l - G(l, 16 * e)) + .35 * (l - G(l, 3 * e)), 0, 1); nah = np.ones((h, w)) if nah is None else np.clip(nah, 0, 1); tx, ty, _ = (q.astype(np.float32) for q in fluss(l, 2.2))
     d = _entlang((G(l, .75) - .985 * G(l, 1.25)).astype(np.float32), tx, ty, 7, 2.6); tusche = np.clip(np.where(d > .004, 0., -np.tanh(130 * (d - .004))), 0, 1) * linie * (.35 + .65 * nah)
@@ -47,7 +47,7 @@ def stich(b, saat=0, staerke=1., nah=None, linie=1., schraffur=.85, satt=.78):
     def lage(winkel, abstand, ab, voll): p = (x * np.cos(winkel) + y * np.sin(winkel)) * 2 * np.pi / abstand + form + zittern; br = np.clip((ab - t) / (ab - voll), 0, 1); return np.clip((np.sin(p) * .5 + .5 - (1 - br * .8)) * 3.2, 0, 1)
     s = np.clip(lage(.72, 3.6, .40, .06) * .55 + lage(-.62, 3.9, .22, .02) * .55, 0, 1) * schraffur * np.clip(nah * 1.25 - .12, .06, 1)
     f = kuwahara(b, 3); fl = (f @ W)[..., None]; f = fl + (f - fl) * satt; f = np.clip(f * (1 + .5 * (l[..., None] - fl)), 0, 1); papier = 1 + (.10 * G(rg.normal(size=(h, w)), .6) + .05 * zoom(rg.normal(size=(12, 10)), (h / 12, w / 10), order=3)[:h, :w])[..., None]
-    f = f * np.array([1.03, 1., .93]) * papier; a = np.clip(tusche * .92 + s * .62, 0, 1)[..., None]; r = np.clip(f * (1 - a) + np.array([.055, .045, .045]) * a, 0, 1); return r * staerke + b * (1 - staerke) if staerke < 1 else r
+    f = f * np.array([1.03, 1., .93]) * papier; a = np.clip(tusche * .92 + s * .62, 0, 1)[..., None]; r = np.clip(f * (1 - a) + np.array([.055, .045, .045]) * a, 0, 1) ** hell; return r * staerke + b * (1 - staerke) if staerke < 1 else r
 def nachziehen(s, a, staerke=.55):
     """Dieselbe Handschrift für die kleinen Bilder im Spiel: Tuschelinien und kräftigere Zeichnung, ohne Schraffur. s: Farbe (h, b, 3), a: Deckung (h, b)."""
-    p = 10; q = np.pad(np.where(a[..., None] > .5, s, .12), ((p, p), (p, p), (0, 0)), constant_values=.12); r = stich(q, 1, 1., None, staerke, 0., .95)[p:-p, p:-p]; k = np.clip((a[..., None] - .5) * 4, 0, 1); return s * (1 - k) + r * k
+    p = 10; q = np.pad(np.where(a[..., None] > .5, s, .12), ((p, p), (p, p), (0, 0)), constant_values=.12); r = stich(q, 1, 1., None, staerke, 0., .95, 1.)[p:-p, p:-p]; k = np.clip((a[..., None] - .5) * 4, 0, 1); return s * (1 - k) + r * k

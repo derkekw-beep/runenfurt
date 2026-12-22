@@ -1,6 +1,5 @@
 """Goblin-Gleiter im Sturzflug über einer Ruine, den Speer zum Wurf erhoben."""
 from karten import *
-from figuren.teile_f import lege
 
 
 def szene():

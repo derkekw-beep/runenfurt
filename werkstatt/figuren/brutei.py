@@ -2,9 +2,31 @@
 from figuren.teile_lager import *
 SCHLEIM = lambda: S.haut('#4a3228', '#5e2a22', '#1c100c', .6, .7, falten=1.1, glanz=.7, adern=.8)
 RIPPE = lambda: S.haut('#5c4a3c', '#3c2a22', '#1a110d', .5, .6, falten=1., glanz=.35)
-HAUT = lambda: S.glatt('#a8a8a8', .42, team='haupt')          # gespannte Flughaut, vom Spiel eingefärbt
-PULS = lambda: S.glut('#c8200c', '#ff8a4a', 3.6, 7.)
+PULS = lambda: S.glut('#7a1006', '#ff7434', 3.4, 5.)
 H0, R0 = .86, .36
+
+
+@S._merk
+def flughaut():
+    """Gespannte, ledrige Flughaut in Teamfarbe mit dunklem Adernetz und Flecken."""
+    b = S.Bau('flughaut')
+    wirr = b.n('ShaderNodeVectorMath', {0: b.ort(), 1: b.n('ShaderNodeTexNoise', {'Vector': b.ort(), 'Scale': 7.}).outputs[1]}, operation='ADD').outputs[0]
+    ader = b.zellen(6.5, 'DISTANCE_TO_EDGE', 0, wirr)
+    fleck, korn = b.rausch(5, 5, .62), b.rausch(46, 4, .65)
+    c = b.misch(b.stufe(fleck, .34, .70), '#b4b4b4', '#6a6a6a')
+    c = b.misch(b.stufe(ader, .055, .0, 0, .85), c, '#1c1c1c')
+    c = b.misch(b.math('MULTIPLY', b.stufe(korn, .5, .75), .35), c, '#404040')
+    c = b.misch(b.stufe(b.hoehlung(.10), .75, .15, 0, .85), c, '#141414')
+    return b.fertig(c, .44, relief=b.math('ADD', b.stufe(ader, .10, .0), b.math('MULTIPLY', korn, .4)), relief_staerke=.5, relief_weit=.012, team='haupt', glanz=.25)
+def krumm(n):
+    """Verzieht die gleichmäßige Eiform: geneigt, verbeult, unten schwerer."""
+    z = np.clip(n.v[:, 2] / H0, 0, 1.4)
+    v = n.v.copy()
+    beule = 1 + .16 * fraktal(n.v * (1, 1, .8), 3.2, 2, 5) * np.clip(z * 3, 0, 1)
+    v[:, :2] *= beule[:, None]
+    v[:, 0] += .13 * z ** 2 - .03 * np.sin(z * 5)
+    v[:, 1] += .05 * z ** 2
+    return Netz(v, n.f)
 
 
 def leib(t, w, ab=0.):
@@ -18,7 +40,7 @@ def ei():
     kern = gitter(np.array([[leib(t, w, -.035) for t in np.linspace(.0, 1, 18)] for w in np.linspace(0, TAU, 24, endpoint=False)]), True)
     n = 7
     haut_, rippen, krallen = [], [], []
-    winkel = [np.radians(-90 + 26 + i * (360 - 52) / (n - 1)) for i in range(n)]     # vorn bleibt ein Spalt offen
+    winkel = [np.radians(-90 + 17 + i * (360 - 34) / (n - 1) + (0, 5, -6, 4, 7, -5, 0)[i]) for i in range(n)]     # vorn bleibt ein Spalt offen
     for i in range(n - 1):
         w0, w1 = winkel[i], winkel[i + 1]
         g = []
@@ -38,13 +60,16 @@ def ei():
         o = P[-1]
         krallen.append(rohr([o, o + aus * .05 + (0, 0, .08), o + aus * .13 + (0, 0, .13), o + aus * .19 + (0, 0, .08)], [.018, .017, .012, .002], 7, 12))
     schleim = gitter(np.array([[leib(t, w, -.012 + .014 * np.sin(w * 9 + t * 14)) for t in np.linspace(.0, .34, 9)] for w in np.linspace(0, TAU, 40, endpoint=False)]), True)
-    spalt = [rohr([leib(t, np.radians(-90) + q * np.radians(16 * np.sin(np.pi * t)), -.004) for t in np.linspace(.10, .93, 14)], [.010, .024, .020, .008], 7) for q in (-1, 1)]
+    sehnen = []     # zähe Fäden quer über den Spalt
+    for t, k, d in ((.24, .10, .012), (.36, -.07, .017), (.50, .05, .010), (.61, -.09, .014), (.74, .06, .010)):
+        a, b = leib(t + k, np.radians(-90 - 17 + 9 * np.sin(np.pi * t)), .02), leib(t - k, np.radians(-90 + 17 + 9 * np.sin(np.pi * t)), .02)
+        sehnen.append(rohr([a, (a + b) / 2 + (0, .012, -.012), b], [d * 1.8, d * .6, d * 1.6], 7, 9))
 
     def bewegung(g, t):
         s = np.sin(TAU * t)
         a = {'kern': .035, 'huelle': .022}[g]
         return np.diag([1 + a * s, 1 + a * s, 1 + a * .8 * np.sin(TAU * t - .6)]) @ rot('y', 1.6 * np.sin(TAU * t + .8)), (0, 0, 0)
-    return Ding([('kern', kern, PULS(), 'kern'), ('schleim', schleim + summe(spalt), SCHLEIM(), 'huelle'), ('haut', summe(haut_), HAUT(), 'huelle'), ('rippen', summe(rippen), RIPPE(), 'huelle'), ('krallen', summe(krallen), S.knochen('#4a4034', '#1c1610'), 'huelle')], bewegung, H0)
+    return Ding([('kern', krumm(kern), PULS(), 'kern'), ('schleim', krumm(schleim + summe(sehnen)), SCHLEIM(), 'huelle'), ('haut', krumm(summe(haut_)), flughaut(), 'huelle'), ('rippen', krumm(summe(rippen)), RIPPE(), 'huelle'), ('krallen', krumm(summe(krallen)), S.knochen('#4a4034', '#1c1610'), 'huelle')], bewegung, H0)
 
 
 def nest(leer=False):
@@ -69,7 +94,7 @@ def koerper(z):
     T += nest(z == 'truemmer')
     if z == 'truemmer':
         fetzen_ = [gitterlappen([[leib(t, w0 + .9 * u, .02 + .10 * (t / .5) ** 2) for t in np.linspace(.05, .42 + .06 * np.sin(u * 5), 9)] for u in np.linspace(0, 1, 10)], i, .35, .014) for i, w0 in enumerate((-.3, 1.0, 2.3, 3.7))]
-        T += [(summe(fetzen_[:2]), HAUT()), (summe(fetzen_[2:]), SCHLEIM()), (drehteil([(0, .13), (.24, .15)], 22), S.glatt('#2e0c0a', .12)), (summe([rohr([leib(.05, w, .03), leib(.22, w, .05), leib(.34, w, .15)], [.026, .024, .004], 7, 8) for w in (.6, 1.9, 3.4, 4.6)]), RIPPE())]
+        T += [(summe(fetzen_[:2]), flughaut()), (summe(fetzen_[2:]), SCHLEIM()), (drehteil([(0, .13), (.24, .15)], 22), S.glatt('#2e0c0a', .12)), (summe([rohr([leib(.05, w, .03), leib(.22, w, .05), leib(.34, w, .15)], [.026, .024, .004], 7, 8) for w in (.6, 1.9, 3.4, 4.6)]), RIPPE())]
         return T
     if z == 'schaden': T += [(summe([stein((s, s * .8, .008), i, .3, 10).verschoben(x, y, .045) for i, (x, y, s) in enumerate(((.16, -.62, .11), (-.22, -.66, .07), (.40, -.52, .06)))]), S.glatt('#4a120c', .12))]
     T.append((steine((0, 0), .8, 12, (.02, .05), 5, .02), S.fels('#5a544a', '#24201c')))

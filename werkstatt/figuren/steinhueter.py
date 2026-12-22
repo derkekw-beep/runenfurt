@@ -53,11 +53,11 @@ def bau():
     quer = v[:, 2] - .655 - .95 * v[:, 0]
     fig.teil('schaerpe', drapiert(fig, rumpf & (np.abs(quer) < .085 + .25 * np.maximum(v[:, 0], 0)) & (v[:, 2] > .52) & (v[:, 2] < .845), .034, .012, 16, .016, 6.), tuch, fein=1)
     # Bart und Haar
-    grau = S.haar('#4a3a2c', '#85705a')
-    haarboden(fig, S.haar('#241a12', '#463624'))
-    haare(fig, grau, .22, .0055, 540, 'unten', 'bart', krause=.22)
+    grau = S.haar('#34271c', '#5f4d3b')
+    haarboden(fig, S.haar('#1c140d', '#352819'))
+    haare(fig, grau, .22, .0042, 600, 'unten', 'bart', krause=.22)
     haare(fig, grau, .08, .005, 110, 'unten', 'schnauz', krause=.2)
-    haare(fig, grau, .27, .0055, 620, 'hinten', 'kopf', krause=.25, schwer=1.1)
+    haare(fig, grau, .27, .0042, 680, 'hinten', 'kopf', krause=.25, schwer=1.1)
     haare(fig, grau, .035, .005, 60, 'unten', 'braue', krause=.3)
     # gesprengte Fesseln
     rost = S.eisen(rost=1.1, dunkel='#3a3430')

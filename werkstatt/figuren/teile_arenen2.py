@@ -298,25 +298,15 @@ def reihe(sc, varianten, orte_, dreh=0., k=1., saat=0):
             sc.collection.objects.link(_ob(me, p, (dreh[i] if np.ndim(dreh) else dreh) + rg.normal() * 4, k * rg.uniform(.93, 1.07), rg.normal(size=2) * 3))
 
 
-def schwaden(sc, ort, breite, hoehe, farbe='#6a625c', dichte=.6, saat=0, saeule=False, licht=None):
-    """Senkrechte Fläche mit Rauch oder Nebel, die echte Dinge davor und dahinter hat. saeule: aufsteigende Rauchsäule statt Nebelbank.
-    licht: Farbe, in der der Fuß der Säule glimmt."""
-    b = S.Bau('schwaden')
+def nebelbank(sc, ort, breite, hoehe, farbe='#8a8f88', dichte=.6, saat=0):
+    """Senkrechte Fläche mit Bodennebel, die echte Dinge davor und dahinter hat."""
+    b = S.Bau('nebelbank')
     p = b.n('ShaderNodeSeparateXYZ', {0: b.ort()})
     u, v = b.math('DIVIDE', p.outputs[0], breite / 2), b.math('DIVIDE', p.outputs[2], hoehe)
-    if saeule:       # nach oben breiter, vom Wind gebogen
-        u = b.math('SUBTRACT', u, b.math('MULTIPLY', b.math('POWER', v, 1.6), .45))
-        u = b.math('DIVIDE', u, b.math('ADD', .16, b.math('MULTIPLY', v, .42)))
-    d = b.stufe(b.math('ABSOLUTE', u), 1., .15)
-    lage_ = b.n('ShaderNodeMapping', {0: b.ort(), 1: (saat * 7.3, saat * 3.1, 0), 3: (1, 1, .55 if saeule else 2.2)}).outputs[0]
-    n = b.rausch(3.2 / max(1., breite / 6 if saeule else breite / 12), 6, .6, 1.2 if saeule else .4, lage_)
-    oben = b.stufe(v, 1., .45) if saeule else b.math('MULTIPLY', b.stufe(v, 1., .2), b.stufe(v, .0, .12))
-    a = b.math('MULTIPLY', b.math('MULTIPLY', b.math('MULTIPLY', d, b.stufe(n, .34, .66)), oben), dichte)
-    c = b.misch(b.stufe(n, .4, .7), farbe, '#1c1816' if saeule else farbe)
-    e = {'glut': b.math('MULTIPLY', b.stufe(v, .16, .0), 1.6), 'glutfarbe': licht} if licht else {}
-    m = b.fertig(c, 1., alpha=a, **e)
+    n = b.rausch(12 / breite, 6, .6, .4, b.n('ShaderNodeMapping', {0: b.ort(), 1: (saat * 7.3, saat * 3.1, 0), 3: (1, 1, 2.2)}).outputs[0])
+    a = b.math('MULTIPLY', b.math('MULTIPLY', b.stufe(b.math('ABSOLUTE', u), 1., .5), b.stufe(n, .30, .70)), b.math('MULTIPLY', b.stufe(v, 1., .15), b.stufe(v, 0., .10)))
     g = gitter(np.array([[(x * breite, 0, z * hoehe) for z in (0, 1)] for x in (-.5, .5)])[::-1])
-    ding(sc, [(g, m)], ort)
+    ding(sc, [(g, b.fertig(farbe, 1., alpha=b.math('MULTIPLY', a, dichte)))], ort)
 
 
 # ---------------------------------------------------------------- Klippen und Fernland
@@ -353,6 +343,19 @@ def bergmassiv(b=40., t=16., h=18., saat=0, n=(150, 60), grat=1., schaerfe=1.):
     fein = fraktal(p, 14 / b, 5, saat + 3).reshape(x.shape)
     z = h * form * (.35 + .65 * np.clip(kamm, 0, 1) ** 1.5) + fein * h * .07 * form
     return gitter(np.stack([x * b, y * t, z], -1))
+
+
+def felssockel(a, b, h, saat=0, n=(200, 140), fuss=1.5):
+    """Burgfels: ebene Kuppe (Halbachsen a, b) auf Höhe h, ringsum zerklüftet abfallend bis zum fuss-fachen der Halbachsen."""
+    x, y = np.meshgrid(np.linspace(-1, 1, n[0]) * a * (fuss + .15), np.linspace(-1, 1, n[1]) * b * (fuss + .15), indexing='ij')
+    p = np.stack([x, y, x * 0 + saat * 7.7], -1).reshape(-1, 3)
+    grob = fraktal(p, .16, 5, saat).reshape(x.shape)
+    rippe = 1 - np.abs(fraktal(p, .30, 4, saat + 2).reshape(x.shape)) * 2
+    r = (np.abs(x / a) ** 2.6 + np.abs(y / b) ** 2.6) ** (1 / 2.6) + grob * .13 - np.clip(rippe, 0, 1) * .10
+    t = np.clip((fuss - r) / (fuss - 1.0), 0, 1)
+    z = h * np.floor(t * 5 + grob) / 5 * .35 + h * t ** 1.25 * .65
+    z = np.where(t >= 1, h, np.minimum(z, h)) + fraktal(p, .9, 4, saat + 4).reshape(x.shape) * h * .035 * (t < 1)
+    return gitter(np.stack([x, y, z], -1))
 
 
 @S._merk
@@ -492,6 +495,19 @@ def schein(r, x, y, ort, farbe='#ffb060', radius=.03, kraft=.6):
     f = np.array([int(farbe[i:i + 2], 16) / 255 for i in (1, 3, 5)])
     d = np.hypot((x - ort[0]) * r.shape[1] / r.shape[0], y - ort[1]) / radius
     return r + (np.exp(-d * d * 3) * .7 + np.exp(-d * 1.5) * .45)[..., None] * f * kraft
+
+
+def rauchsaeule(r, x, y, fuss, wind=.2, breit=(.010, .10), farbe='#2a2422', hell='#7a5a48', saat=0, kraft=.85, oben=0.):
+    """Quellende Rauchsäule von fuss (Bild 0..1) bis zur Höhe oben, vom Wind zur Seite gebogen."""
+    a, b = (np.array([int(f[i:i + 2], 16) / 255 for i in (1, 3, 5)]) for f in (farbe, hell))
+    t = np.clip((fuss[1] - y) / (fuss[1] - oben), 0, 1)
+    w = breit[0] + (breit[1] - breit[0]) * t ** .75
+    q = fraktal(np.stack([x * 9, y * 9 + saat, x * 0], -1).reshape(-1, 3), 1., 3, saat + 1).reshape(x.shape)
+    u = (x - fuss[0] - wind * t ** 1.5) / w + q * .7
+    n = fraktal(np.stack([u * 1.3, np.log(t + .05) * 5, u * 0 + saat], -1).reshape(-1, 3), 1., 5, saat).reshape(x.shape)
+    d = np.clip(1.25 - np.abs(u) ** 1.6 + n * 1.3, 0, 1) * (y < fuss[1]) * (1 - .75 * t ** 2) * kraft
+    licht = np.clip(.45 + n * .9 - u * .35, 0, 1)[..., None]
+    return r * (1 - d[..., None]) + (a * (1 - licht) + b * licht) * d[..., None]
 
 
 def blitz(r, x, y, von, nach, saat=0, breite=.0016, farbe=(.80, .88, 1.), aeste=5, hof=.05, kraft=1.):

@@ -38,7 +38,8 @@ def richtaxt():
     """Breite Richtaxt mit Bartschneide, geschliffene Schneide, altes Blut."""
     hz, eis = S.holz('#4a3524', '#1c110a'), S.eisen(farbe='#8b8f94', dunkel='#3a3c40', rost=.6)
     z = .74
-    blatt = [(-.02, -.045), (.07, -.060), (.15, -.16), (.235, -.265), (.300, -.20), (.330, -.10), (.340, 0), (.332, .10), (.305, .19), (.255, .265), (.16, .13), (.07, .060), (-.02, .045)]
+    blatt = [(-.02, -.045), (.07, -.060), (.15, -.16), (.235, -.265), (.300, -.20), (.330, -.10), (.340, 0), (.332, .10), (.305, .19),
+             (.255, .265), (.16, .13), (.07, .060), (-.02, .045)]
     n = umriss(blatt, .036, .010)
     n.v[:, 1] *= np.clip(1.05 - n.v[:, 0] / .34, .08, 1)
     auge = zylinder((0, 0, -.075), (0, 0, .075), .036, .034, 14, .008) + kasten(.075, .050, .085, .012).verschoben(-.050, 0, 0)
@@ -62,12 +63,14 @@ def schuerze(fig, leder):
     bahn = fig.rock(.60, .235, weite=.13, falten=4, tiefe=.012, ab=.032, bogen=(-72, 72), nu=44, nv=20, zipfel=.03, beine=.95)
     fig.teil('schuerze', bahn, leder, schwung=faellt(fig, .02, .034))
     for g in (1, -1):   # Nackenriemen
-        riemen(fig, f'riemen{g}', [(g * .115, -.16, bis / f - .02), (g * .11, -.14, 1.36), (g * .09, 0, 1.47), (g * .02, .10, 1.44)], leder, .026, .018)
+        riemen(fig, f'riemen{g}', [(g * .115, -.16, bis / f - .02), (g * .11, -.14, 1.36), (g * .09, 0, 1.47), (g * .02, .10, 1.44)], leder,
+               .026, .018)
 
 
 def bau():
     fig = Mensch('mann', hoehe=1.85, haut=S.haut('#a97c60', '#8d4f3e', '#4d2f22', .55, .75, falten=.22), masse={
-        'kopf': 1.06, 'hals': (.62, 1.5), 'schluessel': (1.18, 1.35), 'oarm': (1., 1.50), 'uarm': (1., 1.48), 'hand': 1.32, 'brust': (1., 1.32, 1.40),
+        'kopf': 1.06, 'hals': (.62, 1.5), 'schluessel': (1.18, 1.35), 'oarm': (1., 1.50), 'uarm': (1., 1.48), 'hand': 1.32,
+        'brust': (1., 1.32, 1.40),
         'bauch': (.95, 1.34, 1.58), 'huefte': (1., 1.26, 1.28), 'oschenkel': (.84, 1.22), 'uschenkel': (.86, 1.28), 'fuss': 1.28})
     f, leder, eis = fig.h / 1.8, S.leder('#4a2f1e', '#1d110a', '#7d5a3c', boden=.12), S.schwarzstahl(rost=.6)
     fig.teil('augen', fig.augen, S.auge('#5a4a30', '#b9ab94'))
@@ -77,9 +80,11 @@ def bau():
     schuerze(fig, leder)
     # Hüfttuch in Teamfarbe unter dem Gürtel, hinten lang
     team = S.tuch(team='haupt')
-    fig.teil('hüfttuch', fig.rock(.60, .30, weite=.10, falten=9, ab=.022, bogen=(62, 298), nu=60, nv=18, zipfel=.08), team, schwung=faellt(fig, .035))
+    fig.teil('hüfttuch', fig.rock(.60, .30, weite=.10, falten=9, ab=.022, bogen=(62, 298), nu=60, nv=18, zipfel=.08), team,
+             schwung=faellt(fig, .035))
     fig.teil('gurt', fig.guertel(.600, .085, .016, ab=.032), S.leder('#26170f'))
-    trage(fig, 'huefte', [('schnalle', ring(.045, .010, 20, 7).gedreht('x', 90) + kasten(.10, .012, .012, .003), eis)], vorn(fig, .60, .060), f)
+    trage(fig, 'huefte', [('schnalle', ring(.045, .010, 20, 7).gedreht('x', 90) + kasten(.10, .012, .012, .003), eis)],
+          vorn(fig, .60, .060), f)
     kapuzenmaske(fig, S.tuch('#2b2725', '#0f0d0c', dreck=.8), team)
     # Armschienen, Strick und Schlüsselring
     schienen(fig, S.leder('#2c1d13'), ('uarm',), .014, .30, .92)
@@ -87,12 +92,16 @@ def bau():
         a, b = fig.G['uarm.' + q]
         reif = summe(ring(.052, .006, 24, 6, 2.2).verschoben(0, 0, t) for t in (.075, .150))
         fig.starr('reif' + q, reif.skaliert(f).matrix(ausrichten((0, 0, 1), b - a), a + (b - a) * .06), 'uarm.' + q, eis)
-    strick = summe(ring(.075, .010, 26, 7).skaliert(.75, 1, 1).gedreht('x', 90).gedreht('z', 78 + 5 * i).verschoben(.012 * i, .004 * i, -.07 - .006 * i) for i in range(3))
+    strick = summe(ring(.075, .010, 26, 7).skaliert(.75, 1, 1).gedreht('x', 90).gedreht('z', 78 + 5 * i).verschoben(.012 * i, .004 * i,
+        -.07 - .006 * i) for i in range(3))
     trage(fig, 'huefte', [('strick', strick.genarbt(.002, 90), S.tuch('#8a7554', '#4a3c28'))], (.200 * f, -.03 * f, fig.z(.59)), f)
     gib(fig, 'R', richtaxt(), 1.12)
-    ruhe = Haltung().rumpf(10, dreh=10).kopf(6, dreh=-8).bein('L', vor=16, knie=16, seit=10, ein=-12).bein('R', vor=-10, knie=16, seit=10, ein=-22)
-    ruhe.greif('R', (.42, -.42, -.42), (.10, -.12, 1), pol=(.8, .7, -.6)).arm('L', vor=14, seit=30, beuge=42, ein=-10).faust('R').faust('L', .8, .8)
+    ruhe = Haltung().rumpf(10, dreh=10).kopf(6, dreh=-8).bein('L', vor=16, knie=16, seit=10, ein=-12).bein('R', vor=-10, knie=16, seit=10,
+        ein=-22)
+    ruhe.greif('R', (.42, -.42, -.42), (.10, -.12, 1), pol=(.8, .7, -.6)).arm('L', vor=14, seit=30, beuge=42, ein=-10).faust('R').faust('L',
+        .8, .8)
     gang = A.gehen(ruhe, 38, 58, arme=26, vorlage=16, dreh=11, wiegen=4, beuge=14)
-    schlag = A.zweihand(ruhe, -.34, hoch=(-.06, .02, .92), tief=(-.22, -.80, -.55), dreh=14, vor=30, schritt=18, stiel_hoch=(.05, .90, .10), stiel_tief=(0, -.90, -.42))
+    schlag = A.zweihand(ruhe, -.34, hoch=(-.06, .02, .92), tief=(-.22, -.80, -.55), dreh=14, vor=30, schritt=18, stiel_hoch=(.05, .90, .10),
+                        stiel_tief=(0, -.90, -.42))
     tod = sterben(fig, ruhe, 'hinten', ((.95, .10, -.12), (.15, -1, 0)))
     return Einheit(fig, 2.35, satz(ruhe, gang, schlag, tod, (4, 8, 4, 6, 6)), schritt=.72)

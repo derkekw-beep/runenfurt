@@ -10,7 +10,8 @@ def krone():
     blaetter = []
     for i in range(8):
         hoch = .62 if i % 2 == 0 else .34
-        blatt = umriss([(-.20, 0), (.20, 0), (.10, hoch * .45), (.17, hoch * .62), (0, hoch), (-.17, hoch * .62), (-.10, hoch * .45)], .06, .02)
+        blatt = umriss([(-.20, 0), (.20, 0), (.10, hoch * .45), (.17, hoch * .62), (0, hoch), (-.17, hoch * .62), (-.10, hoch * .45)],
+                       .06, .02)
         blaetter.append(blatt.gedreht('x', 6).verschoben(0, -1.09, .60).gedreht('z', i * 45))
     steine_ = summe(kugel((.075, .04, .095), 10, 7, (0, -1.13, .46)).gedreht('z', i * 45) for i in range(8))
     return [('krone', reif + summe(blaetter), gold), ('steine', steine_, S.glatt('#3a0f12', .25))]
@@ -24,12 +25,14 @@ def kriegsarmbrust():
     schaft = kasten(.052, .062, .66, .014).verschoben(0, .004, .17) + kasten(.046, .092, .15, .022).verschoben(0, .026, -.19)
     buegel = rohr([(-.045, 0, .48), (-.060, 0, .56), (0, 0, .62), (.060, 0, .56), (.045, 0, .48)], .009, 7, 20)
     bund = summe(ring(.036, .008, 16, 6, 1.6).skaliert(1, 1.15, 1).verschoben(0, .004, z) for z in (.42, .45, .30))
-    winde = zylinder((-.075, .010, -.13), (.075, .010, -.13), .016, .016, 10) + zylinder((.075, .010, -.13), (.085, .010, -.13), .030, .030, 12) + kasten(.010, .012, .15, .003).verschoben(.090, .010, -.08)
+    winde = zylinder((-.075, .010, -.13), (.075, .010, -.13), .016, .016, 10) + zylinder((.075, .010, -.13), (.085, .010, -.13), .030, .030,
+        12) + kasten(.010, .012, .15, .003).verschoben(.090, .010, -.08)
     sehne = rohr([bogen[0], (0, -.036, .13), bogen[-1]], .0042, 6)
     bolzen = zylinder((0, -.042, .13), (0, -.042, .56), .0085, .0085, 7) + klinge(.075, .034, .014, .9, 4).verschoben(0, -.042, .55)
     abzug = rohr([(0, .03, -.03), (0, .085, -.05), (0, .095, -.16)], .008, 6, 10)
     platten = summe(kasten(.004, .045, .20, .002).verschoben(g * .028, .004, .18) for g in (1, -1))
-    return [('schaft', schaft, hz), ('bogen', rohr(bogen, .010 + .012 * (1 - np.abs(x)), 8, None, 1.5, auf=(0, 1, 0)), eis), ('beschlag', buegel + bund + winde + abzug, eis),
+    return [('schaft', schaft, hz), ('bogen', rohr(bogen, .010 + .012 * (1 - np.abs(x)), 8, None, 1.5, auf=(0, 1, 0)), eis),
+            ('beschlag', buegel + bund + winde + abzug, eis),
             ('zier', platten, zier), ('sehne', sehne, S.tuch('#b5a88c', '#6b604a')), ('bolzen', bolzen, S.eisen(rost=.3))]
 
 
@@ -44,10 +47,12 @@ def anschlag(ruhe):
 def bau():
     zuege = Gesicht().alt(.8).braue(.4, .4).nase(.02, 0, .15).wangen(.4, .4)
     fig = Mensch('mann', hoehe=1.8, haut=S.haut('#b28c72', '#96594a', '#5a4030', .6, .5, falten=.6), formen=zuege, masse={
-        'kopf': 1.14, 'hals': (.85, 1.0), 'schluessel': (1.05, 1.05), 'hand': 1.32, 'oarm': (.98, 1.05), 'uarm': (.98, 1.08), 'brust': (.97, 1.04, 1.08),
+        'kopf': 1.14, 'hals': (.85, 1.0), 'schluessel': (1.05, 1.05), 'hand': 1.32, 'oarm': (.98, 1.05), 'uarm': (.98, 1.08),
+        'brust': (.97, 1.04, 1.08),
         'bauch': (.95, 1.06, 1.12), 'oschenkel': (.98, 1.05), 'uschenkel': (.98, 1.08), 'fuss': 1.2})
     f = fig.h / 1.8
-    samt, team, leder, gold = S.tuch('#352a2c', '#151012', dreck=.7, boden=.2), S.tuch(team='haupt'), S.leder('#35241a'), S.gold(farbe='#a67d38', dunkel='#4f3516', rost=.25)
+    samt, team, leder = S.tuch('#352a2c', '#151012', dreck=.7, boden=.2), S.tuch(team='haupt'), S.leder('#35241a')
+    gold = S.gold(farbe='#a67d38', dunkel='#4f3516', rost=.25)
     pelz, haar = S.fell('#6e6252', '#b3a68e', '#241c15'), S.haar('#55514b', '#8d877c')
     fig.teil('augen', fig.augen, S.auge('#4c5a62', '#a39a88'))
     # Langer Fürstenrock mit Borte, darunter Kettenzeug
@@ -55,9 +60,11 @@ def bau():
     stiefel(fig, S.leder('#291b13', boden=.12), .60, .014, spitz=.03)
     hemd(fig, S.kette('#6b6e72'), .012, 1.55, .50, .012)
     hemd(fig, samt, .022, .95, .50, .0)
-    fig.teil('rock', fig.rock(.61, .20, weite=.13, falten=9, tiefe=.022, ab=.036, schlitz=0, nu=64, nv=18, zipfel=.02), samt, schwung=faellt(fig, .03, .022))
+    fig.teil('rock', fig.rock(.61, .20, weite=.13, falten=9, tiefe=.022, ab=.036, schlitz=0, nu=64, nv=18, zipfel=.02), samt,
+             schwung=faellt(fig, .03, .022))
     fig.teil('gurt', fig.guertel(.600, .055, .014, ab=.044), leder)
-    trage(fig, 'huefte', [('schnalle', ring(.036, .009, 20, 7).gedreht('x', 90) + kugel((.018, .012, .018), 10, 7), gold)], vorn(fig, .60, .062), f)
+    trage(fig, 'huefte', [('schnalle', ring(.036, .009, 20, 7).gedreht('x', 90) + kugel((.018, .012, .018), 10, 7), gold)],
+          vorn(fig, .60, .062), f)
     schienen(fig, leder, ('uarm',), .018, .20, .92)
     handschuh(fig, S.leder('#3d2a1c'), .12, .010)
     # Amtskette
@@ -70,10 +77,10 @@ def bau():
     um = next(t for t in fig.teile if t.name == 'mantel').netz
     saum = um.teil(um.v[:, 2] < fig.z(.095))
     fell(fig, pelz, saum, .060, .009, 200, (0, .2, -1), None, 3, .3, .5, 'pelzsaum').schwung = wehen(.04, fig.z(.835))
-    pelzkragen(fig, pelz, .275, .165, .048, .085, 860, .0100, 1)
+    pelzkragen(fig, pelz, .275, .165, .048, .085, 740, .0105, 1)
     # Haar, Bart, Krone
     gekaemmt(fig, haar, 240, .52, .012, ziel=(0, 1.0, -.6), schritte=7, haengen=5)
-    haare(fig, haar, .19, .0052, 290, 'unten', 'bart', krause=.14, schwer=.5)
+    haare(fig, haar, .19, .0055, 250, 'unten', 'bart', krause=.14, schwer=.5)
     haare(fig, haar, .055, .0045, 110, 'unten', 'schnauz', krause=.15)
     haare(fig, haar, .018, .0035, 70, 'unten', 'braue', krause=.2)
     m, h = kopfmass(fig)

@@ -41,7 +41,7 @@ def koerper(z):
         T += [(summe([balken((-.70, -.42, .08), (.30, .36, .34), .105), balken((.76, -.36, .07), (-.18, .42, .30), .105), balken((-.62, .46, .06), (.66, .40, .10), .12)]), HOLZ()), (summe([balken((-.24, -.62, .07), (.52, -.14, .28), .10), balken((-.82, -.02, .07), (-.40, .42, .20), .09)]), KOHLE())]
         T += [(summe([kasten(.95, .20, .035, .01).gedreht('x', 20).gedreht('z', w).verschoben(x, y, h) for x, y, h, w in ((-.24, .10, .30, 34), (.18, .30, .22, -14))]), S.holz('#5c5244', '#241e16', achse=0, alt=.9))]
         g = glockennetz()
-        T += [(g.gedreht('x', 98).gedreht('z', -34).verschoben(.26, -.36, .35), BRONZE()), (plane(.32, .10, 5, streck=(1.2, .8)).verschoben(-.56, -.36, .05), TEAM())]
+        T += [(g.gedreht('x', 98).gedreht('z', -34).verschoben(.26, -.36, .30), BRONZE()), (plane(.32, .10, 5, streck=(1.2, .8)).verschoben(-.56, -.36, .05), TEAM())]
         return T + [(steine((0, 0), .95, 18, (.03, .06), 5, .04), S.fels('#5a544a', '#24201c'))]
     kaputt = z == 'schaden'
     T += geruest(kaputt) + haube(kaputt) + beiwerk(kaputt)

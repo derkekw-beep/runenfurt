@@ -28,11 +28,11 @@ def membran(farbe='#6f5c44', dunkel='#2b221a', team=False, licht=0.35, loch=0.0,
         },
         operation='ADD',
     ).outputs[0]
-    ader = b.stufe(b.zellen(8 * skala, 'DISTANCE_TO_EDGE', 0, wirr), 0.05, 0.0)
+    ader = b.stufe(b.zellen(11 * skala, 'DISTANCE_TO_EDGE', 0, wirr), 0.035, 0.0)
 
     def farben(hell, tief, schwarz):
         c = b.misch(b.stufe(n, 0.34, 0.70), hell, tief)
-        c = b.misch(b.math('MULTIPLY', ader, 0.55), c, tief)
+        c = b.misch(b.math('MULTIPLY', ader, 0.22), c, tief)
         return b.misch(b.math('MULTIPLY', fein, 0.35), c, schwarz)
 
     grau = ('#a6a6a6', '#505050', '#3a3a3a')

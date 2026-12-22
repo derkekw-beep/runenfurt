@@ -80,6 +80,23 @@ def schmiede(farbe='#66686b', dunkel='#2b2c2f', rost=.6, blank='#b4b5b4', rauh=.
 
 
 @S._merk
+def bezug(farbe='#434632', dunkel='#1d1e14', roh='#7b6142'):
+    """Lederhaut über Holz: gefärbt, rissig, an Rundungen und Kanten bis aufs rohe Leder durchgescheuert."""
+    b = S.Bau('bezug')
+    n = b.rausch(5, 6, .66)
+    narben = b.zellen(85, 'DISTANCE_TO_EDGE')
+    ader = b.zellen(9, 'DISTANCE_TO_EDGE', 0, _vektor(b, 'ADD', b.ort(), b.n('ShaderNodeTexNoise', {'Vector': b.ort(), 'Scale': 12.}).outputs['Color']))
+    riss = b.math('MULTIPLY', b.stufe(ader, .020, .0), b.stufe(b.rausch(4.5, 4), .46, .60))
+    scheuer = b.math('ADD', b.stufe(b.rausch(7, 8, .75), .57, .68, 0., .75), _abrieb(b, .020, 12., .36, .58), klemm=True)
+    c = b.misch(b.stufe(n, .34, .68), farbe, dunkel)
+    c = b.misch(b.math('MULTIPLY', scheuer, .75), c, roh)
+    c = b.misch(b.math('MULTIPLY', riss, .85), c, '#0d0a06')
+    c = S._schmutz(b, c, '#100b06', .85, .06, .12)
+    hoehe = b.math('SUBTRACT', b.math('ADD', b.math('MULTIPLY', b.stufe(narben, 0, .12), .5), n), b.math('MULTIPLY', riss, 1.6))
+    return b.fertig(c, b.math('ADD', .52, b.math('MULTIPLY', scheuer, .25)), relief=hoehe, relief_staerke=.40, relief_weit=.008)
+
+
+@S._merk
 def altgold(farbe='#b0803a', dunkel='#4a2f12', rauh=.36, dreck=1., insel=0., relief=None, relief_staerke=.3):
     """Goldblech oder Messing mit Alter: nachgedunkelt in den Tiefen, an den Kanten blank. insel: Tonstreuung je Stück (Münzen)."""
     b = S.Bau('altgold')
@@ -187,7 +204,7 @@ def schnitzwerk(muster, farbe='#6a3f26', dunkel='#22110a'):
     h = _bildwert(b, *muster)
     faser = b.rausch(1., 5, .62, 0., b.n('ShaderNodeMapping', {0: b.ort(), 3: (5, 120, 120)}).outputs[0])
     c = b.misch(b.stufe(faser, .40, .72, 0, .6), farbe, dunkel)
-    c = b.misch(b.stufe(h, .55, .10, 0, .9), c, '#0c0503')
+    c = b.misch(b.stufe(h, .50, .10, 0, .82), c, '#0f0704')
     c = b.misch(b.math('MULTIPLY', b.stufe(h, .72, .98), b.stufe(b.rausch(12, 4), .4, .62, 0, .55)), c, '#a87a4e')
     c = S._schmutz(b, c, '#0c0604', .8, .06)
     return b.fertig(c, .70, relief=b.math('ADD', b.math('MULTIPLY', h, 3.2), b.math('MULTIPLY', faser, .3)), relief_staerke=.75, relief_weit=.014)
@@ -396,21 +413,22 @@ def dauben(l, linie, dicke=.04, saat=0, fuge=.003, fase=.008, n=16):
     return summe(T)
 
 
-def quer_x(linie, x):
-    """Punkte (y, z) einer Querschnittslinie an der Stelle x."""
-    return np.array([(x, y, z) for y, z in linie])
+def haube(l, t, hoch, dicke=.04, saat=0):
+    """Gewölbter Deckel aus einem Stück (Leder über Holz): die Dauben darunter zeichnen sich schwach ab."""
+    linie = bogenlinie(t, hoch, 61, 2.3)
+    P = np.array([[(x, y, z) for x in np.linspace(-l / 2, l / 2, 26)] for y, z in linie])
+    N = gitter(P)
+    u = np.repeat(np.linspace(0, 1, 61), 26)
+    N = N.aufgeblasen(fraktal(N.v, 6., 3, saat) * .004 - .003 * (np.abs(np.sin(u * 11 * np.pi)) < .16))
+    if (N.normalen() * (N.v - (0, 0, -.1))).sum() < 0:
+        N.f = [f[::-1] for f in N.f]
+    return N.verdickt(dicke)
 
 
 def giebel(linie, dicke, x):
     """Stirnbrett eines gewölbten Deckels an der Stelle x (Mitte der Dicke)."""
     p = [(a, b) for a, b in linie[::-1]]
     return nach_aussen(umriss(p, dicke, .006).gedreht('z', 90)).verschoben(x, 0, 0)
-
-
-def flaeche(P, d=.0):
-    """Offene Fläche aus einem Punktgitter, auf Wunsch mit Dicke."""
-    n = gitter(P)
-    return n.verdickt(d) if d else n
 
 
 # ---------------------------------------------------------------- Seil, Kette, Griffe, Schlösser
@@ -630,20 +648,26 @@ def urkunde(b=.20, h=.27, saat=0):
     for k in range(7):
         y = .36 - k * .10
         z = np.linspace(-.38, rg.uniform(.2, .38), 9)
-        zeilen.append(flaeche(np.array([[(x * b, (y + d) * h, .018 * np.sin(x * 5 + saat) + .10 * h * max(0, y - .28) + .035 * (x * 2) ** 2 + .002) for d in (-.012, .012)] for x in z])))
-    return [(flaeche(P, .002), pergament('#b39a6c')), (summe(zeilen), S.glatt('#1c120a', .9))]
+        zeilen.append(gitter(np.array([[(x * b, (y + d) * h, .018 * np.sin(x * 5 + saat) + .10 * h * max(0, y - .28) + .035 * (x * 2) ** 2 + .002) for d in (-.012, .012)] for x in z])))
+    return [(gitter(P).verdickt(.002), pergament('#b39a6c')), (summe(zeilen), S.glatt('#1c120a', .9))]
 
 
-def _runenbild(rune):
-    """Tiefenbild einer einzelnen Rune im Quadrat."""
-    name = f'rune_{rune}'
+def _runenbild(rune, strich=24, kreis=False):
+    """Tiefenbild einer einzelnen Rune im Quadrat, auf Wunsch in einem doppelten Rillenkreis."""
+    name = f'rune_{rune}_{strich}_{kreis}'
     if name not in bpy.data.images:
-        n = 256
+        n = 384 if kreis else 256
         im = Image.new('L', (n, n))
         z = ImageDraw.Draw(im)
         for x, y, u, v in RUNEN[rune]:
-            z.line([(n * (.18 + .64 * x), n * (.94 - .88 * y)), (n * (.18 + .64 * u), n * (.94 - .88 * v))], 255, 24)
-        bild(name, np.clip(np.asarray(im.filter(ImageFilter.GaussianBlur(7)), float) / 255 * 1.2, 0, 1))
+            z.line([(n * (.18 + .64 * x), n * (.94 - .88 * y)), (n * (.18 + .64 * u), n * (.94 - .88 * v))], 255, strich)
+        if kreis:
+            im = im.resize((n * 5 // 8, n * 5 // 8), Image.LANCZOS)
+            im = im.crop((-n * 3 // 16, -n * 3 // 16, n * 13 // 16, n * 13 // 16))
+            z = ImageDraw.Draw(im)
+            for k in (.03, .13):
+                z.ellipse([n * k, n * k, n * (1 - k), n * (1 - k)], outline=255, width=strich // 3)
+        bild(name, np.clip(np.asarray(im.filter(ImageFilter.GaussianBlur(strich * (.16 if kreis else .29))), float) / 255 * 1.2, 0, 1))
     return name
 
 
@@ -660,8 +684,8 @@ def scherben(r=.24, dicke=.05, rune=0, n=6, saat=0, glut='#9474e4', staerke=2.):
     w = np.linspace(0, TAU, n, endpoint=False) + rg.uniform(-.22, .22, n)
     rand = lambda a: np.array([np.cos(a), np.sin(a)]) * r * (1 + .06 * np.sin(a * 3 + saat) + .04 * np.sin(a * 7))
     knick = [mitte + (rand(a) - mitte) * rg.uniform(.42, .60) + rg.normal(size=2) * r * .06 for a in w]
-    k = r * .72
-    st = runenfels('#6a6764', '#2b2a2c', glut, staerke, (_runenbild(rune), (-k, -k), (k, k), (0, 1)), 1.6)
+    k = r * .90
+    st = runenfels('#767370', '#2f2e30', glut, staerke, (_runenbild(rune, 30, True), (-k, -k), (k, k), (0, 1)), 1.6)
     T = []
     for i in range(n):
         j = (i + 1) % n

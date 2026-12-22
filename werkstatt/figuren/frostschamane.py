@@ -6,7 +6,7 @@ from figuren.teile_e import *
 
 def bau():
     zuege = Gesicht().alt(1.0).nase(.35, .35, .30).braue(.9, .2).wangen(.3, .5)
-    fig = Mensch('mann', hoehe=1.70, haut=S.haut('#a88470', '#8f5648', '#54382e', .5, .5, falten=.9), formen=zuege, masse={'kopf': 1.26, 'hals': (.8, 1.), 'hand': (1.45, 1.4), 'oarm': (.98, 1.1), 'uarm': (.98, 1.15), 'brust': (.98, 1.12, 1.15), 'bauch': (.95, 1.1, 1.15), 'schluessel': (1.08, 1.1), 'oschenkel': (.85, 1.1), 'uschenkel': (.85, 1.15), 'fuss': 1.25})
+    fig = Mensch('mann', hoehe=1.70, haut=S.haut('#a8968a', '#8a6660', '#4c403c', .5, .5, falten=.9), formen=zuege, masse={'kopf': 1.26, 'hals': (.8, 1.), 'hand': (1.45, 1.4), 'oarm': (.98, 1.1), 'uarm': (.98, 1.15), 'brust': (.98, 1.12, 1.15), 'bauch': (.95, 1.1, 1.15), 'schluessel': (1.08, 1.1), 'oschenkel': (.85, 1.1), 'uschenkel': (.85, 1.15), 'fuss': 1.25})
     f = fig.h / 1.8
     fig.teil('augen', fig.augen, S.auge('#7fb4cc', '#c0c4c0', .8))
     fell = S.fell('#5b4c3e', '#a3917a', '#231a13')
@@ -18,7 +18,7 @@ def bau():
     # langer Mantelrock aus Filz, darüber breite Bahnen in Teamfarbe, Fellsaum
     rock = fig.rock(.62, .10, weite=.17, falten=7, tiefe=.022, ab=.036, nu=84, nv=20, schlitz=0)
     fig.teil('rock', rock, filz, schwung=wehen(.02))
-    pelz(fig, rock, fell, .095, .0068, 560, (0, 0, -1), .55, .4, 2, 'saumfell', lambda v: v[:, 2] < fig.z(.155))
+    pelz(fig, rock, fell, .10, .0070, 620, (0, 0, -1), .55, .4, 2, 'saumfell', lambda v: v[:, 2] < fig.z(.155))
     tuch = S.tuch(team='haupt')
     fig.teil('bahn_v', fig.rock(.60, .16, weite=.18, falten=5, tiefe=.018, ab=.058, bogen=(-46, 46), zipfel=.05, nu=36, nv=18, saat=3), tuch, schwung=wehen(.03))
     fig.teil('bahn_h', fig.rock(.60, .16, weite=.18, falten=6, tiefe=.018, ab=.058, bogen=(118, 242), zipfel=.05, nu=44, nv=18, saat=6), tuch, schwung=wehen(.03))
@@ -49,15 +49,15 @@ def bau():
     mantel.w[~links, IX['oarm.R']] = arm[~links]
     mantel = mantel.verdickt(.014 * f)
     fig.teil('mantel', mantel, fell)
-    pelz(fig, mantel, fell, .130, .0070, 2500, (0, 0, -1), .55, .35, 7)
-    pelz(fig, mantel, reif, .085, .0060, 260, (0, 0, -1), .75, .4, 8, 'reifhaar', lambda v: (v[:, 2] > hals[2] - .10 * f) * 1.)
+    pelz(fig, mantel, fell, .155, .0078, 2500, (0, 0, -1), .55, .35, 7)
+    pelz(fig, mantel, reif, .11, .0060, 260, (0, 0, -1), .75, .4, 8, 'reifhaar', lambda v: (v[:, 2] > hals[2] - .10 * f) * 1.)
     rand = [P[i, 12] + (0, 0, .02) for i in range(1, 64, 5)]
     fig.starr('zapfen', zapfen(rand, .13 * f, .013 * f, 4), 'brust', gletschereis())
     # Kapuze aus demselben Fell mit zottigem Rand, Bart und Brauen voller Reif
     kapuze(fig, fell, 1.30, .22, .15)
     k = next(t for t in fig.teile if t.name == 'kapuze').netz
     m, h = kopfmass(fig)
-    pelz(fig, k, fell, .080, .0066, 1200, (0, .5, -.5), .50, .35, 11, 'kapuzenfell', innen=True)
+    pelz(fig, k, fell, .10, .0072, 1100, (0, .5, -.5), .50, .35, 11, 'kapuzenfell', innen=True)
     # dicker Pelzwulst am Kapuzenrand, vom Atem bereift: rahmt das Gesicht, ohne es zu verdecken
     kv = k.v[:len(k.v) // 2].reshape(34, 16, 3)
     bogen = np.vstack([kv[1, 2:-1], (kv[1, -1:] + kv[-2, -1:]) / 2, kv[-2, 2:-1][::-1]]) + (0, -.012 * f, 0)
@@ -67,11 +67,12 @@ def bau():
     wulst.w[:, IX['kopf']], wulst.w[:, IX['brust']] = 1 - u, u
     fig.teil('wulst', wulst, fell)
     doppelt = wulst + wulst          # pelz() nimmt die erste Hälfte als Außenseite
-    pelz(fig, doppelt, fell, .055, .0058, 520, (0, -.2, 0), 1.3, .5, 12, 'randfell', schwer=.1)
-    pelz(fig, doppelt, reif, .062, .0052, 420, (0, -.2, 0), 1.3, .5, 13, 'randreif', schwer=.1)
-    haare(fig, reif, .44, .0066, 640, 'unten', 'bart', 1, .22, .9)
-    haare(fig, reif, .16, .0060, 150, 'unten', 'schnauz', 2, .25, .9)
-    haare(fig, reif, .055, .0060, 60, 'unten', 'braue', 3, .5, .3)
+    pelz(fig, doppelt, fell, .075, .0062, 520, (0, -.2, 0), 1.3, .5, 12, 'randfell', schwer=.1)
+    pelz(fig, doppelt, reif, .080, .0055, 420, (0, -.2, 0), 1.3, .5, 13, 'randreif', schwer=.1)
+    schopf(fig, reif, BART, .46, .0062, 900, (0, -.25, -1), .9, .16, .75, 1, 'bart', 46, haengt=True)
+    schopf(fig, reif, SCHNAUZ, .17, .0045, 260, (0, -.35, -1), .9, .2, .9, 2, 'schnauz', 14)
+    schopf(fig, reif, BRAUEN, .080, .0048, 170, (0, -.7, -.35), .5, .35, .6, 3, 'brauen', 14)
+    schopf(fig, reif, lambda q: (q[:, 2] > .30) & (q[:, 2] < .85) & (q[:, 1] < -.30), .125, .0050, 130, (0, -.25, -1), .5, .30, .25, 4, 'stirnhaar', 16)
     fig.starr('barteis', zapfen([m + h * (x, -1.18, z) for x, z in ((-.30, -1.50), (-.08, -1.75), (.14, -1.62), (.34, -1.45))], .11 * f, .011 * f, 9), {'kopf': .6, 'brust': .4}, gletschereis())
     # Stab: knorriges Treibholz, darin ein Brocken Gletschereis festgewachsen
     holz = S.holz('#7a6a58', '#2e241c', alt=.8)
@@ -85,7 +86,7 @@ def bau():
     fallenlassen(fig, fig.teile[vorher:], 'R', (.75, -.65), (-.10, 0))
 
     ruhe = Haltung().rumpf(22, dreh=6).kopf(-20, dreh=-4).bein('L', vor=16, knie=22, seit=9, ein=-14).bein('R', vor=-2, knie=20, seit=9, ein=-14)
-    ruhe.greif('R', (.36, -.62, -.10), (.10, -.04, 1), pol=(.45, .4, -1)).greif('L', (-.10, -.52, -.38), (.3, -.5, .8), pol=(.4, .4, -1)).faust('R').faust('L', .45, .4)
+    ruhe.greif('R', (.36, -.62, -.10), (.10, -.04, 1), pol=(.45, .4, -1)).greif('L', (.34, -.62, -.42), (.5, -.35, .8), pol=(.6, .4, -1)).faust('R').faust('L', .35, .3)
 
     def wandern(t):
         """Am Stab: er setzt mit dem linken Fuß auf und bleibt stehen, während der Körper vorbeizieht."""

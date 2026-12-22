@@ -69,7 +69,7 @@ def bau():
     gold = S.bronze(farbe='#94713a', dunkel='#3a2a16', rost=.35)
     platte = S.eisen('#8d8f92', '#45464a', rost=1.1, rauh=.46)
     team, dunkel = S.tuch(team='haupt'), S.tuch('#2b2729', '#121012', boden=.3)
-    augen(fig, S.glut('#6cc6ee', '#e4f8ff', 8.), .0115, tief=.64)
+    augen(fig, S.glut('#6cc6ee', '#e4f8ff', 5.), .0115, tief=.64)
 
     # Gewand, Harnisch, Mantel
     fig.teil('robe', fig.rock(.585, .035, weite=.20, falten=11, tiefe=.032, ab=.020, zipfel=.10, nu=96, nv=22), dunkel, schwung=schleppe(wehen(.03)))

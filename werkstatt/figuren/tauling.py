@@ -89,7 +89,7 @@ def bau():
     oben, unten = schaedel()
     k = np.array([.265, .27, .30])
     for n, name in ((oben, 'gesicht'), (unten, 'kinn')): w.starr(name, n.skaliert(*k).gedreht('x', 10).verschoben(0, -.045, 1.165), 'kopf', bein)
-    w.starr('augen', sum((kugel(.0075, 8, 6, (g * .036, -.130, 1.165)) for g in (1, -1)), LEER), 'kopf', S.glut('#a8d8b8', '#e0fae0', 3.))
+    w.starr('augen', sum((kugel(.0055, 8, 6, (g * .036, -.130, 1.165)) for g in (1, -1)), LEER), 'kopf', S.glut('#7fb898', '#a8d8b8', 1.3))
     # Arme, Hände, Licht
     for g, q in ((1, '.L'), (-1, '.R')):
         a, b, c = (w.G[n + q][0] for n in ('oarm', 'uarm', 'hand'))
@@ -106,7 +106,7 @@ def bau():
         w.starr('hand' + q, hand, 'uarm' + q, bein)
     licht = (0, -.375, .775)
     schwebend(w, 'lichtkern', stein((.030, .030, .042), 4, .2, 10), S.glut('#e8f4d8', '#ffffff', 7.), 'brust', licht, 'licht', 1.)
-    schwebend(w, 'lichtschein', kugel(.13, 18, 12), schein('#a8d8b8', 1.5, .75), 'brust', licht, 'licht', 1.)
+    schwebend(w, 'lichtschein', kugel(.13, 18, 12), schein('#a8d8b8', 1.5, .55), 'brust', licht, 'licht', 1.)
     seele = flamme('#f0fae0', '#9cc8ac', '#3c6a5c', 2.2, .7)
     feuer(w, [('brust', np.array(licht) + (x, 0, -.02), hh, .045, (x, 0, 1)) for x, hh in ((-.012, .17), (.016, .13), (0, .21))], seele, 'seele', 'licht', 1., 4, lehnen=3.)
     funken(w, 'huefte', (0, .10, .10), 9, .28, .85, .0075, S.glut('#a8d0b4', '#eefae8', 4.), 'irrlichter', 'licht', 1., 6)
