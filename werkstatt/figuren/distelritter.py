@@ -42,7 +42,7 @@ def maehre():
     # Rippen auf der noch heilen Oberfläche anlegen, dann den Leib darunter öffnen
     bogen = rippen(w, [-.40 + .088 * i for i in range(9)], 1.12, .10, .017)
     n = oeffnen(w, [((.26, -.06, 1.12), (.15, .37, .21)), ((-.26, .02, 1.10), (.15, .34, .22)), ((.20, .52, 1.26), (.08, .11, .09)), ((-.17, -.62, 1.36), (.09, .10, .13))],
-                .021, S.haut('#4a1f18', '#2c120e', '#120706', .7, .9, falten=1.2, glanz=.25))
+                .0235, S.haut('#4a1f18', '#2c120e', '#120706', .7, .9, falten=1.2, glanz=.25))
     bein = (n.w[:, w.ix['vl2.L']] > .55) | (n.w[:, w.ix['hl3.R']] > .6)
     haut_ = next(t for t in w.teile if t.name == 'haut')
     haut_.netz = n.teil(~w.offen & ~bein)
@@ -86,23 +86,24 @@ def dornenhelm(fig, st, zier):
     sch = Netz(d['v'].astype(float), [tuple(int(i) for i in t if i >= 0) for t in d['f']])
     m, h = kopfmass(fig)
     k = h[2] * 2 / .262
-    sch = sch.teil(sch.v[:, 1] < .035)   # der Hinterkopf steckt im Helm
-    ort = m + (0, -.034, -.044)
+    sch = sch.teil((sch.v[:, 1] < .010) & (sch.v[:, 2] < .070))   # Hinterkopf und Scheitel stecken im Helm
+    ort = m + (0, -.050, -.078)
     trage(fig, 'kopf', [('totenkopf', sch, S.knochen(**KNOCHEN_ALT))], ort, k)
-    fig.starr('augenlicht', sum((kugel(.0115, 8, 6, ort + k * v3(g * .031, -.046, .005)) for g in (1, -1)), LEER), 'kopf', S.glut('#7fd0c0', '#e0fff4', 5.))
+    fig.starr('augenlicht', sum((kugel(.0095, 8, 6, ort + k * v3(g * .031, -.026, .044)) for g in (1, -1)), LEER), 'kopf', S.glut('#7fd0c0', '#e0fff4', 5.))
 
     def nacken(v):
         r = v.copy()
         t = np.clip(v[:, 1], 0, 1)
         r[:, 1] += t * .5 * glattstufe(.3, -.7, v[:, 2])
         return r
-    a = np.radians(np.linspace(-138, 138, 31))
+    a = np.radians(np.linspace(-180, 180, 40, endpoint=False))
+    frei = lambda b: glattstufe(np.radians(118), np.radians(132), abs(b))   # Gesichtsöffnung
     T = [(1.02, -.72), (1.06, -.40), (1.05, .05), (.96, .45), (.74, .80), (.40, 1.04), (.02, 1.12)]
-    P = np.array([[(r * np.sin(b), r * np.cos(b) * 1.04, z + (.55 * glattstufe(np.radians(105), np.radians(138), abs(b)) if z < .1 else 0)) for r, z in T] for b in a])
-    schale = gitter(P)
+    P = np.array([[(r * np.sin(b), r * np.cos(b) * 1.04, z + max(0, .16 + .06 * z - z) * frei(b)) for r, z in T] for b in a])
+    schale = gitter(P, True)
     if (schale.normalen() * schale.v).sum() < 0:
         schale.f = [f[::-1] for f in schale.f]
-    stirn = sum((umriss([(-.40, .02), (.40, .02), (.30, .46), (0, .60), (-.30, .46)], .07, .02).verschoben(0, -1.10, .10),), LEER)
+    stirn = sum((umriss([(-.40, .02), (.40, .02), (.28, .40), (0, .56), (-.28, .40)], .06, .02).gedreht('x', -13).verschoben(0, -1.11, .12),), LEER)
     dornen = LEER
     for i, w_ in enumerate(np.linspace(-62, 96, 9)):
         b = np.radians(w_)
@@ -171,7 +172,7 @@ def bau():
     traege = Haltung(sitz).greif('R', (.36, -.40, -.52), (.45, -.75, .45), pol=(1, .5, -.5))
     schwung(traege, 'f', (0, 0, -1))
     fig.stell(traege)
-    c, M = fig.griff('L')
+    c = fig.griff('L')[0]
     for n, z, s_, *o in stachelschild():
         fig.an_pose(n, z.gedreht('x', -8).gedreht('z', 40).verschoben(*(c + (.10, -.075, .08))), 'uarm.L', s_, traege, **(o[0] if o else {}))
     g = Gespann(w, fig, (0, -.02, 1.45 - .87 * 1.88 / 1.8), 'brust', [Haengt('f', kugel_, 'R', (0, 0, .52))], hoehe=2.40)

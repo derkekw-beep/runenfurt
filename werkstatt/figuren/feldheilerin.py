@@ -67,6 +67,8 @@ def bau():
     kapuze(fig, team, 1.20, .15, .05)
     mantel(fig, team, .80, .47, .34, .50, .05, .035, 0, (.55, .10), .03, 4, 'schleier', 40, 16, falten=5, zipfel=.05)
     m, h = kopfmass(fig)
+    scheitel = drehteil([(1.03, .72), (.93, .90), (.76, 1.05), (.52, 1.18), (.27, 1.265), (0, 1.29)], 34, deckel=False).verdickt(.03)
+    trage(fig, 'kopf', [('scheitel', scheitel, team)], m, h * 1.20 * (1, 1.08, 1))      # die Kapuze ist oben vorn offen
     trage(fig, 'kopf', strahlenreif(), m + (0, 1.38, .20) * h, h.mean() * 1.12)
     haut_weg(fig, fuesse(fig) | (fig.g('brust', 'bauch', 'huefte', 'oschenkel.L', 'oschenkel.R') > .6))
     gib(fig, 'R', R.streitkolben(.80, .070, blaetter=7, griff=.22, eis=S.eisen(farbe='#84888c', dunkel='#3c3e42', rost=.6)), 1.32)

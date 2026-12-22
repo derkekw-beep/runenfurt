@@ -321,11 +321,11 @@ def geweih(laenge=.5, r=.018, enden=4, saat=0, auslage=.5):
     return N
 
 
-def pelz(fig, netz, stoff, laenge=.06, dicke=.006, zahl=1500, richtung=(0, 0, -1), stehen=.55, krause=.3, saat=0, name='pelz', wo=None, anliegend=False):
-    """Zottelhaare auf einem Kleidungsstück (Netz mit Gewichten; bei verdickten Schalen zählt die Außenseite); anliegend: gekämmt statt struppig."""
+def pelz(fig, netz, stoff, laenge=.06, dicke=.006, zahl=1500, richtung=(0, 0, -1), stehen=.55, krause=.3, saat=0, name='pelz', wo=None, anliegend=False, schwer=.4, innen=False):
+    """Zottelhaare auf einem Kleidungsstück (Netz mit Gewichten; bei verdickten Schalen zählt die Außenseite); anliegend: gekämmt statt struppig, innen: das Netz zeigt mit den Normalen nach innen (Kapuze)."""
     rg = np.random.default_rng(saat)
     halb = len(netz.v) // 2
-    a = netz.normalen()[:halb]
+    a = netz.normalen()[:halb] * (-1 if innen else 1)
     dichte = np.ones(halb) if wo is None else np.clip(np.asarray(wo(netz.v[:halb]), float), 0, 1)
     i = rg.choice(halb, zahl, p=dichte / dichte.sum())
     f = fig.h / 1.8
@@ -333,9 +333,71 @@ def pelz(fig, netz, stoff, laenge=.06, dicke=.006, zahl=1500, richtung=(0, 0, -1
     d = np.tile(norm(np.asarray(richtung, float)), (zahl, 1))
     if anliegend: d = norm(d - a[i] * (d * a[i]).sum(1, keepdims=True))
     d = norm(a[i] * stehen + d)
-    N = R.straehnen(q, d, laenge * f, dicke * f, 5, 3, krause, .4, saat)
-    N.w = np.repeat(netz.w[i], 15, 0)
+    N = R.straehnen(q, d, laenge * f, dicke * f, 4, 3, krause, schwer, saat)
+    N.w = np.repeat(netz.w[i], 12, 0)
     return fig.teil(name, N, stoff, kante=0)
+
+
+def nur_sichtbar(fig, *knochen, ab_elle=1.):
+    """Haut nur dort behalten, wo sie zu sehen ist (Kopf, Hals, Hände, dazu knochen; ab_elle: ab welchem Anteil der Unterarm bloß liegt).
+    Spart Punkte, und unter der Kleidung kann nichts Nacktes hervorstoßen."""
+    frei = fig.g('kopf', 'kiefer', 'hals', *knochen) > .02
+    for q in 'LR': frei |= (fig.g(*[f'{k}.{q}' for k in ('hand', 'fingA', 'fingB', 'fingC', 'daumA', 'daumB')]) > .02) | ((fig.g('uarm.' + q) > .3) & (fig.laengs('uarm.' + q) > ab_elle))
+    fig.t_haut.netz = fig.koerper.teil(frei)
+
+
+def kopflage(fig):
+    """Punkte des Körpers in halben Kopfgrößen um die Kopfmitte (wie in gesicht.py) und die Maske 'gehört zum Kopf'."""
+    m, h = kopfmass(fig)
+    return (fig.koerper.v - m) / h, fig.g('kopf', 'kiefer') > .5
+
+
+def schopf(fig, stoff, wo, laenge, dicke, zahl, richtung, schwer=.1, krause=.2, streben=.35, saat=0, name='schopf', ecken=3):
+    """Kurzes oder aufgestelltes Haar. wo(q) → Maske über Kopfpunkte q (halbe Kopfgrößen), richtung: Strich, streben: Anteil der Hautnormalen."""
+    q, kopf = kopflage(fig)
+    rg = np.random.default_rng(saat)
+    i = rg.choice(np.where(wo(q) & kopf)[0], zahl)
+    f = fig.h / 1.8
+    d = norm(fig.koerper.normalen()[i] * streben + norm(np.asarray(richtung, float)))
+    N = R.straehnen(fig.koerper.v[i] + rg.normal(size=(zahl, 3)) * .004 * f, d, laenge * f, dicke * f, 7, ecken, krause, schwer, saat)
+    return fig.starr(name, N, 'kopf', stoff, kante=0)
+
+
+def langhaar(fig, stoff, zahl=260, tief=.55, dicke=.009, scheitel=38, saat=0, straehnig=.5, name='langhaar', vorn=.30):
+    """Langes, schwer fallendes Haar: vom Scheitel eng am Schädel herab, hinten über den Rücken, seitlich vor die Schultern. Das Gesicht bleibt frei.
+    tief: Höhe der Spitzen (Anteil der Körpergröße), scheitel: Grad links und rechts der Nase, die frei bleiben, vorn: Anteil der Strähnen vor den Schultern."""
+    rg = np.random.default_rng(saat)
+    m, h = kopfmass(fig)
+    f = fig.h / 1.8
+    schulter = fig.G['oarm.L'][0][2] + .045 * f
+    T = np.linspace(0, 1, 14)
+    netz, gw = LEER, []
+    for i in range(zahl):
+        seite = 1 if i % 2 else -1
+        nach_vorn = rg.uniform() < vorn
+        w = np.radians(rg.uniform(scheitel, 95) if nach_vorn else rg.uniform(80, 180)) * seite
+        s, c = np.sin(w), -np.cos(w)
+        lage = rg.uniform(.98, 1.16)
+        start = m + h * (s * .30 * rg.uniform(.2, 1), c * .35 + .12, .985)
+        oben = m + h * (s * 1.02 * lage, c * .98 * lage + .04, .42)
+        ohr = m + h * (s * 1.10 * lage, max(c, -.42) * 1.04 * lage + .06, -.35)
+        ende = fig.z(tief) + rg.uniform(-.07, .10) * f * (1.6 if nach_vorn else 1)
+        if nach_vorn:
+            x = seite * rg.uniform(.085, .165)
+            a, b = v3(x, -.105, 0) * f, v3(x * .95, -.185, 0) * f
+        else:
+            x = np.sin(w) * rg.uniform(.10, .19)
+            a, b = v3(x, .125 + .02 * rg.uniform(), 0) * f, v3(x * 1.15, .175 + .04 * rg.uniform(), 0) * f
+        a[2], b[2] = schulter + rg.uniform(-.02, .02) * f, ende
+        P = kurve([start, oben, ohr, a, (a + b) / 2 + rg.normal(size=3) * (.012, .008, 0) * f, b], 14)
+        P += np.cumsum(rg.normal(size=(14, 3)) * .0035 * f * straehnig, 0)
+        r = dicke * f * rg.uniform(.6, 1.3) * np.clip(np.interp(T, [0, .15, .8, 1], [.6, 1, .8, .12]), 0, 1)
+        netz = netz + rohr(P, r, 4, deckel=False)
+        gw.append(np.tile(glattstufe(schulter - .02 * f, m[2] - .7 * h[2], P[:, 2]), 4))
+    k = np.concatenate(gw)
+    netz.w = np.zeros((len(k), len(NAMEN)), np.float32)
+    netz.w[:, IX['kopf']], netz.w[:, IX['brust']] = k, 1 - k
+    return fig.teil(name, netz, stoff, kante=0)
 
 
 def weitaermel(fig, stoff, seiten='LR', weit=.12, lang=.275, von=-.06, zacken=9, zerrissen=.03):
@@ -500,6 +562,24 @@ def haube_um(netz, mitte, unten, grad=(0, 360), ab=.02, nu=56, nv=14, kegel=9., 
         r[:, 1:-1] = (r[:, :-2] + 2 * r[:, 1:-1] + r[:, 2:]) / 4
         r = (np.roll(r, 1, 0) + 2 * r + np.roll(r, -1, 0)) / 4 if voll else r
     return mitte + P / np.linalg.norm(P, axis=2, keepdims=True) * (r + ab)[..., None]
+
+
+def fallenlassen(fig, waffe, q, richtung, weg=(0, 0), ab=.10, bis=.62):
+    """Beim Sterben gleitet die Waffe (Liste von Teilen, z. B. fig.teile[n:]) aus der Hand und liegt am Ende flach. richtung: wohin der Stiel am Boden zeigt (Welt), weg: Versatz zur Hand."""
+    ziel = norm(np.asarray([*richtung[:2], 0.], float))
+
+    def los(alt):
+        def schwung(ruhe, v, h, phase):
+            d = alt(ruhe, v, h, phase) if alt else np.zeros_like(v)
+            s = float(glattstufe(ab, bis, h.extra.get('fall', 0.)))
+            if s <= 0: return d
+            c, M = fig.griff(q)
+            stiel_ = M[:, 2]
+            dreh = ausrichten(stiel_, norm(stiel_ * (1 - s) + ziel * s + 1e-4))
+            ort = c + v3(weg[0] * s, weg[1] * s, (.05 * fig.h / 1.8 - c[2]) * s)
+            return (v + d - c) @ dreh.T + ort - v
+        return schwung
+    for T in waffe: T.schwung = los(T.schwung)
 
 
 def bodenhaftung(fig, saum=.02):

@@ -92,7 +92,7 @@ def bau():
     knall.extra.update(rohr=17, stoss=.17, feuer=1.)
     aus = Haltung(knall)
     aus.extra.update(rohr=22, stoss=.12, feuer=0)
-    sinkt = aufliegen(fig, A.fallen(ruhe, 'vorn'), fuesse=-55)
+    sinkt = aufliegen(fig, A.fallen(ruhe, 'vorn'), fuesse=55)
 
     def gang(t):
         k = A.gehen(ruhe, 22, 34, vorlage=7, dreh=5, wiegen=7, seit=11, beuge=16, wind=.02)(t)

@@ -53,4 +53,4 @@ def szene():
     liegt = lambda n: n.gedreht('x', -78).gedreht('z', 38).verschoben(-.50, -.52, .15)
     klinge_ = [(z.gedreht('x', 90).gedreht('z', 118).verschoben(.50, -.50, .05), st) for _, z, st in R.schwert(.85, .062, .22, .18)]
     extra = [(liegt(helm_), S.eisen()), (liegt(kreuz), S.bronze()), (irrlicht().verschoben(0, -.05, 0), S.glut('#4fd83a', '#d8ffa0', 7.))] + klinge_
-    return dict(gruppe=[(f, h, (.0, 0), -16)], stimmung='gift', el=2, hoehe=1.75, mitte=.86, extra=extra, fuell=1.3, glanz=1.3)
+    return dict(gruppe=[(f, h, (.0, 0), -16)], stimmung='gift', el=2, hoehe=1.75, mitte=.86, extra=extra, fuell=1.3, glanz=1.3, team=(.12, .17, .26))

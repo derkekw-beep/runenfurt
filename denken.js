@@ -47,12 +47,12 @@ function copy(o, memo) {
 
 // Was die KI vom Gegner nie liest – in der Kopie stehen dafür leere Werte
 const SECRET = { hand: () => [null, null, null, null], next: () => null, queue: () => [], kraft: () => 0, last: () => '', away: () => [], cycle: () => ({}), spent: () => 0 };
-const SKIP = { regie: 1, events: 1, dead: 1, occ: 1, sides: 1, waves: 1 };   // Ereignisse und Zwischenspeicher braucht die Kopie nicht; Wellen: siehe unten
-const NO_WAVES = () => {};
+const SKIP = { regie: 1, events: 1, dead: 1, occ: 1, sides: 1 };   // Ereignisse und Zwischenspeicher braucht die Kopie nicht. Ohne Regie kommt in der Kopie auch kein neuer Gegner nach
 export function cloneGame(g, side) {
   const memo = new Map(), c = {};
   memo.set(g, c);
   for (const k in g) if (!SKIP[k]) c[k] = copy(g[k], memo);
+  if (c.wetter === 'nebel' && c.ents.some(e => e.imNebel && e.side !== side)) { c.ents = c.ents.filter(e => !e.imNebel || e.side === side); c.byId = new Map(c.ents.map(e => [e.id, e])); }   // was im Nebel steht, kennt er nicht
   c.events = []; c.dead = [];
   c.sides = [];
   for (let s = 0; s < g.sides.length; s++) {
@@ -62,8 +62,6 @@ export function cloneGame(g, side) {
     for (const k in S) B[k] = SECRET[k] ? SECRET[k]() : copy(S[k], memo);
     c.sides.push(B);
   }
-  // Wellen (Überleben): In der Kopie kommen keine neuen Gegner nach – der Ablauf ruht, der Lauf selbst (Wellenzahl, Ziel) bleibt lesbar
-  c.waves = g.waves ? { ...g.waves, u: null, director: NO_WAVES } : null;
   return c;
 }
 
@@ -106,7 +104,7 @@ export function evalGame(g, side, byHp, own = 1) {
       continue;
     }
     if (e.kind === 'unit') {
-      let w = unitVal(e.type, e.d) * Math.pow((Math.max(0, e.hp) + (e.shield || 0)) / (e.maxHp + (e.maxShield || 0)), 0.8);
+      let w = (e.wert || unitVal(e.type, e.d)) * Math.pow((Math.max(0, e.hp) + (e.shield || 0)) / (e.maxHp + (e.maxShield || 0)), 0.8);
       if (e.clone) w *= 0.25;
       // wer schon in der gegnerischen Hälfte steht, ist mehr wert: er muss beantwortet werden
       const deep = mine ? my(e.y) > H / 2 + 1 : my(e.y) < H / 2 - 1;
@@ -118,7 +116,8 @@ export function evalGame(g, side, byHp, own = 1) {
         if (t && t.kind === 'tower' && t.side !== e.side && t.hp > 0) v += sg * Math.min(5, e.hp / 160) * ((e.dmg || 0) / (e.atk || 1)) * (e.d.towerDmg || 1) / 140 * (mine ? TUNE.press * 0.5 : TUNE.press);
       }
     } else {
-      const c = CARDS[e.type] || CARDS[e.d.model] || null, cost = c ? c.cost : 3;
+      if (e.flach) continue;
+      const c = CARDS[e.type] || CARDS[e.d.model] || null, cost = e.wert || (c ? c.cost : 3);   // wert: in Kraft, was Getreue, Karren, Lagerbauten und Belagerer zählen (ueberleben-nacht.js)
       const life = e.d.life ? Math.max(0, Math.min(1, (e.life ?? e.d.life) / e.d.life)) : 1;
       v += sg * cost * Math.min(e.hp / e.maxHp, life) * 0.8;
     }

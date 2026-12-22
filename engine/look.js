@@ -2,7 +2,7 @@
 // bewegtes Wasser und Schwebeteilchen) und die Nachbearbeitung (Leuchten heller Stellen, Farbabstimmung, Randabdunklung).
 // Alle Figuren, Türme und Böden sind fertig beleuchtet gerendert: in der Szene gibt es kein Licht und keine Schattenkarten.
 import { THREE, W, H, MAIN_Y, OUTER_Y, ASSETS } from './deps.js';
-import { ARENEN } from './arenen.js';
+import { ARENEN, WETTER } from './arenen.js';
 import { pinPrograms } from './halten.js';
 
 export const PITCH = 58 * Math.PI / 180;     // steil von oben, mit langer Brennweite: das Feld füllt die Breite fast ohne Verzerrung
@@ -131,13 +131,15 @@ export function createLook(canvas, opt = {}) {
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(cv); })();
   // Boden: das Bild liegt unter der Kamera auf der Ebene y = 0. Wo die Maske Wasser meldet (R), wandern Wellen, Glanz und Schaum;
   // Glut (B) atmet. Zum Rand hin läuft das Bild ins Dunkle aus.
+  const FB = 'float fb(vec2 p){ mat2 m = mat2(0.8, 0.6, -0.6, 0.8); float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * vn(p); p = m * p * 2.07 + 3.1; a *= 0.5; } return s; }';
   const boden = new THREE.ShaderMaterial({
-    uniforms: { map: { value: blank }, mask: { value: keinWasser }, uTime: { value: 0 }, uSchaum: { value: new THREE.Color('#9fb0a8') }, uZug: { value: 0.5 }, uGlut: { value: 0 }, uBg: { value: bg }, uHell: { value: 1 }, uHalb: { value: new THREE.Vector2(BODEN_B / 2, BODEN_H / 2) } },
+    uniforms: { map: { value: blank }, mask: { value: keinWasser }, uTime: { value: 0 }, uSchaum: { value: new THREE.Color('#9fb0a8') }, uZug: { value: 0.5 }, uGlut: { value: 0 }, uBg: { value: bg }, uHell: { value: 1 }, uTon: { value: new THREE.Vector3(1, 1, 1) }, uEis: { value: 0 }, uHalb: { value: new THREE.Vector2(BODEN_B / 2, BODEN_H / 2) } },
     vertexShader: 'varying vec2 vUv; varying vec2 vP; void main(){ vUv = uv; vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D map; uniform sampler2D mask; uniform float uTime, uZug, uGlut, uHell; uniform vec3 uSchaum, uBg; uniform vec2 uHalb; varying vec2 vUv; varying vec2 vP;
+    fragmentShader: `uniform sampler2D map; uniform sampler2D mask; uniform float uTime, uZug, uGlut, uHell, uEis; uniform vec3 uSchaum, uBg, uTon; uniform vec2 uHalb; varying vec2 vUv; varying vec2 vP;
       float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      ${FB}
       void main(){
         vec3 m = texture2D(mask, vUv).rgb; vec2 uv = vUv; float glanz = 0.0;
         if (m.r > 0.02) {
@@ -150,13 +152,30 @@ export function createLook(canvas, opt = {}) {
           glanz = (faden * 0.16 + rand * 0.35) * m.r + smoothstep(0.93, 0.985, vn(p * vec2(8.0, 13.0))) * 0.35 * m.r;
         }
         vec3 c = texture2D(map, uv).rgb * uHell;
-        c += uSchaum * glanz * (1.0 - uGlut);
+        c += uSchaum * glanz * (1.0 - uGlut) * (1.0 - uEis);
+        if (uEis > 0.0) {                                                         // Frost: Eis mit Rissen auf dem Fluss, Reif auf dem Land
+          float r1 = abs(vn(vP * vec2(0.8, 1.5)) - 0.5), r2 = abs(vn(vP * vec2(2.1, 3.0) + 9.0) - 0.5), weiss = fb(vP * 0.55 + 4.0 + fb(vP * 1.4) * 0.9), hell = dot(c, vec3(0.3, 0.59, 0.11));
+          vec3 eis = mix(vec3(0.16, 0.24, 0.29), vec3(0.50, 0.58, 0.62), smoothstep(0.3, 0.7, weiss)); eis += vec3(0.35) * (smoothstep(0.018, 0.0, r1) + smoothstep(0.02, 0.0, r2) * 0.5);
+          c = mix(c, eis, smoothstep(0.25, 0.7, m.r) * uEis * (1.0 - uGlut)); c = mix(c, vec3(0.35, 0.40, 0.45) * (0.72 + 2.2 * hell), smoothstep(0.36, 0.62, weiss + hell * 0.5) * 0.74 * uEis * (1.0 - m.r)); }
+        c *= uTon;
         c += c * m.b * uGlut * (0.55 + 0.45 * sin(uTime * 1.3 + vP.x * 1.7 + vn(vP * 0.7) * 6.0));
         vec2 r = smoothstep(uHalb * vec2(0.80, 0.90), uHalb, abs(vP)); c = mix(c, uBg, max(r.x, r.y));
         gl_FragColor = vec4(c, 1.0); }`,
     depthTest: false, depthWrite: false,
   });
   const grund = new THREE.Mesh(new THREE.PlaneGeometry(BODEN_B, BODEN_H), boden); grund.rotation.x = -Math.PI / 2; grund.position.set(W / 2, 0, H / 2); grund.renderOrder = 0; grund.frustumCulled = false; world.add(grund);
+
+  // Nebelschwaden: ein Schleier über Feld und Figuren, der langsam zieht
+  let wetter = '', geladen = -1;
+  const dunst = new THREE.Mesh(grund.geometry, new THREE.ShaderMaterial({ uniforms: { uTime: boden.uniforms.uTime, uDicht: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uTime, uDicht; varying vec2 vP;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      ${FB}
+      void main(){ vec2 p = vP * vec2(0.16, 0.24) + vec2(uTime * 0.03, 0.0); float w = fb(p * 0.8 + 7.0), n = fb(p + vec2(w * 1.3, w * 0.8 - uTime * 0.012));
+        gl_FragColor = vec4(mix(vec3(0.13, 0.155, 0.165), vec3(0.27, 0.30, 0.31), n), smoothstep(0.24, 0.72, n) * uDicht); }` }));
+  dunst.rotation.copy(grund.rotation); dunst.position.set(W / 2, 0.02, H / 2); dunst.renderOrder = 6100; dunst.frustumCulled = false; dunst.visible = false; world.add(dunst);
 
   const L = new THREE.TextureLoader(), nr = i => String(i + 1).padStart(2, '0');
   function ladeBoden(i) {
@@ -171,8 +190,9 @@ export function createLook(canvas, opt = {}) {
   }
   function buildArena() {
     if (motes) { scene.remove(motes.pts); motes.pts.geometry.dispose(); motes.pts.material.dispose(); motes = null; }
-    stormT = 4; flashT = 0; A = ARENEN[arenaIdx] || ARENEN[0];
-    lightTint.set(A.figuren || '#ffffff'); shadowTint.set(...(A.schatten || [0.42, 0.45, 0.52])); bg.set(A.rand || '#0c0d0a');
+    stormT = 4; flashT = 0; const w = WETTER[wetter] || null, ton = (w && w.ton) || [1, 1, 1]; A = { ...(ARENEN[arenaIdx] || ARENEN[0]), ...w };
+    boden.uniforms.uTon.value.set(...ton); boden.uniforms.uEis.value = (w && w.eis) || 0; dunst.material.uniforms.uDicht.value = (w && w.dunst) || 0; dunst.visible = !!(w && w.dunst);
+    lightTint.set(A.figuren || '#ffffff'); lightTint.r *= ton[0]; lightTint.g *= ton[1]; lightTint.b *= ton[2]; shadowTint.set(...(A.schatten || [0.42, 0.45, 0.52])); bg.set(A.rand || '#0c0d0a');
     const u = boden.uniforms; u.uSchaum.value.set(A.schaum || '#9fb0a8'); u.uZug.value = A.zug ?? 0.5; u.uGlut.value = A.glut || 0; u.uHell.value = A.hell || 1;
     let seed = 7 + arenaIdx * 13; const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
     const M = A.staub;
@@ -184,8 +204,10 @@ export function createLook(canvas, opt = {}) {
       pts.frustumCulled = false; pts.renderOrder = 6200; scene.add(pts);
       motes = { pts, pos, seed: sd, kind: M.art, n: M.n, base: M.deckt };
     }
-    return ladeBoden(Math.max(0, arenaIdx));
+    if (geladen === arenaIdx) return null; geladen = arenaIdx; return ladeBoden(Math.max(0, arenaIdx));
   }
+  // Wetter des Überlebensmodus ('' = keins); wechselt höchstens zwischen zwei Kämpfen
+  function setWetter(w) { if ((w || '') === wetter) return; wetter = w || ''; if (arenaIdx >= 0) buildArena(); }
   function setArena(idx) { if (idx === arenaIdx) return null; arenaIdx = idx; return buildArena(); }
 
   const api = { onStorm: null };
@@ -216,7 +238,7 @@ export function createLook(canvas, opt = {}) {
 
   function project(x, y, z) { v3.set(x, y, z).project(camera); return [(v3.x + 1) / 2 * width, (1 - v3.y) / 2 * height]; }
 
-  Object.assign(api, { renderer, scene, world, camera, grade, hdr, shadowTint, lightTint, resize, setArena, setQuality, update, render, project, fitCamera, setView: v => { view = v || null; fitCamera(); }, setInset: (t = 0, b = 0) => { if (t === insetTop && b === insetBottom) return; insetTop = t; insetBottom = b; fitCamera(); },
+  Object.assign(api, { renderer, scene, world, camera, grade, hdr, shadowTint, lightTint, resize, setArena, setWetter, setQuality, update, render, project, fitCamera, setView: v => { view = v || null; fitCamera(); }, setInset: (t = 0, b = 0) => { if (t === insetTop && b === insetBottom) return; insetTop = t; insetBottom = b; fitCamera(); },
     size: () => ({ width, height, dpr }), arena: () => A, targets: () => ({ rtScene, chain }) });
   return api;
 }

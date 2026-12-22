@@ -150,7 +150,7 @@ class Tier(Wesen):
     def auflegen(s, von, richtung, ab=.02, weit=.8):
         """Punkte, an denen Strahlen von außen (von + richtung·weit → von) auf den Leib treffen, ab Meter davor."""
         von, d = np.asarray(von, float), norm(np.asarray(richtung, float))
-        p, los = von + d * weit, np.full(von.shape[:-1], weit)
+        los = np.full(von.shape[:-1], weit)
         for _ in range(60):
             los = np.maximum(los - np.maximum(s.m.sdf(von + d * los[..., None]) - ab, 0) * .8, 0)
         return von + d * los[..., None]
@@ -287,7 +287,7 @@ class Tier(Wesen):
             s.starr(f'halsrand{i}', rohr(P[:, -1], .007, 6), kn, rand)
 
 
-def zotteln(q, stoff_n, laenge=.05, dicke=.007, n=1500, richtung=(0, 1, -.35), wo=None, saat=0, krause=.25, stehen=.5, glieder=4):
+def zotteln(q, laenge=.05, dicke=.007, n=1500, richtung=(0, 1, -.35), wo=None, saat=0, krause=.25, stehen=.5, glieder=4):
     """Haarbüschel auf einem Netz q mit Gewichten. laenge, wo, richtung: Zahl/Vektor oder fn(v)."""
     rg = np.random.default_rng(saat)
     a = q.normalen()
@@ -360,7 +360,7 @@ def oeffnen(w, schnitte, feinheit, fleisch, k=.012, tief=.012):
 
 
 # ---------------------------------------------------------------- Pferd
-def pferd(stoff, mager=0., kopfhaltung=0., feinheit=.021, hufe=None, maehne=None, schweif=True, behang=True, kopf=True):
+def pferd(stoff, mager=0., feinheit=.021, hufe=None, maehne=None, schweif=True, behang=True, kopf=True):
     """Schweres Streitross, Widerrist 1,48 m. mager 0 = Kaltblut in vollem Futter, 1 = verhungerte Mähre."""
     w = Tier([('huefte', None, (0, .44, 1.22), (0, .04, 1.20)), ('brust', 'huefte', (0, .04, 1.20), (0, -.46, 1.16)),
               ('hals1', 'brust', (0, -.46, 1.20), (0, -.74, 1.52)), ('hals2', 'hals1', (0, -.74, 1.52), (0, -.93, 1.80)),
@@ -418,13 +418,13 @@ def pferd(stoff, mager=0., kopfhaltung=0., feinheit=.021, hufe=None, maehne=None
         w.starr('nuestern', sum((kugel((.010, .020, .014), 8, 6).matrix(M, o + M @ v3(g * .050, .560, .030)) for g in (1, -1)), LEER), 'kopf', S.glatt('#080504', .9))
     if hufe is None:
         hufe = S.fels('#3a332b', '#17130f', skala=3.)
-    for k, y, z in (('vl3', -.470, 0), ('hl4', .585, 0)):
+    for k, y in (('vl3', -.470), ('hl4', .585)):
         huf = drehteil([(.082, 0), (.086, .012), (.066, .085), (.050, .100)], 18).skaliert(.95, 1.12, 1).verformt(lambda v: v + np.stack([0 * v[:, 0], .30 * v[:, 2], 0 * v[:, 2]], 1))
         w.paar('huf_' + k, huf.verschoben(.165, y, 0), k, hufe)
     if behang:   # Kötenbehang
         for k, von in (('vl3', (.165, -.385, .19)), ('hl4', (.165, .675, .19))):
             q = w.netz.teil(np.linalg.norm((w.netz.v - np.array(von)) * (1, 1, .8), axis=1) < .085)
-            n = zotteln(q, None, .15, .017, 100, (0, .25, -1), saat=3, stehen=.14, krause=.12, glieder=4)
+            n = zotteln(q, .15, .017, 100, (0, .25, -1), saat=3, stehen=.14, krause=.12, glieder=4)
             w.teil('behang_' + k, n, maehne or S.haar('#1a130e', '#3a2c20'))
             sp = n.gespiegelt()
             sp.w = w.w_starr(len(sp.v), k + '.R')
@@ -523,16 +523,16 @@ def wolfskopf(fig, M, ort, mass, fell, leib=None, feinheit=.008, auge=('#c89020'
     leib: Muskeln des Körpers – dann verwächst der Schädel damit, sonst entsteht ein eigenes Netz (Rückgabe)."""
     q = Muskeln(M, ort, mass)
     q.kugel('kopf', (0, .07, .000), (.094, .125, .088), .03)
-    q.zug('kopf', [(0, .17, .012), (0, .30, -.002), (0, .415, -.012)], [.066, .046, .036], .03)
-    q.zug('kopf', [(0, .15, .050), (0, .28, .026), (0, .41, .008)], [.036, .026, .024], .02)
+    q.zug('kopf', [(0, .16, .010), (0, .28, -.006), (0, .400, -.014)], [.074, .056, .045], .03)
+    q.zug('kopf', [(0, .15, .052), (0, .27, .030), (0, .40, .014)], [.038, .029, .027], .02)
     q.kugel('kopf', (.062, .115, -.030), (.046, .085, .055), .03, paar=True)
     q.kugel('kopf', (.043, .160, .054), (.028, .045, .017), .015, ('y', 24), paar=True)
-    q.zug('kopf', [(.050, .20, -.018), (.034, .32, -.028), (.020, .41, -.030)], [.024, .021, .018], .015, paar=True)
+    q.zug('kopf', [(.052, .19, -.022), (.040, .31, -.034), (.024, .395, -.034)], [.027, .024, .021], .015, paar=True)
     q.schnitt('kopf', (.056, .188, .030), (.017, .022, .012), .008, paar=True)
-    q.schnitt('kopf', (0, .34, -.066), (.034, .14, .022), .006)
+    q.schnitt('kopf', (0, .33, -.076), (.036, .15, .026), .006)
     ku = Muskeln(M, ort, mass)
-    ku.zug('kiefer', [(.050, .11, -.058), (.030, .26, -.072), (.012, .385, -.062)], [.026, .022, .018], .02, paar=True)
-    ku.zug('kiefer', [(0, .20, -.084), (0, .37, -.068)], [.024, .018], .02)
+    ku.zug('kiefer', [(.052, .11, -.062), (.034, .26, -.080), (.014, .380, -.070)], [.032, .027, .022], .02, paar=True)
+    ku.zug('kiefer', [(0, .20, -.096), (0, .36, -.080)], [.028, .021], .02)
     pt = lambda x, y, z: np.asarray(ort) + mass * (M @ v3(x, y, z))
     netz = None
     if leib is not None:
@@ -543,7 +543,7 @@ def wolfskopf(fig, M, ort, mass, fell, leib=None, feinheit=.008, auge=('#c89020'
     fig.starr('wolfskiefer', ku.netz(feinheit * mass, 1), 'kiefer', fell)
     nass, zahn = S.glatt('#0c0908', .25), S.knochen('#d3c49c', '#8a7040')
     schlund = S.haut('#6a2a24', '#4a1a18', '#1c0807', .5, .7, falten=.4, glanz=.4)
-    fig.starr('wolfsnase', kugel((.026, .020, .019), 12, 8).matrix(M * mass, pt(0, .448, .004)), 'kopf', nass)
+    fig.starr('wolfsnase', kugel((.030, .022, .022), 12, 8).matrix(M * mass, pt(0, .440, .008)), 'kopf', nass)
     fig.starr('gaumen', kugel((.030, .145, .010), 12, 8).matrix(M * mass, pt(0, .285, -.046)), 'kopf', schlund)
     zunge = rohr([pt(0, .13, -.060), pt(0, .25, -.056), pt(0, .345, -.050), pt(0, .385, -.056)], np.array([.022, .021, .017, .008]) * mass, 8, 12, 1.5, auf=M[:, 2])
     fig.starr('zunge', zunge, 'kiefer', schlund)
@@ -560,8 +560,8 @@ def wolfskopf(fig, M, ort, mass, fell, leib=None, feinheit=.008, auge=('#c89020'
             for i in range(3):
                 n = n + zylinder(pt(g * (.004 + .007 * i), fang[1] + .016 - .003 * i, z), pt(g * (.004 + .007 * i), fang[1] + .018 - .003 * i, z + r * .015), .0045 * mass, .001, 5)
         return n
-    fig.starr('zaehne_oben', zaehne(.20, .35, .046, .026, -.040, -1, (.024, .392), .054), 'kopf', zahn)
-    fig.starr('zaehne_unten', zaehne(.18, .33, .042, .022, -.056, 1, (.018, .376), .046), 'kiefer', zahn)
+    fig.starr('zaehne_oben', zaehne(.20, .35, .050, .032, -.046, -1, (.029, .388), .062), 'kopf', zahn)
+    fig.starr('zaehne_unten', zaehne(.18, .33, .044, .026, -.062, 1, (.021, .372), .054), 'kiefer', zahn)
     for g in (1, -1):
         o = ohr(.135, .046, .75).skaliert(mass)
         fig.starr(f'wolfsohr{g}', o.gedreht('y', g * 20).gedreht('z', g * 16).matrix(M @ np.stack([v3(1, 0, 0), v3(0, -1, 0), v3(0, 0, 1)], 1) @ rot('x', -28), pt(g * .056, .015, .062)), 'kopf', fell)
@@ -574,7 +574,7 @@ GANG = {   # Auftritt der Beine im Kreis (0..1) und Anteil der Stützzeit
     'galopp': (dict(hlL=0., hlR=.10, vlL=.36, vlR=.50), .27), 'sprung': (dict(hlL=0., hlR=.06, vlL=.44, vlR=.52), .26)}
 
 
-def _beinlauf(p, stuetz, vor, zurueck):
+def beinlauf(p, stuetz, vor, zurueck):
     """→ (Schwungwinkel, Beugung 0..1, Zeit in der Stützphase oder None)"""
     p = p % 1
     if p < stuetz:
@@ -593,10 +593,10 @@ def gang(w, ruhe, art='trab', vorn=(24, 22), hinten=(22, 24), heben=(70, 60), ni
     def roh(t):
         k = Haltung(ruhe)
         for q in 'LR':
-            a, b, st = _beinlauf(t - ph['vl' + q], stuetz, *vorn)
+            a, b, st = beinlauf(t - ph['vl' + q], stuetz, *vorn)
             k.dreh('vl1.' + q, 'x', -a - heben[0] * .38 * b).dreh('vl2.' + q, 'x', heben[0] * b)
             k.dreh('vl3.' + q, 'x', a * .9 + 25 * max(0, st - .75) * 4 if st is not None else heben[0] * .45 * b)
-            a, b, st = _beinlauf(t - ph['hl' + q], stuetz, *hinten)
+            a, b, st = beinlauf(t - ph['hl' + q], stuetz, *hinten)
             k.dreh('hl1.' + q, 'x', -a * .85 - heben[1] * .45 * b).dreh('hl2.' + q, 'x', heben[1] * b - a * .10)
             fuss = a * .9 + 30 * max(0, st - .75) * 4 if st is not None else heben[1] * .5 * b
             if vier:
@@ -756,10 +756,24 @@ def abwurf(h, ort, dreh=60, hub=.25, ende=None, wann=(.12, .72)):
 
 
 # ---------------------------------------------------------------- Fell und Rüstung für Menschenleiber
-def behaart(fig, stoff, wo, laenge=.05, dicke=.008, n=1800, richtung=(0, .25, -1), name='fell', saat=0, **k):
-    """Fell auf dem Körper eines Mensch. wo(v, fig) → Dichte."""
-    N = zotteln(fig.koerper, None, laenge, dicke, n, richtung, lambda v: wo(v), saat, **k)
-    return fig.teil(name, N, stoff, kante=0)
+def strick(netz, hoehe, dicke=.013, ab=.004, n=72, rand=.035):
+    """Strick, der straff um ein Netz liegt und dessen Gewichte übernimmt, damit er in jeder Haltung daran bleibt."""
+    v = netz.v
+    band = np.abs(v[:, 2] - hoehe) < rand
+    v, w = v[band], netz.w[band]
+    mitte = v.mean(0)
+    winkel, weit = np.arctan2(v[:, 0] - mitte[0], v[:, 1] - mitte[1]), np.hypot(*(v - mitte)[:, :2].T)
+    a = np.linspace(0, TAU, n, endpoint=False)
+    nah = np.exp(-((winkel - a[:, None] + np.pi) % TAU - np.pi) ** 2 / .012)
+    r = (nah * weit).sum(1) / nah.sum(1) + ab + dicke * .6
+    ort = np.stack([mitte[0] + np.sin(a) * r, mitte[1] + np.cos(a) * r, np.full(n, hoehe) + .008 * np.sin(2 * a)], 1)
+    aussen = np.stack([np.sin(a), np.cos(a), 0 * a], 1)
+    b = np.linspace(0, TAU, 9, endpoint=False)
+    dreh = b + 9 * a[:, None]   # zwei Litzen, umeinander gedreht
+    dick = dicke * (.80 + .28 * np.abs(np.cos(dreh)))
+    ring_ = gitter(ort[:, None] + dick[..., None] * (np.cos(b)[None, :, None] * aussen[:, None] + np.sin(b)[None, :, None] * v3(0, 0, 1)), True, True)
+    ring_.w = np.repeat(nah @ w / nah.sum(1, keepdims=True), len(b), 0)
+    return ring_
 
 
 def kopflos(fig, stoff, fein=1, unter=.35):
@@ -775,3 +789,73 @@ def nur_sichtbar(fig, *knochen, grenze=.3):
     fig.teile = [t for t in fig.teile if not t.name.startswith('sohle')]
     m = fig.g(*knochen) > grenze
     fig.t_haut.netz = fig.koerper.teil(m)
+
+
+def zehenstand(fn, heben=56):
+    """Macht aus Menschenbeinen Tierläufe: Ferse hoch, Last auf Ballen oder Huf. Umhüllt eine Bewegung fn(t) → Haltung."""
+    def g(t):
+        k = fn(t)
+        for q in 'LR':
+            k.dreh('fuss.' + q, 'x', heben).dreh('zeh.' + q, 'x', -heben + 6)
+        return k
+    return g
+
+
+def spitzen(fig, knochen, anzahl):
+    """Fingerkuppen oder Zehenspitzen: → [(Ort, Richtung), …] in Ruhelage."""
+    q = knochen[-1]
+    a, b = fig.G[knochen]
+    d = richt(a, b)
+    v = fig.koerper.v[fig.g(knochen) > .5]
+    daumen = fig.G['daumB.' + q][1] - fig.G['hand.' + q][0] if knochen.startswith('fing') else v3(1 if q == 'L' else -1, 0, 0)
+    quer = norm(daumen - d * (daumen @ d))
+    t = (v - a) @ quer
+    kanten = np.quantile(t, np.linspace(0, 1, anzahl + 1))
+    r = []
+    for x, y in zip(kanten, kanten[1:]):
+        u = v[(t >= x) & (t <= y)]
+        l = (u - a) @ d
+        r.append((u[l > l.max() - .006 * fig.h].mean(0), d))
+    return r
+
+
+def krallen(fig, stoff, finger=.085, zehen=.06, dicke=.011):
+    """Lange Krallen an Händen und Füßen eines Menschenleibs."""
+    f = fig.h / 1.8
+    for q in 'LR':
+        innen = norm(fig.Q0['hand.' + q].T @ v3(-1 if q == 'L' else 1, 0, 0))
+        N = sum((rohr([p - d * .012 * f, p + d * finger * .45 * f, p + d * finger * .85 * f + innen * finger * .35 * f], np.array([1., .8, .05]) * dicke * f, 7, 8) for p, d in spitzen(fig, 'fingC.' + q, 4)), LEER)
+        fig.starr('krallen_' + q, N, 'fingC.' + q, stoff)
+        N = sum((rohr([p - d * .012 * f, p + d * finger * .4 * f, p + d * finger * .7 * f + innen * finger * .25 * f], np.array([1., .8, .05]) * dicke * f, 7, 8) for p, d in spitzen(fig, 'daumB.' + q, 1)), LEER)
+        fig.starr('daumkralle_' + q, N, 'daumB.' + q, stoff)
+        if zehen:
+            N = sum((rohr([p - d * .01 * f, p + d * zehen * .5 * f + v3(0, 0, .01 * f), p + d * zehen * f - v3(0, 0, .015 * f)], np.array([1., .8, .05]) * dicke * f, 7, 8) for p, d in spitzen(fig, 'zeh.' + q, 4)), LEER)
+            fig.starr('zehkrallen_' + q, N, 'zeh.' + q, stoff)
+
+
+def halswulst(fig, kopf_ort, r0, r1, stoff):
+    """Verbindet den Menschenhals mit einem Tierschädel."""
+    a = fig.G['hals'][0]
+    P = kurve([a - v3(0, 0, .02), (a + np.asarray(kopf_ort)) / 2 + v3(0, .02, 0), kopf_ort], 10)
+    n = rohr(P, [r0, (r0 + r1) / 2, r1], 18)
+    t = np.repeat(glattstufe(.2, .9, np.linspace(0, 1, 10))[None], 18, 0).ravel()
+    t = np.r_[t, 0, 1][:len(n.v)]
+    n.w = fig.w_starr(len(n.v), 'hals')
+    n.w[:, IX['hals']], n.w[:, IX['kopf']] = 1 - t, t
+    fig.teil('halswulst', n, stoff)
+    return n
+
+
+def umfallen(fig, *schritte):
+    """Tod eines Menschenleibs: schritte [(Zeit, Haltung), …]; der Körper wird stets vom tiefsten Punkt getragen, nicht nur von den Füßen."""
+    n = fig.t_haut.netz
+    v, w = n.v[::9], n.w[::9]
+    lauf = A.folge(*schritte)
+
+    def fn(t):
+        k = lauf(t)
+        k.boden = False
+        R_, t_ = fig.stell(k)
+        k.ort = k.ort - np.array([0, 0, haut(v, w, R_, t_)[:, 2].min() * 1.8 / fig.h])
+        return k
+    return fn

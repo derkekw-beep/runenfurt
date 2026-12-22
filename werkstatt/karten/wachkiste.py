@@ -34,5 +34,5 @@ def szene():
         g = 1 if i % 2 else -1
         s = kasten(.05 + .05 * rg.uniform(), .018, .16 + .26 * rg.uniform(), .004)
         s = s.gedreht('x', rg.uniform(0, 180)).gedreht('y', rg.uniform(0, 180)).gedreht('z', rg.uniform(0, 180))
-        splitter.append(s.verschoben(g * rg.uniform(.45, 1.0), rg.uniform(-.7, .5), rg.uniform(.35, 1.75)))
+        splitter.append(s.verschoben(g * rg.uniform(.45, 1.0), rg.uniform(-.1, .6), rg.uniform(.35, 1.75)))
     return dict(gruppe=[(e.fig, h, (-.10, .05, .10), 14)], stimmung='sturm', el=4, hoehe=2.15, mitte=1.10, extra=kiste() + [(summe(splitter), S.holz('#6d5034', '#2a1a0e'))])

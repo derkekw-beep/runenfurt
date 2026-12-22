@@ -4,6 +4,7 @@ from .teile_c import *
 LAUF, AUFLAGE = 1.42, .82      # Länge des Laufs und Stelle, an der er in der Gabel liegt (Meter, vor der Vergrößerung)
 K = 1.16                       # Größe der Büchse
 GABEL = 1.14                   # Länge der Stützgabel
+STAND = v3(-.095, -1.81, 0)    # wo die Gabel im Anschlag auf dem Boden steht (bei 1,8 m Körpergröße)
 
 
 def buechse():
@@ -33,11 +34,13 @@ def gabel_an(fig):
         c, M = fig.griff('L')
         oben, ax, quer = c + M[:, 2] * L * .30, M[:, 2], M[:, 0]
         if g > 0:
+            # Der Fuß bleibt stehen, der Lauf gleitet beim Rückstoß durch die Gabel: Stelle am Lauf im Abstand L vom Fuß
             r, F = waffenlage(fig, 'R', h)
-            t = r + F @ v3(0, -.004, AUFLAGE * K)
-            t[2] = min(t[2] - .045 * f, L * .995)
-            fuss = v3(0, -np.sqrt(max(0, L * L - t[2] ** 2)), -t[2])
-            oben, ax, quer = oben * (1 - g) + t * g, norm(ax * (1 - g) - fuss / L * g), quer * (1 - g) + F[:, 0] * g
+            d, z = r - (0, 0, .045 * f) - STAND * f, F[:, 2]
+            mitte = -(d @ z)
+            halb = np.sqrt(max(0, mitte ** 2 - d @ d + L * L))
+            t = d + z * np.clip(mitte - halb, AUFLAGE * K - .15, LAUF * K - .10)
+            oben, ax, quer = oben * (1 - g) + (STAND * f + t) * g, norm(ax * (1 - g) + norm(t) * g), quer * (1 - g) + F[:, 0] * g
         x = norm(quer - ax * (quer @ ax))
         return fallen_gelassen(h, oben, np.stack([x, np.cross(ax, x), ax], 1))
 

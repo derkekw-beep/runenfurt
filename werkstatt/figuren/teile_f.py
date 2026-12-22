@@ -395,6 +395,23 @@ def fluechtig(teile, marke):
     return [(n, z, st, {**(o[0] if o else {}), 'schwung': weg_wenn(marke)}) for n, z, st, *o in teile]
 
 
+def flamme(k=1., saat=0):
+    """Züngelnde Flamme über dem Ursprung."""
+    rg = np.random.default_rng(saat)
+    N = LEER
+    for i in range(6):
+        a, l = i / 6 * TAU, rg.uniform(.10, .20)
+        x, y = .030 * np.cos(a), .030 * np.sin(a)
+        N = N + rohr([(x * .4, y * .4, -.01), (x, y, l * .35), (x * .7 + .012, y * .7, l * .7), (x * .2 + .02, y * .2, l)], [.018, .030, .016, .001], 7, 10)
+    return N.skaliert(k)
+
+
+def zuengeln(ruhe, v, h, phase):
+    """Flammen flackern: nach oben hin stärker."""
+    z = ruhe[:, 2] - ruhe[:, 2].min()
+    return np.stack([.22 * z * np.sin(TAU * phase * 2 + z * 30), .22 * z * np.cos(TAU * phase * 3 + z * 26), .18 * z * np.sin(TAU * phase * 3)], 1)
+
+
 def nur_wenn(marke):
     """schwung-Funktion: das Teil ist nur zu sehen, solange h.extra[marke] über .5 liegt (Mündungsfeuer)."""
     def fn(ruhe, v, h, phase):

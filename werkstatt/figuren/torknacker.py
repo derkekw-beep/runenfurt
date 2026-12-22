@@ -35,8 +35,8 @@ def kriegseber():
     q.schnitt('kopf', (0, .50, -.080), (.13, .15, .009), .006)
     m.formen += q.formen
     fe = S.fell('#2f271f', '#5e4d3a', '#120d09', 1.7)
-    w.leib('haut', fe, .022, 1, .008, 9)
-    kn, ei, haut_ = S.knochen('#c4ae84', '#6d5534'), S.eisen(rost=.9), S.haut('#5a3a32', '#6a4238', '#241612', .6, .6)
+    w.leib('haut', fe, .0245, 1, .008, 9)
+    kn, ei, haut_ = S.knochen('#b39c70', '#5c4527'), S.eisen(farbe='#77726c', dunkel='#3a3530', rost=1., rauh=.55), S.haut('#3d2a26', '#4a2e28', '#17100d', .7, .8, falten=.8)
     # Rüssel, Augen, Ohren
     ort = lambda x, y, z: o + M @ v3(x, y, z)
     scheibe = drehteil([(.060, 0), (.082, .008), (.084, .034), (.064, .048), (0, .042)], 20).skaliert(1.18, 1.05, 1).matrix(M @ ausrichten((0, 0, 1), (0, 1, 0)), ort(0, .630, .000))
@@ -55,9 +55,9 @@ def kriegseber():
     # Fell: Borstenkamm auf dem Rücken, struppige Flanken
     kamm = lambda v: np.exp(-(v[:, 0] / .055) ** 2) * (v[:, 2] > .92) * (v[:, 1] < .45) * (v[:, 1] > -.95)
     borsten = S.haar('#17110c', '#5a4a38')
-    w.teil('kamm', zotteln(w.netz, None, lambda v: .13 + .12 * np.exp(-((v[:, 1] + .45) / .35) ** 2), .009, 420, (0, .9, .5), kamm, 1, .2, .9, 3), borsten, kante=0)
+    w.teil('kamm', zotteln(w.netz, lambda v: .13 + .12 * np.exp(-((v[:, 1] + .45) / .35) ** 2), .009, 420, (0, .9, .5), kamm, 1, .2, .9, 3), borsten, kante=0)
     flanke = lambda v: (v[:, 2] > .34) * (v[:, 1] > -.95) * (.35 + .65 * (v[:, 1] < -.35)) * (1 - .8 * ((v[:, 2] > .8) & (v[:, 1] > -.2) & (v[:, 1] < .5)))
-    w.teil('zotteln', zotteln(w.netz, None, .11, .010, 1300, (0, .8, -.8), flanke, 2, .3, .30, 3), borsten, kante=0)
+    w.teil('zotteln', zotteln(w.netz, .11, .010, 1300, (0, .8, -.8), flanke, 2, .3, .30, 3), borsten, kante=0)
     # Decke, Stirnplatte, Schulterschirme, Kettenzügel
     tuch = w.decke([(-.24, 0, 0), (.10, 0, 0), (.50, 0, 0)], lambda u: .46 + .05 * np.sin(u * 8), .82, .035, 28, 18, .020, 4, .10, saat=4)
     w.teil('decke', tuch, S.tuch(team='haupt'), schwung=w.faltenwurf(tuch, oben=.8, bein=.07))
@@ -86,7 +86,7 @@ def kriegseber():
     fellsitz = w.decke([(-.16, 0, 0), (.34, 0, 0)], .8, .84, .055, 12, 12, 0, 1, bis=58, dicke=.03)
     w.teil('sattelfell', fellsitz, S.fell('#6a5a48', '#9a8a70', '#2c2219'))
     q = Netz(fellsitz.v, fellsitz.f, fellsitz.w)
-    w.teil('sattelzotteln', zotteln(q, None, .08, .010, 260, lambda v: np.stack([np.sign(v[:, 0]), 0 * v[:, 0] + .2, 0 * v[:, 0] - .6], 1), lambda v: v[:, 2] > .95, 3, .3, .5, 3), S.haar('#5a4a38', '#a39276'), kante=0)
+    w.teil('sattelzotteln', zotteln(q, .08, .010, 260, lambda v: np.stack([np.sign(v[:, 0]), 0 * v[:, 0] + .2, 0 * v[:, 0] - .6], 1), lambda v: v[:, 2] > .95, 3, .3, .5, 3), S.haar('#5a4a38', '#a39276'), kante=0)
     w.verdeckt(lambda v: (v[:, 1] > -.12) & (v[:, 1] < .32) & (v[:, 2] > .80))
     return w
 
@@ -104,21 +104,21 @@ def balkenhammer():
 
 
 def ork():
-    fig = Mensch('mann', hoehe=1.70, haut=S.goblinhaut('#59603f', '#6b5238', '#2a2f1c', falten=.8, dreck=.75), formen=orkgesicht(),
+    fig = Mensch('mann', hoehe=1.70, haut=S.goblinhaut('#545742', '#64503e', '#25281c', fleck=.8, falten=1., dreck=.9), formen=orkgesicht(),
                  masse={'kopf': (1.22, 1.32, 1.3), 'hals': (.55, 1.55), 'hand': 1.55, 'oarm': (1.04, 1.5), 'uarm': (1.08, 1.45), 'brust': (1.06, 1.30, 1.22), 'schluessel': (1.22, 1.3), 'bauch': (.92, 1.22, 1.25), 'huefte': (1., 1.12), 'oschenkel': (.86, 1.22), 'uschenkel': (.86, 1.18), 'fuss': 1.2})
     fig.teil('augen', fig.augen, S.auge('#b06a18', '#a89868', .5))
     m, h = kopfmass(fig)
     hauer = sum((rohr([(g * .26, -1.02, -.86), (g * .33, -1.17, -.70), (g * .34, -1.16, -.40)], [.085, .070, .006], 8, 8) for g in (1, -1)), LEER)
     trage(fig, 'kopf', [('hauer', hauer, S.knochen()), ('ohrring', ring(.13, .028, 12, 6).gedreht('y', 90).verschoben(1.22, .1, -.30), S.bronze())], m, h)
     haare(fig, S.haar('#14100c', '#3a2e22'), .30, .010, 170, bereich='iro', krause=.1, schwer=.9)
-    le, ei = S.leder('#4a3222'), S.eisen(rost=.9)
+    le, ei = S.leder('#4a3222'), S.eisen(farbe='#77726c', dunkel='#3a3530', rost=1., rauh=.55)
     hose(fig, S.leder('#3a2a1e'), .016, 1.6)
     stiefel(fig, S.leder('#2c1e15'), .55, .02)
     v = fig.koerper.v
     # Wams aus Fell, ärmellos, dazu Schultergurt und Eisenschulter in Teamfarbe
     hemd(fig, S.fell('#4a3b2c', '#7a664c', '#1c140d'), .024, .0, .50)
     q = Netz(fig.teile[-1].netz.v, fig.teile[-1].netz.f, fig.teile[-1].netz.w)
-    fig.teil('fellrand', zotteln(q, None, .075, .010, 420, (0, .1, -1), lambda v: (v[:, 2] > .76 * fig.h) * 1. + (v[:, 2] < .54 * fig.h) * .7, 5, .3, .4, 3), S.haar('#3c2f23', '#8a7658'), kante=0)
+    fig.teil('fellrand', zotteln(q, .075, .010, 420, (0, .1, -1), lambda v: (v[:, 2] > .76 * fig.h) * 1. + (v[:, 2] < .54 * fig.h) * .7, 5, .3, .4, 3), S.haar('#3c2f23', '#8a7658'), kante=0)
     fig.teil('gurt', fig.guertel(.575, .10, .016, ab=.036), le)
     fig.starr('schnalle', drehteil([(.062, 0), (.066, .010), (.030, .024), (0, .026)], 16).matrix(ausrichten((0, 0, 1), (0, -1, 0)), (0, -fig._bund(.575 * fig.h, np.linspace(0, TAU, 16, endpoint=False), .05)[0], .575 * fig.h)), 'huefte', ei)
     schulterplatte(fig, S.teammetall(), .150, 3, 'L', rand=ei, stachel=3)

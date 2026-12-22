@@ -123,14 +123,14 @@ def _objekte(teile, sammlung):
     return obs
 def _schnitt(rgba, m, ppu, cx, cy):
     """→ (Bild rgba 0..255, Maske, ox, oy): zugeschnitten, mit feiner dunkler Kontur."""
-    from scipy.ndimage import maximum_filter, gaussian_filter
+    from scipy.ndimage import maximum_filter, gaussian_filter; from .malerei import nachziehen
     s, a = B.entwickeln(rgba); m = np.clip(m, 0, 1); grund = min(.5, float(np.percentile(np.r_[a[0], a[:, 0], a[:, -1]], 80)) + .03); a = np.clip((a - grund) / (1 - grund), 0, 1); fest = np.clip((a - .75) / .25, 0, 1); r = np.clip(gaussian_filter(maximum_filter(fest, 3), .55) - fest, 0, 1) * .55; al = np.maximum(a, a + r * (1 - a)); q = a / np.maximum(al, 1e-4); s = s * q[..., None] + np.array([.035, .03, .03]) * (1 - q)[..., None]; idx = np.argwhere(al > .03)
     if not len(idx): return np.zeros((2, 2, 4), np.uint8), np.zeros((2, 2, 3), np.uint8), 0., 0.
-    (r0, c0), (r1, c1) = idx.min(0), idx.max(0) + 1; im = np.dstack([s, al])[r0:r1, c0:c1]; return (np.clip(im, 0, 1) * 255 + .5).astype(np.uint8), (m[r0:r1, c0:c1] * 255 + .5).astype(np.uint8), c0 - cx, cy - r1
+    (r0, c0), (r1, c1) = idx.min(0), idx.max(0) + 1; im = np.dstack([nachziehen(s[r0:r1, c0:c1], al[r0:r1, c0:c1]), al[r0:r1, c0:c1]]); return (np.clip(im, 0, 1) * 255 + .5).astype(np.uint8), (m[r0:r1, c0:c1] * 255 + .5).astype(np.uint8), c0 - cx, cy - r1
 ERDE = lambda: S.fels('#4a4031', '#29231a', 0., 2.5, .3)
 def baubild(name, e, ziel, proben=32, faeden=0, breite=1024, nur=None, roh=False):
     """Rendert Zustände und Oberteil eines Bauwerks → <name>.webp, _m.webp, .json (Feld 'bau'). roh=True: nur die Bilder zurückgeben (Vorschau)."""
-    t0 = time.time(); sc = bpy.context.scene; sc.cycles.samples = proben; ppu = PPU_BAU
+    t0 = time.time(); sc = bpy.context.scene; sc.cycles.samples = proben; sc.render.use_persistent_data = True; ppu = PPU_BAU
     if faeden: sc.render.threads_mode = 'FIXED'; sc.render.threads = faeden
     B.licht_figur(sc, gegen=False); R = {}; W = 6.4; cam = B.kamera(sc, W, int(W * ppu), int(W * ppu), (0, 0, 1.1), EL_BAU); cx = W * ppu / 2; cy = W * ppu / 2 + 1.1 * math.cos(EL_BAU) * ppu
     me = bpy.data.meshes.new('grund'); me.from_pydata([(-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0)], [], [(0, 1, 2, 3)]); gr = bpy.data.objects.new('grund', me); sc.collection.objects.link(gr); gr.is_shadow_catcher = True

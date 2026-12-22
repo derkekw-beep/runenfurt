@@ -71,15 +71,15 @@ def kesselleib(w):
     w.starr('flicken', flicken, 'kessel', S.eisen('#5a4a3c', '#2c2018', rost=1.))
     # Ofentür wie ein Rachen
     glut = kasten(.40, .10, .20, .02).verschoben(0, -.52, 1.27)
-    zahn = summe([zylinder((x, -.60, z0), (x * .94, -.60, z1), .024, .004, 6) for x in np.linspace(-.165, .165, 6) for z0, z1 in ((1.40, 1.27), (1.14, 1.25))])
+    zahn = summe([zylinder((x, -.60, z0), (x * .94, -.60, z1), .034, .008, 7) for x in np.linspace(-.16, .16, 5) for z0, z1 in ((1.40, 1.27), (1.14, 1.25))])
     rahmen = rohr([(-.23, -.56, 1.15), (-.24, -.565, 1.30), (-.20, -.57, 1.42), (0, -.60, 1.45), (.20, -.57, 1.42), (.24, -.565, 1.30), (.23, -.56, 1.15), (0, -.585, 1.11), (-.23, -.56, 1.15)], .030, 8, 40)
-    w.starr('glut', glut, 'kessel', S.glut('#ff4a08', '#ffb050', 7.))
+    w.starr('glut', glut, 'kessel', S.glut('#e03a04', '#ff8a30', 2.6))
     w.starr('rachen', zahn + rahmen, 'kessel', dunkel)
     # Schlot, Dampfrohre
     schlot = drehteil([(.095, 1.62), (.090, 2.42), (.13, 2.44), (.14, 2.52), (.10, 2.54), (.08, 2.50)], 18, deckel=False).verdickt(.012).verschoben(.22, .46, 0).gedreht('x', -5, (0, .46, 1.6))
     schlotreifen = summe([ring(.10, .012, 20, 6, 1.8).verschoben(.22, .46, z) for z in (1.95, 2.2)]).gedreht('x', -5, (0, .46, 1.6))
     w.starr('schlot', schlot + schlotreifen, 'kessel', dunkel)
-    w.starr('schlotglut', stein((.075, .075, .05), 4, .3, 12).verschoben(.22, .54, 2.50), 'kessel', S.glut('#ff5a10', '#ffc060', 9.))
+    w.starr('schlotglut', stein((.075, .075, .05), 4, .3, 12).verschoben(.22, .54, 2.50), 'kessel', S.glut('#ff5a10', '#ffb050', 5.))
     rohre = rohr([(.40, .38, 1.30), (.60, .42, 1.42), (.56, .40, 1.70), (.40, .36, 1.86)], .030, 9, 20) + rohr([(-.42, -.36, 1.62), (-.60, -.40, 1.50), (-.60, -.34, 1.30), (-.46, -.30, 1.18)], .026, 9, 20)
     w.starr('rohre', rohre, 'kessel', bronze_)
     # Schildkranz am Rand

@@ -126,12 +126,38 @@ def eiskristalle(N=160, n=14, einheit=3.2, ay=.375):
             k = N_glatt(0, .20, t - los * .5); u = max(0, t - bruch) / (1 - bruch); h = (1.12 if k < 1 and k > .9 else 1.) * k; o.scale = (k * (1 - .7 * u), k * (1 - .7 * u), max(.001, h * (1 - .85 * u))); ax = Vector((-math.sin(a), math.cos(a), 0)); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Quaternion(ax, math.radians(kipp + 40 * u)); o.location = (math.cos(a) * q * (1 + .25 * u), math.sin(a) * q * (1 + .25 * u), -.12 * u)
         me = None; rgba, m = B.rendere(sc, 'g_eis'); s, al = B.entwickeln(rgba, 1.1, 1.15, .95); k = np.dstack([s * al[..., None], al]).reshape(N, F, N, F, 4).mean((1, 3)); L.append(np.dstack([k[..., :3] / np.maximum(k[..., 3:], 1e-3), k[..., 3]]))
     np.savez_compressed(f'{FX}/g_eiskristalle.npz', bilder=(np.clip(np.stack(L), 0, 1) * 255 + .5).astype(np.uint8), art='-'); print('eiskristalle', flush=True)
+def summe(L): return sum(L, Netz(np.zeros((0, 3)), []))
+def wurzelwerk(N=184, n=7, einheit=2.7, ay=.36):
+    """Knorrige Wurzeln brechen aus dem Boden und krallen sich nach innen (Vorlage der Folge 'wurzel'; n Bilder Wachstum, stehen bleibt das letzte)."""
+    sc = B.neu(int(os.environ.get('PROBEN', 24)), 2); rg = np.random.default_rng(4); holz = S.holz('#5e4a30', '#1f150b', 2.2, 0); erde = S.fels('#4b3a25', '#1d140b', .2, 5., .5); W0 = []
+    for i in range(15):
+        a = i * 2.4 + rg.normal() * .25; q = .30 + .62 * math.sqrt((i + .5) / 15); lg = rg.uniform(.55, 1.05) * (1.1 - .25 * q); drall = rg.uniform(-.9, .9); dick = lg * rg.uniform(.062, .092); P = []; k = 26; fu = np.array([math.cos(a) * q, math.sin(a) * q, -.06])
+        for j in range(k): t = j / (k - 1); ein = -(.05 + .62 * t ** 2.1) * lg * .8; quer = drall * .34 * lg * t ** 1.5 + .035 * math.sin(t * 13 + i); P.append(fu + np.array([math.cos(a) * ein - math.sin(a) * quer, math.sin(a) * ein + math.cos(a) * quer, lg * math.sin(min(t * 2.15, 2.75)) * .80 + .02 * math.sin(t * 17 + i * 2)]))
+        W0.append((np.array(P), dick, rg.uniform(0, .35), [(rg.uniform(.25, .8), rg.uniform(0, TAU), rg.uniform(.10, .20)) for _ in range(4)], fu))
+    B.licht_figur(sc, 1.2); el = math.radians(52); W_ = N * F; B.kamera(sc, einheit, W_, W_, (0, 0, (.5 - ay) * einheit / math.cos(el)), el); L = []
+    klumpen = summe([stein(1., 40 + i * 3 + j, .6, 10).skaliert(*(np.array([.085, .075, .05]) * rg.uniform(.5, 1.25))).verschoben(fu[0] + rg.normal() * .085, fu[1] + rg.normal() * .085, .01) for i, (_, _, _, _, fu) in enumerate(W0) for j in range(3)])
+    for b in range(n):
+        g = []; tt = (b + 1) / n
+        for P, dick, los, dorn, fu in W0:
+            l = N_glatt(los * .6, .72 + los * .28, tt) if b < n - 1 else 1.
+            if l < .06: continue
+            m = max(4, int(l * 25)); u = np.linspace(0, l, m + 1); Q = np.stack([np.interp(u, np.linspace(0, 1, len(P)), P[:, c]) for c in range(3)], 1); r = dick * (1.05 - .95 * (u / l) ** 1.3) * (.6 + .4 * l) * (1 + .16 * np.sin(u * 23 + los * 40)); g.append(rohr([tuple(p) for p in Q], [max(.004, float(x)) for x in r], 8))
+            for s0, w, ld in dorn:
+                if s0 < l * .92: p = np.array([np.interp(s0, np.linspace(0, 1, len(P)), P[:, c]) for c in range(3)]); d = np.array([math.cos(w), math.sin(w), .35]) * ld * min(1., (l - s0) * 4); g.append(rohr([tuple(p), tuple(p + d * .5 + np.array([0, 0, .02])), tuple(p + d)], [dick * .42, dick * .26, .003], 5))
+        c = bpy.data.collections.new('w'); sc.collection.children.link(c); obs = W._objekte([(summe(g).genarbt(.006, 26), holz), (klumpen, erde)], c)
+        rgba, _ = B.rendere(sc, 'g_wurzel'); s_, al = B.entwickeln(rgba, 1.1, 1.15, .95); k = np.dstack([s_ * al[..., None], al]).reshape(N, F, N, F, 4).mean((1, 3)); L.append(np.dstack([k[..., :3] / np.maximum(k[..., 3:], 1e-3), k[..., 3]]))
+        for o in obs: bpy.data.objects.remove(o, do_unlink=True)
+    np.savez_compressed(f'{FX}/g_wurzelwerk.npz', bilder=(np.clip(np.stack(L), 0, 1) * 255 + .5).astype(np.uint8), art='-'); print('wurzelwerk', flush=True)
 def N_glatt(a, b, x): t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
 def packen(breite=2048):
     X = {}
     for n in DINGE:
+        if not os.path.exists(f'{FX}/g_{n}.npz'): print('FEHLT:', n); continue
         z = np.load(f'{FX}/g_{n}.npz'); A = z['bilder']; al = A[..., 3].max(0) > 8; r, c = np.where(al.any(1))[0], np.where(al.any(0))[0]; cy, cx = A.shape[1] / 2, A.shape[2] / 2      # mittig zuschneiden: gedreht wird um die Bildmitte
         dy, dx = int(max(cy - r[0], r[-1] + 1 - cy)) + 1, int(max(cx - c[0], c[-1] + 1 - cx)) + 1; X[n] = (str(z['art']), A[:, max(0, int(cy) - dy):int(cy) + dy, max(0, int(cx) - dx):int(cx) + dx])
+    # Dünnes ist auf dem Feld nur zwei, drei Punkte breit: heller stellen, sonst geht es im Gras unter
+    for n, h in {'pfeil': 1.75, 'brandpfeil': 1.5, 'bolzen': 1.6, 'wurfspeer': 1.75, 'speer': 1.3, 'blaspfeil': 1.6, 'dolch': 1.45, 'messer': 1.45, 'axt': 1.25, 'bola': 1.4, 'rakete': 1.35, 'kette': 1.3, 'haken': 1.4}.items():
+        if n in X: A = X[n][1].copy(); A[..., :3] = np.clip(255 * (1 - (1 - A[..., :3] / 255.) ** h), 0, 255).astype(np.uint8); X[n] = (X[n][0], A)
     teile, pos, x, y, zh = {}, [], 2, 2, 0
     for n, (art, A) in sorted(X.items(), key=lambda q: -q[1][1].shape[1]):
         k, h, w = A.shape[:3]; b = k * w
@@ -147,7 +173,7 @@ if __name__ == '__main__':
     if sys.argv[1] == 'bild':
         baukasten()
         for n in sys.argv[2:] or DINGE:
-            try: eiskristalle() if n == 'eiskristalle' else rendern(n)
+            try: eiskristalle() if n == 'eiskristalle' else wurzelwerk() if n == 'wurzelwerk' else rendern(n)
             except Exception as e: import traceback; print('FEHLER', n, e); traceback.print_exc()
     elif sys.argv[1] == 'packen': packen(); zeig()
     elif sys.argv[1] == 'zeig': zeig()

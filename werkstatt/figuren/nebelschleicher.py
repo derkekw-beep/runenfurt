@@ -67,24 +67,24 @@ def bau():
     augen(fig, S.glut('#8fdcc8', '#e8fff4', 7.), .0110, tief=.62)
 
     # Leib: schwarzer Mantel bis zum Boden, darüber der zerfetzte Überwurf in Teamfarbe
-    def leib(oben, unten, ab, weite, falten, fetzen_, bogen=(0, 360), nu=110, nv=30, saat=1, enger=.0, zungen=17):
+    def leib(oben, unten, ab, weite, falten, fetzen_, bogen=(0, 360), nu=110, nv=30, saat=1, enger=.0, zungen=17, bund=0.):
         n = fig.rock(oben, unten, weite=weite, falten=falten, tiefe=.040, ab=ab, bogen=bogen, nu=nu, nv=nv, saat=saat)
         t = np.clip((fig.z(oben) - n.v[:, 2]) / (fig.z(oben) - fig.z(unten)), 0, 1)
-        n.v[:, :2] *= (1 - enger * glattstufe(.45, 1., t))[:, None]
+        n.v[:, :2] *= (1 - enger * glattstufe(.45, 1., t) - bund * (1 - glattstufe(0, .20, t)))[:, None]
         n.v[:, 1] += .16 * f * glattstufe(.4, 1., t)
         n.v[:, 2] += fetzensaum(n.v, fig.z(oben), fig.z(unten), fetzen_ * fig.h, zungen, saat)
         n.w = rumpfgewicht(fig, n.v)
         return n
-    fig.teil('mantel', leib(.80, .01, .030, .10, 9, .34, enger=.50), schwarz, schwung=treiben(fig, .09))
-    fig.teil('ueberwurf', leib(.785, .24, .045, .22, 8, .30, (38, 322), 100, 24, 4, .10, 15), team, schwung=treiben(fig, .08))
+    fig.teil('mantel', leib(.80, .01, .030, .10, 9, .34, enger=.50), schwarz, schwung=schleppe(treiben(fig, .09)))
+    fig.teil('ueberwurf', leib(.765, .24, .040, .22, 8, .30, (38, 322), 100, 24, 4, .10, 15, .20), team, schwung=schleppe(treiben(fig, .08)))
     # Rauchfetzen unter dem Saum
     geist = S.geist('#8fb0a8', .30, .16)
-    fig.teil('rauch', leib(.36, -.03, -.02, .04, 5, .22, nu=72, nv=18, saat=9, enger=.62, zungen=7), geist, schwung=treiben(fig, .14))
+    fig.teil('rauch', leib(.36, -.03, -.02, .04, 5, .22, nu=72, nv=18, saat=9, enger=.62, zungen=7), geist, schwung=schleppe(treiben(fig, .14)))
     gugel(fig, schwarz, 1.22, offen=(.74, .96, -.24), ueber=.42, schulter=2.35, bis=-2.2, spitze=.5, zipfel=.4, saat=5)
 
     # Weite Ärmel, unten zerschlissen
     for q in 'LR':
-        for (k, a0, a1, r0, r1, zf) in (('oarm.' + q, .10, 1.08, .074, .100, 0.), ('uarm.' + q, -.08, .84, .092, .190, .10)):
+        for (k, a0, a1, r0, r1, zf) in (('oarm.' + q, .16, 1.08, .068, .100, 0.), ('uarm.' + q, -.08, .84, .092, .190, .10)):
             a, b = fig.G[k]
             L = np.linalg.norm(b - a)
             kuppe = [(r0 * np.sin(w), a0 - .14 * np.cos(w)) for w in np.linspace(.05, 1.4, 5)]
@@ -96,7 +96,10 @@ def bau():
             n.f = [x[::-1] for x in n.f] if (n.normalen()[:, :2] * n.v[:, :2]).sum() < 0 else n.f
             fig.starr('aermel', n.verdickt(.008 * f).matrix(ausrichten((0, 0, 1), b - a), a), k, schwarz, schwung=sinken())
 
-    gib(fig, 'R', sense(), 1.18, dreh=90)
+    z = norm(v3(-.62, -.78, 0))
+    quer = np.cross(v3(0, 0, 1), z)
+    liegt = np.stack([v3(0, 0, -1), quer, z], 1)
+    gib(fig, 'R', [(*t, dict(schwung=hinlegen(fig, 'R', (.50, -.05, .06), liegt))) for t in sense()], 1.18, dreh=90)
     ruhe = Haltung().rumpf(22, dreh=10).kopf(-20, dreh=-6)
     ruhe.boden = False
     ruhe.greif('R', (.04, -.58, -.20), (-.18, -.02, 1)).mitgreifen('L', -.42, pol=(1, .2, -.6))

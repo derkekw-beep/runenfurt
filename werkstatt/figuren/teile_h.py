@@ -353,38 +353,6 @@ def kamm(w, achse, t0, t1, n, hoch, stoff, quelle=None, dicke=0.018, neig=0.6, n
     return aufsetzen(w, name, r, stoff, quelle or achse.q, kante=30)
 
 
-def schilde(w, achse, orte, stoff, name='schilde', lang=0.09, breit=0.07, dicke=0.014, heben=8, saat=0, quelle=None):
-    """Große Einzelschuppen auf der Haut: orte = [(t, winkel, größe)], Spitze nach hinten."""
-    rg = np.random.default_rng(saat)
-    r = []
-    for t, wi, g in orte:
-        j = int(np.clip(t, 0, 1) * (achse.n - 1))
-        o = achse.punkte(np.array([t]), np.array([wi]), 0.0)[0]
-        a = np.radians(wi)
-        aus = np.cos(a) * achse.U[j] + np.sin(a) * achse.X
-        T = -achse.T[j]
-        q = np.cross(aus, T)
-        l, b = lang * g, breit * g
-        P = umriss(
-            [
-                (-b * 0.42, -l * 0.35),
-                (b * 0.42, -l * 0.35),
-                (b * 0.5, l * 0.10),
-                (b * 0.22, l * 0.48),
-                (0, l * 0.66),
-                (-b * 0.22, l * 0.48),
-                (-b * 0.5, l * 0.10),
-            ],
-            dicke * g,
-            dicke * 0.4 * g,
-            lambda x, z: x * x * 3.2 / max(b, 0.01) * 0.5,
-        )
-        P = P.gedreht('x', heben + rg.uniform(-3, 3)).gedreht('y', rg.uniform(-5, 5))
-        r.append((P.matrix(np.stack([-q, -aus, T], 1), o), o))
-    return aufsetzen(w, name, r, stoff, quelle or achse.q, kante=30)
-
-
-# ---------------------------------------------------------------- Schwingen
 def schwingen(schulter, ellbogen, hand, finger, eltern='brust'):
     """Knochen einer faltbaren Schwinge: fl1 Oberarm, fl2 Unterarm, fi1 … Finger (fi1 = Flügelspitze)."""
     return [('fl1.L', eltern, schulter, ellbogen), ('fl2.L', 'fl1.L', ellbogen, hand)] + [
@@ -769,7 +737,7 @@ def fratze(w, m, k, stoff, breit=1.0, schnauze=1.0, braue=1.0, kiefer=1.0, augen
         zahn,
     )
     w.starr('zaehne_u', spiegel(zahnreihe([o(0.04, -0.62, -0.30), o(0.24, -0.30, -0.28)], (0, -0.1, 1), 5, r(0.08), r(0.026), 4)), 'kiefer', zahn)
-    w.starr('auge', spiegel(kugel(r(0.048), 10, 8, o(0.205, -0.455, 0.085))), 'kopf', augen or S.glut('#c8440c', '#ffa040', 2.6, 20.0))
+    w.starr('auge', spiegel(kugel(r(0.042), 10, 8, o(0.205, -0.462, 0.085))), 'kopf', augen or S.glut('#c8440c', '#ffa040', 2.6, 20.0))
     return o
 
 
@@ -817,7 +785,7 @@ def schurz(oben, breite, lang, saat=0, zipfel=0.25, nu=13, nv=9):
 
 # ---------------------------------------------------------------- Federn
 @S._merk
-def glutfeder(mitte=(0, 0, 0), von=0.1, bis=0.6, farbe='#33231d', dunkel='#120c0a', staerke=3.2, radial=False, team=False):
+def glutfeder(mitte=(0, 0, 0), von=0.1, bis=0.6, farbe='#4a3a32', dunkel='#1c1411', staerke=2.1, radial=False, team=False):
     """Feder, die zur Spitze hin von Asche in Glut übergeht. Maß: Abstand von mitte (radial, |x|) oder Weg nach hinten (y)."""
     b = S.Bau('feder')
     x = b.n('ShaderNodeSeparateXYZ', {0: b.ort()})
@@ -844,7 +812,7 @@ def glutfeder(mitte=(0, 0, 0), von=0.1, bis=0.6, farbe='#33231d', dunkel='#120c0
         bis,
     )
     g = b.misch(b.stufe(t, 0.15, 0.60), '#a01602', '#ee5208')
-    g = b.misch(b.stufe(t, 0.62, 1.0), g, '#ffa038')
+    g = b.misch(b.stufe(t, 0.70, 1.0), g, '#ff7c20')
     return b.fertig(
         c, 0.72, relief=fein, relief_staerke=0.45, relief_weit=0.005, glut=b.math('MULTIPLY', b.math('MULTIPLY', t, t), staerke), glutfarbe=g
     )

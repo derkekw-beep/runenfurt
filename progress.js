@@ -9,7 +9,7 @@ import * as C from './cards.js';
 import { HERO_FORMS, HERO_FORM_IDS } from './helden.js';
 import { CARDS, UNITS, RUNES, CARD_IDS, TOWER_IDS, DEFAULT_TOWER, DEFAULT_DECK, GONE, MAX_HEROES, heroCount, sanitizeDeck } from './cards.js';
 import { neu as feldNeu, laden as feldLaden } from './feldzug.js';
-import { survLoad } from './ueberleben.js';   // Bestenliste, Gefahrenstufen und Tagesherausforderung des Überlebens liegen mit in profile.surv
+import { survLoad, MEILEN, TAG_ZIEL, erreicht, geholt } from './ueberleben.js';   // Belagerung: Läufe, Bestenliste, Grade und Meilensteine liegen in profile.surv
 
 // ---- Seltenheit --------------------------------------------------------------------------------
 // Jede Karte hat eine Seltenheit (Zuordnung in cards.js). Seltenere Karten brauchen weniger Kopien je Stufe, liegen dafür
@@ -139,7 +139,7 @@ export const seasonLeft = day => { const [y, m, d] = String(day).split('-').map(
 
 const num = (v, def) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : def);
 const newStats = () => ({ crowns: 0, three: 0, streak: 0, bestStreak: 0, cards: 0, spells: 0, abilities: 0, played: {} });
-const newSet = () => ({ volume: 0.8, quality: 'hoch', fps: false, lefty: false, shake: true, blut: true });
+const newSet = () => ({ volume: 0.8, musik: 0.5, quality: 'hoch', fps: false, lefty: false, shake: true, blut: true });
 const newJokers = () => ({ gewoehnlich: 0, selten: 0, episch: 0, legendaer: 0, held: 0 });
 const newSeason = (id = '') => ({ id, crowns: 0, free: [], rune: [], open: false, bank: 0, bankDay: '', marks: 0, spent: 0, market: {} });
 
@@ -151,7 +151,7 @@ export function newProfile() {
     v: 2, trophies: 0, best: 0, arena: 0, gold: 0, gems: 0, xp: 0, cards, decks, slot: 0, deck: decks[0], level: 'leicht', sound: true,
     wins: 0, losses: 0, draws: 0, seenHelp: false, name: 'Runenwächter', set: newSet(), stats: newStats(), log: [],
     runes: {}, wild: 0, road: [], day: '', quests: [], shop: { bought: [], gift: false }, wish: '', bosses: [], modeDay: '', towerSel: DEFAULT_TOWER,
-    jk: newJokers(), potions: 0, boosts: {}, stash: [], dayWins: 0, modeWins: 0, season: newSeason(), coll: [], mast: {}, note: null, gone: null, eco: 2, kt: 2, slots: 1, heroCoins: 0, forms: {}, surv: { best: 0, got: [], runs: 0 }, feld: feldNeu(), sim: { spent: 0, n: 0, once: [] }, names: Array.from({ length: DECK_SLOTS }, (_, i) => `Deck ${i + 1}`),
+    jk: newJokers(), potions: 0, boosts: {}, stash: [], dayWins: 0, modeWins: 0, season: newSeason(), coll: [], mast: {}, note: null, gone: null, eco: 2, kt: 2, slots: 1, heroCoins: 0, forms: {}, surv: survLoad(), feld: feldNeu(), sim: { spent: 0, n: 0, once: [] }, names: Array.from({ length: DECK_SLOTS }, (_, i) => `Deck ${i + 1}`),
   };
 }
 
@@ -214,12 +214,13 @@ export function loadProfile(raw) {
   p.deck = p.decks[p.slot];
   const s = d.set || {};
   if (Number.isFinite(s.volume)) p.set.volume = Math.min(1, Math.max(0, s.volume));
+  if (Number.isFinite(s.musik)) p.set.musik = Math.min(1, Math.max(0, s.musik));
   if (QUALITIES.includes(s.quality)) p.set.quality = s.quality;
   p.set.fps = !!s.fps; p.set.lefty = !!s.lefty; p.set.shake = s.shake !== false; p.set.blut = s.blut !== false;
   const st = d.stats || {};
   for (const k of ['crowns', 'three', 'streak', 'bestStreak', 'cards', 'spells', 'abilities']) p.stats[k] = num(st[k], 0);
   if (st.played && typeof st.played === 'object') for (const id of CARD_IDS) if (num(st.played[id], 0)) p.stats.played[id] = num(st.played[id], 0);
-  if (Array.isArray(d.log)) p.log = d.log.filter(e => e && typeof e === 'object').slice(0, 12).map(e => ({ w: e.w === 0 || e.w === 1 ? e.w : 'draw', c: [num(e.c && e.c[0], 0), num(e.c && e.c[1], 0)], d: Number.isFinite(e.d) ? Math.round(e.d) : 0, lv: TROPHY[e.lv] ? e.lv : 'mittel', foe: typeof e.foe === 'string' ? e.foe.slice(0, 16) : '', t: num(e.t, 0) }));
+  if (Array.isArray(d.log)) p.log = d.log.filter(e => e && typeof e === 'object').slice(0, 12).map(e => ({ w: e.w === 0 || e.w === 1 ? e.w : 'draw', c: [num(e.c && e.c[0], 0), num(e.c && e.c[1], 0)], d: Number.isFinite(e.d) ? Math.round(e.d) : 0, lv: TROPHY[e.lv] ? e.lv : 'mittel', foe: typeof e.foe === 'string' ? e.foe.slice(0, 32) : '', t: num(e.t, 0) }));
   // Joker je Seltenheit; ein alter Spielstand mit einem einzigen Joker-Vorrat bekommt ihn gleichwertig aufgeteilt
   if (d.jk && typeof d.jk === 'object') for (const r of RARITIES) p.jk[r] = num(d.jk[r], 0);
   else if (num(d.jokers, 0)) p.jk = splitJokers(p, num(d.jokers, 0));
@@ -259,7 +260,7 @@ export function loadProfile(raw) {
   if (Array.isArray(d.names)) p.names = p.names.map((n, i) => (typeof d.names[i] === 'string' && d.names[i].trim() ? d.names[i].trim().slice(0, 14) : n));
   if (d.sim && typeof d.sim === 'object') p.sim = { spent: Math.max(0, Math.round(num(d.sim.spent, 0))), n: num(d.sim.n, 0), once: Array.isArray(d.sim.once) ? d.sim.once.filter(x => STORE.some(o => o.id === x && o.once)) : [] };
   if (d.modi && typeof d.modi === 'object') p.modi = JSON.parse(JSON.stringify(d.modi));   // Serien und Rangliste (modi.js prüft den Inhalt beim ersten Zugriff)
-  if (d.surv && typeof d.surv === 'object') p.surv = { ...(d.surv.top || d.surv.daily || d.surv.danger || d.surv.dgot ? survLoad(d.surv) : {}), best: Math.max(0, Math.floor(num(d.surv.best, 0))), got: Array.isArray(d.surv.got) ? [...new Set(d.surv.got.filter(a => SURV.some(m => m.at === a)))] : [], runs: num(d.surv.runs, 0) };
+  p.surv = survLoad(d.surv);
   if (typeof d.day === 'string') p.day = d.day.slice(0, 10);
   if (Array.isArray(d.quests)) p.quests = d.quests.filter(q => q && QUESTS[q.id]).slice(0, 3).map(q => ({ id: q.id, need: Math.max(1, num(q.need, 1)), have: num(q.have, 0), claimed: !!q.claimed }));
   if (d.shop && typeof d.shop === 'object') p.shop = { bought: Array.isArray(d.shop.bought) ? d.shop.bought.filter(i => Number.isInteger(i) && i >= 0 && i < 8) : [], gift: !!d.shop.gift, ...(d.shop.wild ? { wild: true } : {}) };
@@ -275,7 +276,7 @@ export function loadProfile(raw) {
 }
 
 // Alles freischalten (Knopf im Reiter „Mehr“, zum Ausprobieren): letzte Arena, jede Karte und jede Turmkarte auf der Höchststufe,
-// alle Runenformen erweckt, alle Heldenformen freigeschaltet, alle Gefahrenstufen des Überlebens offen, dazu reichlich Gold,
+// alle Runenformen erweckt, alle Heldenformen freigeschaltet, alle Belagerungsgrade offen, dazu reichlich Gold,
 // Runensplitter und Heldenmünzen. Lässt sich nicht zurücknehmen. Gibt die Zahl der Karten zurück, die jetzt auf Höchststufe stehen.
 // Entwickler-Werkzeug: alle Karten und Türme, die der Spieler hat, auf eine Stufe setzen (zum Ausprobieren, in beide Richtungen)
 export function setAllLevels(p, lvl) {
@@ -292,7 +293,7 @@ export function unlockAll(p) {
   for (const id of HERO_FORM_IDS) if (p.cards[id]) p.forms[id] = 1;
   p.kt = MAX_LEVEL;
   p.gold = Math.max(p.gold, 1000000); p.gems = Math.max(p.gems, 10000); p.heroCoins = Math.max(p.heroCoins || 0, 1000);
-  p.surv = { ...p.surv, danger: 5 };
+  p.surv = { ...p.surv, grad: 10 };
   return Object.keys(p.cards).length;
 }
 
@@ -829,12 +830,11 @@ export function applyResult(p, res, rnd = Math.random) {
   // out.crowns = Kronen für den Runenpfad (mit Bonuskronen), out.tiers = dadurch abgeschlossene Stufen, out.marks = Furtmarken
   const out = { delta: 0, chest: null, lucky: null, prize: null, crowns: 0, bonusCrowns: 0, tiers: 0, marks: 0, arenaUp: null, newCards: [], gems: 0, bonus: 0, bossFirst: false };
   if (res.training) return out; // Übungskampf: zählt nicht
-  if (res.feld) { // Feldzug: Kronen zählen für den Runenpfad, der Rest steht in feldzug.js
+  if (res.feld || res.nacht) { // Feldzug und einzelne Nächte der Belagerung: Kronen zählen für den Runenpfad, der Rest steht in feldzug.js und ueberleben.js
     out.crowns = crowns; out.tiers = passAdd(p, crowns); questProgress(p, 'kaempfe', 1); questProgress(p, 'kronen', crowns); if (winner === 0) questProgress(p, 'siege', 1);
     for (const [id, n] of Object.entries(res.played || {})) if (CARDS[id]) { p.stats.played[id] = (p.stats.played[id] || 0) + n; p.stats.cards += n; }
     return out;
   }
-  if (res.mode === 'ansturm' && res.wave != null) out.surv = survRun(p, res.wave);   // Überleben: erreichte Welle und Bestleistung
   const ranked = !res.mode && res.boss == null; // nur der normale Kampf zählt für Trophäen
   const st = p.stats;
   for (const [id, n] of Object.entries(res.played || {})) if (CARDS[id]) { st.played[id] = (st.played[id] || 0) + n; st.cards += n; }
@@ -851,7 +851,7 @@ export function applyResult(p, res, rnd = Math.random) {
   const finish = () => { // jede Krone zählt für den Runenpfad – auch bei einer Niederlage
     out.crowns = crowns + out.bonusCrowns; out.tiers = passAdd(p, out.crowns);
     p.season.marks += out.marks;
-    p.log.unshift({ w: winner === 0 || winner === 1 ? winner : 'draw', c: [crowns, num(res.foeCrowns, 0)], d: out.delta, lv: TROPHY[level] ? level : 'mittel', foe: typeof res.foe === 'string' ? res.foe.slice(0, 16) : '', t: num(res.when, 0) });
+    p.log.unshift({ w: winner === 0 || winner === 1 ? winner : 'draw', c: [crowns, num(res.foeCrowns, 0)], d: out.delta, lv: TROPHY[level] ? level : 'mittel', foe: typeof res.foe === 'string' ? res.foe.slice(0, 32) : '', t: num(res.when, 0) });
     p.log.length = Math.min(p.log.length, 12);
     return out;
   };
@@ -1117,42 +1117,27 @@ export const MODES = {
   dreifach: { name: 'Dreifache Kraft',  text: 'Die Kraft fließt von Anfang an dreimal so schnell. Teure Karten, volles Feld.' },
   tod:      { name: 'Plötzlicher Tod',  text: 'Der erste zerstörte Turm entscheidet das Spiel sofort.' },
   spiegel:  { name: 'Spiegelkampf',     text: 'Der Gegner spielt genau dein Deck – auf gleicher Stufe.' },
-  ansturm:  { name: 'Überleben',        text: 'Wellen ohne Ende, in Etappen zu fünf: Jede ist stärker als die vorige und endet mit einem Boss. Schluss ist, wenn dein Bergfried fällt. Ab Welle 10 zählt der Lauf als Sieg; Meilensteine bringen einmalige Belohnungen.' },
+  ansturm:  { name: 'Überleben',        text: 'Zwölf Nächte Belagerung. Was fällt, bleibt gefallen: Mauern, Vorräte und Getreue gehen mit in die nächste Nacht. Wer Nacht 4 übersteht, hat den Sieg des Tages; Meilensteine bringen einmalige Belohnungen.' },
 };
 export const MODE_IDS = Object.keys(MODES);
 export const MODE_BONUS = 5; // Runensplitter für den ersten Sieg des Tages im Modus des Tages
 export const modeOfDay = day => MODE_IDS[hashStr('m' + day) % MODE_IDS.length];
 export const modeBonusOpen = p => p.modeDay !== p.day;
 
-// ---- Überleben (Modus „ansturm“): die erreichte Welle zählt. Meilensteine bringen einmalige Belohnungen. ---------
-export const SURV_GOAL = 10;   // ab dieser Welle zählt ein Lauf als Sieg (Tagessieg, Furtmarken, Modus des Tages)
-export const SURV = [
-  { at: 5, t: 'gold', n: 150 }, { at: 10, t: 'lucky', s: 2 }, { at: 15, t: 'gems', n: 10 }, { at: 20, t: 'jk', r: 'selten', n: 6, grow: true },
-  { at: 25, t: 'hero', n: 20 }, { at: 30, t: 'runebox' }, { at: 35, t: 'lucky', s: 3 }, { at: 40, t: 'gems', n: 15, wild: 1 },
-  { at: 50, t: 'hero', n: 40 }, { at: 60, t: 'lucky', s: 5 },
-];   // der Computer als Spieler kommt mit dem Startdeck auf Welle 13 bis 20
-export const survOpen = p => SURV.filter(m => p.surv.best >= m.at && !p.surv.got.includes(m.at));
-export function claimSurv(p, at, rnd = Math.random) {
-  const m = SURV.find(x => x.at === at);
-  if (!m || p.surv.best < at || p.surv.got.includes(at)) return null;
-  p.surv.got.push(at);
+// ---- Überleben (Modus „ansturm“, ueberleben.js): Meilensteine nach Nächten und Graden bringen einmalige Belohnungen ---------
+export const SURV_GOAL = TAG_ZIEL;   // so viele überstandene Nächte zählen einmal je Lauf als Sieg (Tagessieg, Furtmarken, Modus des Tages)
+export const survOpen = p => MEILEN.filter(m => erreicht(p, m) && !geholt(p, m)).map(m => m.id);
+export function claimSurv(p, id, rnd = Math.random) {
+  const m = MEILEN.find(x => x.id === id);
+  if (!m || geholt(p, m) || !erreicht(p, m)) return null;
+  p.surv.hol.push(id);
   return grantReward(p, m, rnd);
-}
-// Einen Lauf verbuchen: Bestleistung und Zahl der Läufe. Gibt zurück, was neu erreicht wurde.
-export function survRun(p, wave) {
-  const before = p.surv.best;
-  p.surv.runs++; p.surv.best = Math.max(before, Math.floor(wave) || 0);
-  return { wave, best: p.surv.best, record: p.surv.best > before, fresh: SURV.filter(m => m.at > before && m.at <= p.surv.best).map(m => m.at) };
 }
 
 // Sonderregeln eines Modus für createGame
 export function modeRules(p, mode) {
   if (mode === 'dreifach') return { kraftFixed: 3 };
   if (mode === 'tod') return { sudden: true };
-  if (mode === 'ansturm') {
-    const pool = unlockedIds(p).filter(id => CARDS[id].type === 'troop' && !CARDS[id].hero && !CARDS[id].anywhere);
-    return { waves: { pool, lvl: opponentLevels(p, 'mittel').lvl, endless: true, goal: SURV_GOAL, floor: startLevel } };   // auch in den Wellen steht keine Karte unter der Startstufe ihrer Seltenheit
-  }
   return {};
 }
 // Gleiche Stufen für beide Seiten (Kartenwahl, Spiegelkampf)

@@ -3,7 +3,7 @@
 // Farben dürfen heller als Weiß sein (hdr): solche Stellen leuchten in der Nachbearbeitung nach.
 // Dazu Bildfolgen (sheet) aus kleinen Strömungssimulationen – ein Sammelbild, zwei Zeichenaufrufe. Gebaut in werkstatt/effekte.py:
 //   stehend: explosion, knall (Erde statt Rauch), rauch, qualm (Säule), staub (Kranz), flamme, brand (Bodenfeuer), gift (Bodennebel), wirbel,
-//            magie, eis, treffer, hieb, funke, blitz (vom Himmel), bogen (Funke zwischen zwei Punkten), saeule, heil, glanz
+//            magie, eis, wurzel, treffer, hieb, funke, blitz (vom Himmel), bogen (Funke zwischen zwei Punkten), saeule, heil, glanz
 //   liegend: welle (Druckwelle aus Staub), riss, kreis (Runenkreis), reif, glut (glimmender Boden), schlund
 //   weiß gerechnet und mit color gefärbt: rauch, qualm, staub, welle, gift, wirbel, magie, kreis, saeule, heil; die übrigen tragen ihre Farbe selbst.
 import { THREE, ASSETS } from './deps.js';
@@ -121,6 +121,7 @@ export function createFx(look) {
       void main(){ vec4 c = mix(texture2D(map, vA), texture2D(map, vB), vBl); float a = c.a * vCol.a; if (a < 0.004) discard;
         vec3 lin = pow(c.rgb / max(c.a, 0.0001), vec3(2.2)); float h = max(lin.r, max(lin.g, lin.b));      // das Bild liegt vormultipliziert in sRGB vor
         gl_FragColor = vec4(lin * (1.0 + vGlut * h * h) * vCol.rgb * a, a * (1.0 - vAdd)); }`,
+    side: THREE.DoubleSide,   // gespiegelte Folgen (flip) zeigen ihre Rückseite
     transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
   });
   function sheetLayer(order) {
@@ -147,14 +148,15 @@ export function createFx(look) {
     ]).then(l => l[0].status === 'fulfilled'));   // ohne Bildfolgen bleiben die Teilchen und Ringe
   }
   // o: { x, y, z, r (Maßstab: so viele Felder ist eine Einheit der Folge groß), dur, delay, color, hdr, alpha, add, rot, spin, grow (Größe am Ende),
-  //      fadeIn, fadeOut (Sekunden), fps (Schleifen), vx, vy, vz (Drift), flip, flacker (0…1), hoch (Höhe je Breite, zieht das Bild in die Länge) }. Liefert das laufende Stück (x, y, z darf man nachführen, dead = true beendet es).
+  //      fadeIn, fadeOut (Sekunden), fps (Schleifen), vx, vy, vz (Drift), flip, flacker (0…1), hoch (Höhe je Breite, zieht das Bild in die Länge),
+  //      halt (Sekunden: Folge läuft so lange vorwärts, bleibt am letzten Bild stehen und läuft zum Schluss zurück) }. Liefert das laufende Stück (x, y, z darf man nachführen, dead = true beendet es).
   function sheet(name, o) {
     const s = SHEETS[name]; if (!s) return null;
     const L = s.top ? sFlat : sUp; if (L.list.length >= SMAX) return null;
     const w = (o.r ?? 1) * s.units, loop = s.loop && s.n > 1;
     const it = { s, x: o.x, y: o.y ?? (s.top ? 0.05 : 0), z: o.z, w: w * (o.flip ? -1 : 1), h: w * s.ch / s.cw * (o.hoch ?? 1), glut: (o.glut ?? 1) * (s.glut || 0), flacker: o.flacker || 0, ph: Math.random() * 9, rot: o.rot || 0, spin: o.spin || 0, t: -(o.delay || 0), dur: o.dur || (s.n > 1 ? s.n / 26 : 1),
       loop, fps: o.fps || 16, f0: loop ? Math.random() * s.n : 0, c: rgb(o.color || '#ffffff', o.hdr || 1), alpha: o.alpha ?? 1, add: Math.min(0.999, o.add ?? 0), grow: o.grow ?? 1,
-      fin: o.fadeIn ?? 0, fout: o.fadeOut ?? (loop ? 0.25 : 0), vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, dead: false };
+      halt: o.halt || 0, fin: o.fadeIn ?? 0, fout: o.fadeOut ?? (loop ? 0.25 : 0), vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, dead: false };
     L.list.push(it);
     return it;
   }
@@ -169,7 +171,7 @@ export function createFx(look) {
         const s = it.s, k = it.t / it.dur;
         let i0 = 0, i1 = 0, bl = 0;
         if (it.loop) { const f = (it.f0 + it.t * it.fps) % s.n; i0 = Math.floor(f); i1 = (i0 + 1) % s.n; bl = f - i0; }
-        else if (s.n > 1) { const f = k * (s.n - 1); i0 = Math.floor(f); i1 = Math.min(s.n - 1, i0 + 1); bl = f - i0; }
+        else if (s.n > 1) { const f = (it.halt ? Math.min(1, it.t / it.halt, (it.dur - it.t) / (it.halt * 1.5)) : k) * (s.n - 1); i0 = Math.floor(f); i1 = Math.min(s.n - 1, i0 + 1); bl = f - i0; }
         it.x += it.vx * dt; it.y += it.vy * dt; it.z += it.vz * dt; it.rot += it.spin * dt;
         let a = it.alpha; if (it.fin > 0) a *= Math.min(1, it.t / it.fin); if (it.fout > 0) a *= Math.min(1, (it.dur - it.t) / it.fout); if (it.flacker) a *= 1 - it.flacker * (0.5 + 0.28 * Math.sin(it.t * 13 + it.ph) + 0.22 * Math.sin(it.t * 31 + it.ph * 3));
         const g = 1 + (it.grow - 1) * (1 - (1 - k) * (1 - k)), j = n * 4;
@@ -191,14 +193,15 @@ export function createFx(look) {
   // Nichts davon ist ein sauberer Kreis: uRiss zerreißt Rand und Fläche mit Rauschen, wie Staub, Kreide oder Licht auf unebenem Grund.
   const flatGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const ringMat = new THREE.ShaderMaterial({
-    uniforms: { uCol: { value: new THREE.Vector3(1, 1, 1) }, uA: { value: 1 }, uW: { value: 0.12 }, uFill: { value: 0 }, uDash: { value: 0 }, uSpin: { value: 0 }, uBody: { value: 0 }, uRiss: { value: 0.4 }, uVoll: { value: 2 }, uSaat: { value: 0 } },
+    uniforms: { uCol: { value: new THREE.Vector3(1, 1, 1) }, uA: { value: 1 }, uW: { value: 0.12 }, uFill: { value: 0 }, uDash: { value: 0 }, uSpin: { value: 0 }, uBody: { value: 0 }, uRiss: { value: 0.4 }, uVoll: { value: 2 }, uSaat: { value: 0 }, uWeich: { value: 0 } },
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 uCol; uniform float uA, uW, uFill, uDash, uSpin, uBody, uRiss, uVoll, uSaat; varying vec2 vP;
+    fragmentShader: `uniform vec3 uCol; uniform float uA, uW, uFill, uDash, uSpin, uBody, uRiss, uVoll, uSaat, uWeich; varying vec2 vP;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
       void main(){ float d = length(vP); if (d > 1.0) discard; vec2 q = vP + uSaat;
         float n = vn(q * 5.0) * 0.6 + vn(q * 13.0) * 0.4, e = d + (n - 0.5) * 0.16 * uRiss, voll = 1.0 - smoothstep(uVoll - 0.03, uVoll + 0.01, e);
         float ring = smoothstep(1.0 - uW - 0.05 * uRiss, 1.0 - uW * 0.6, e) * (1.0 - smoothstep(0.96 - 0.05 * uRiss, 1.0 - 0.04 * uRiss, e)) * mix(1.0, smoothstep(0.18, 0.62, vn(q * 21.0) * 0.5 + n * 0.5), uRiss);
+        if (uWeich > 0.5) { float b = (e - 1.0 + uW * 0.9) / (uW * 0.8); ring = exp(-b * b * 2.2) * (1.0 - smoothstep(0.9, 1.0, d)) * (0.35 + 0.9 * n); }   // weiches Band statt Linie
         if (uDash > 0.5) { float a = atan(vP.y, vP.x) + uSpin; ring *= smoothstep(0.35, 0.5, abs(fract(a * uDash / 6.2832) - 0.5) * 2.0 + 0.2); }
         float fill = uFill * (0.35 + 0.65 * d * d) * (1.0 - smoothstep(0.96 - 0.22 * uRiss, 1.0 - 0.04 * uRiss, e)) * mix(1.0, 0.55 + 0.9 * n, uRiss);
         if (uVoll < 1.5) fill = fill * voll + uFill * 1.1 * smoothstep(uVoll - 0.09, uVoll - 0.01, e) * voll;
@@ -218,9 +221,9 @@ export function createFx(look) {
   // Zerrissener Ring, der sich ausbreitet und verblasst (Licht oder, mit body, Staub)
   function ring(o) {
     const m = flat({ riss: 1, ...o }), u = m.material.uniforms, c = rgb(o.color || '#ffffff', o.hdr || 1.5);
-    u.uCol.value.set(c[0], c[1], c[2]); u.uW.value = o.width ?? 0.14; u.uBody.value = o.body || 0;
+    u.uCol.value.set(c[0], c[1], c[2]); u.uW.value = Math.max(0.12, (o.width ?? 0.14) * 1.3); u.uWeich.value = 1; u.uBody.value = o.body || 0;
     const r0 = o.r0 ?? 0.2, r1 = o.r ?? 1;
-    live.push({ t: -(o.delay || 0), d: o.dur || 0.4, update(k) { const e = 1 - (1 - k) * (1 - k); const r = r0 + (r1 - r0) * e; m.scale.set(r, 1, r); u.uA.value = (o.alpha ?? 1) * (1 - k) * (k < 0 ? 0 : 1); m.visible = k >= 0; }, end() { drop(m); } });
+    live.push({ t: -(o.delay || 0), d: o.dur || 0.4, update(k) { const e = 1 - (1 - k) * (1 - k); const r = r0 + (r1 - r0) * e; m.scale.set(r, 1, r); u.uA.value = 0.6 * (o.alpha ?? 1) * (1 - k) * (k < 0 ? 0 : 1); m.visible = k >= 0; }, end() { drop(m); } });
   }
   // Ankündigung eines Zaubers: der Boden verdunkelt sich, darauf ein dünner, leicht flackernder Runenkreis in der Farbe der Seite.
   // rune false: nur Schatten und ein dünner Rand (Flächen, die etwas anderes schon deutlich zeigt)
@@ -241,7 +244,7 @@ export function createFx(look) {
   // Mit body: deckende Bodenfläche eines Zaubers (Gift, Schlund), hold = Anteil der Dauer, in dem sie voll steht.
   function puddle(o) {
     const m = flat({ riss: 0.9, ...o, y: 0.03 }), u = m.material.uniforms, c = rgb(o.color || '#ffffff', o.hdr || 1.15);
-    u.uCol.value.set(c[0], c[1], c[2]); u.uW.value = 0.16; u.uFill.value = 0.9; u.uBody.value = o.body ? 1 : 0; m.renderOrder = 6;
+    u.uCol.value.set(c[0], c[1], c[2]); u.uW.value = o.body ? 0.001 : 0.16; u.uFill.value = 0.9; u.uBody.value = o.body ? 1 : 0; m.renderOrder = 6;
     live.push({ t: 0, d: o.dur || 2.8, update(k) { const g = Math.min(1, k * 10), r = (o.r || 0.9) * (0.3 + 0.7 * (1 - (1 - g) * (1 - g))); m.scale.set(r, 1, r * 0.9); const h = o.hold ?? 0.5; u.uA.value = (o.alpha ?? 0.8) * (k < h ? 1 : 1 - (k - h) / (1 - h)); }, end() { drop(m); } });
   }
   // Flecken, die den Boden abdunkeln und langsam verblassen: art 'russ' (Vorgabe) | 'erde' (aufgewühlt) | 'blut'
@@ -260,13 +263,13 @@ export function createFx(look) {
     const m = new THREE.Mesh(flatGeo, mat); m.position.set(o.x, 0.02, o.z); m.scale.set(o.r, 1, o.r); m.rotation.y = Math.random() * TAU; m.renderOrder = 3; world.add(m);
     live.push({ t: 0, d: o.dur || 6, update(k) { u.uK.value = (o.strength ?? 0.8) * Math.min(1, k * 30) * (1 - k * k); }, end() { world.remove(m); mat.dispose(); fleckN--; } });
   }
-  // Strahl zwischen zwei Punkten (leuchtender Streifen, verblasst)
+  // Strahl zwischen zwei Punkten (leuchtender Streifen, verblasst). deckend: matter Strang (Ranken) – wächst schnell heraus, steht und schrumpft am Ende
   const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 6).rotateX(Math.PI / 2);
   function beam(o) {
-    const c = rgb(o.color || '#ffffff', o.hdr || 3), mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
+    const c = rgb(o.color || '#ffffff', o.hdr || 3), mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), transparent: true, depthTest: false, depthWrite: false, blending: o.deckend ? THREE.NormalBlending : THREE.AdditiveBlending });
     const m = new THREE.Mesh(beamGeo, mat), a = new THREE.Vector3(...o.from), b = new THREE.Vector3(...o.to);
     m.position.copy(a).add(b).multiplyScalar(0.5); m.lookAt(b); const w = o.width || 0.08; m.scale.set(w, w, a.distanceTo(b)); m.renderOrder = 5500; world.add(m);
-    live.push({ t: 0, d: o.dur || 0.25, update(k) { mat.opacity = 1 - k; const s = w * (1 - k * 0.6); m.scale.x = m.scale.y = s; }, end() { world.remove(m); mat.dispose(); } });
+    live.push({ t: 0, d: o.dur || 0.25, update(k) { mat.opacity = o.deckend ? 1 : 1 - k; const s = o.deckend ? w * Math.max(0.001, Math.min(1, k * 14, (1 - k) * 5)) : w * (1 - k * 0.6); m.scale.x = m.scale.y = s; }, end() { world.remove(m); mat.dispose(); } });
   }
   // Überspringende Entladung zwischen zwei Punkten im Raum (Bildfolge 'bogen', auf die Strecke gezogen)
   function bogen(o) {
@@ -276,7 +279,7 @@ export function createFx(look) {
   // Blitz vom Himmel: Bildfolge, Lichtschein am Boden, Brandstelle
   function blitz(o) {
     const c = o.color || '#ffffff';
-    sheet('blitz', { x: o.x, y: 0.05, z: o.z, r: o.r || 1, dur: o.dur || 0.34, color: c, hdr: 1.25, add: 0.9, flip: Math.random() < 0.5, delay: o.delay });
+    sheet('blitz', { x: o.x, y: 0.05, z: o.z, r: o.r || 1, dur: o.dur || 0.34, color: c, hdr: 0.8, add: 0.9, flip: Math.random() < 0.5, delay: o.delay });
     after(o.delay || 0, () => { burst({ x: o.x, y: 0.25, z: o.z, n: 1, cell: CELL.glow, color: c, color2: '#5a78c8', hdr: 1.5, alpha: 0.8, size: 2.6 * (o.r || 1), size2: 1.2, life: 0.2 }); if (o.fleck !== false) decal({ x: o.x, z: o.z, r: 0.6 * (o.r || 1), dur: 6, strength: 0.7 }); });
   }
   // Trümmer: Brocken und Splitter, die im Bogen davonfliegen, aufschlagen und liegen bleiben, bis sie verblassen
@@ -312,7 +315,7 @@ export function createFx(look) {
     live.push({ t: 0, d: o.dur, update(k, dt) {
       const e = o.arc != null ? k : k * k; p.set(from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e + (o.arc || 0) * 4 * k * (1 - k), from[2] + (to[2] - from[2]) * e);
       const step = p.distanceTo(alt); weg += dt * (o.spin ?? 9);
-      if (T) { T.m.position.copy(p); if (T.c.art === 'roll' || T.c.art === 'walze') T.zeig(Math.floor(weg * 1.6)); else if (T.c.art === 'dreh') T.u.uGr.value.z = -weg; }
+      if (T) { T.m.position.copy(p); if (T.c.art === 'roll' || T.c.art === 'walze') T.zeig(Math.floor(weg * 1.6)); else if (T.c.art === 'dreh') T.u.uGr.value.z = -weg; else if (step > 1e-3) T.u.uGr.value.z = Math.atan2((p.y - alt.y) * PITCH_COS - (p.z - alt.z) * PITCH_SIN, p.x - alt.x); }
       if (eigen) { eigen.position.copy(p); eigen.rotation.z += dt * 7; eigen.rotation.x += dt * 4; }
       if (kopf) { const sx = p.x - alt.x, sy = (p.y - alt.y) * PITCH_COS - (p.z - alt.z) * PITCH_SIN; kopf.x = p.x; kopf.y = p.y; kopf.z = p.z; if (step > 1e-3) kopf.rot = Math.atan2(sx, -sy); }   // die Flamme weht entgegen der Flugrichtung
       if (o.feuer) { acc += step; const s = o.k || 1; for (let i = 0; acc > 0.34 && i < 6; i++) { acc -= 0.34; const f = Math.min(1, acc / Math.max(step, 1e-3)), x = p.x + (alt.x - p.x) * f, y = p.y + (alt.y - p.y) * f, z = p.z + (alt.z - p.z) * f;

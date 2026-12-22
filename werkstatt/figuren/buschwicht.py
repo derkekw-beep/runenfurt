@@ -49,7 +49,7 @@ def bau():
     f = fig.h / 1.3
     hose(fig, S.leder('#33291c', boden=.12), .014, 1.25)
     hemd(fig, S.tuch('#4a4430', '#1f1c12', boden=.1), .012, .9, .50)
-    fig.teil('rock', fig.rock(.60, .27, weite=.12, falten=8, zipfel=.13, ab=.030, nu=70), S.tuch(team='haupt'), schwung=wehen(.03))
+    fig.teil('rock', fig.rock(.60, .33, weite=.10, falten=8, zipfel=.13, ab=.030, nu=70), S.tuch(team='haupt'), schwung=wehen(.03))
     fig.teil('gurt', fig.guertel(.575, .05, ab=.036), S.leder('#2a1c12'))
     halstuch(fig, tief=.11, spitze=.12, ab=.026)
     gugel(fig, S.tuch(team='haupt'))

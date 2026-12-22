@@ -1,20 +1,16 @@
-"""Assassine: ganz vermummt, Kopftuch mit langen flatternden Enden in Teamfarbe, zwei Krummdolche, lauernd geduckt; Ansturm als Sprunglauf."""
+"""Assassine: ganz vermummt, enge Kapuze mit zwei langen flatternden Zipfeln in Teamfarbe, zwei schwere Dolche, lauernd geduckt; Ansturm als Sprunglauf."""
 from .teile_c import *
 
 
 def vermummung(fig, team, innen):
-    """Tuch um Kopf und Gesicht: nur ein Sehschlitz bleibt; darüber drei schräge Wickel."""
+    """Dunkles Tuch vor dem Gesicht, das nur einen Sehschlitz lässt; darüber eine enge Kapuze und ein dicker Schal."""
     m, h = kopfmass(fig)
     q = (fig.koerper.v - m) / h
     schlitz = (np.abs(q[:, 0]) < .74) & (q[:, 2] > -.27) & (q[:, 2] < .10) & (q[:, 1] < -.25)
     w = (fig.g('kopf', 'kiefer', 'hals') > .5) & ~schlitz
     fig.teil('gesichtstuch', fig.huelle(w, .014, .006, 9), innen, fein=1)
-    n = kugel((1.08, 1.06, .62), 28, 12, (0, .04, .66))
-    for hoch, kippx, kippy, weit, r in ((.36, -9, 6, 1.10, .16), (.55, 7, -8, 1.06, .18), (.80, -4, 5, .88, .20)):
-        n = n + ring(weit, r, 44, 9, 1.3).gedreht('x', kippx).gedreht('y', kippy).verschoben(0, .02, hoch)
-    n = n.genarbt(.030, 5.)
-    trage(fig, 'kopf', [('wickeltuch', n, team)], m, h)
-    schal = sum((ring(1.12 + .10 * i, .24, 44, 9, 1.1).gedreht('x', 8 - 7 * i).gedreht('y', 5 - 9 * i).verschoben(0, .02, -1.16 - .26 * i) for i in (0, 1)), LEER).genarbt(.05, 4.).skaliert(*h).verschoben(*m)
+    haube(fig, team, 1.05, .30, .45, kinn=.10, hals=.45)
+    schal = sum((ring(1.14 + .10 * i, .23, 44, 9, 1.1).gedreht('x', 8 - 7 * i).gedreht('y', 5 - 9 * i).verschoben(0, .02, -1.18 - .26 * i) for i in (0, 1)), LEER).genarbt(.05, 4.).skaliert(*h).verschoben(*m)
     fig.teil('schal', fig.mit_gewicht(schal, 6, ['hals', 'brust', 'kopf']), team)
 
 
@@ -38,8 +34,7 @@ def bau():
     leder = S.leder('#4a3222', '#21130b')
     vermummung(fig, team, dunkel)
     m, h = kopfmass(fig)
-    knoten = m + h * (.35, 1.08, .30)
-    trage(fig, 'kopf', [('knoten', kugel((.050, .040, .042), 12, 8).genarbt(.008, 20), team)], knoten)
+    knoten = m + h * (0, 1.72, .75)
     tuchbahn(fig, team, knoten, .92, .15, .8, 'tuchende1', {'kopf': .8, 'brust': .2}, liegend(wehen(.11, richtung=(.25, .9, .30), wellen=4.)))
     tuchbahn(fig, team, knoten, .70, .13, -1.0, 'tuchende2', {'kopf': .8, 'brust': .2}, liegend(wehen(.09, richtung=(-.3, .9, .35), wellen=5.)))
 
@@ -60,8 +55,8 @@ def bau():
     fig.starr('scheiden', scheiden, 'huefte', leder)
     schulterplatte(fig, leder, .088, 3, 'L')
 
-    # Zwei Krummdolche: rechts mit der Spitze voran, links verkehrt gefasst
-    klingen = lambda: R.schwert(.40, .056, .085, .13, kruemmung=.13, verjuengung=.95, knauf=.020, eis=S.eisen('#a4a8ac', '#4e5054', rost=.25), zier=S.bronze(), gr=S.leder('#1d1410'))
+    # Zwei Dolche: rechts mit der Spitze voran, links verkehrt gefasst
+    klingen = lambda: R.schwert(.42, .060, .105, .13, kruemmung=.045, verjuengung=.80, knauf=.021, eis=S.eisen('#a4a8ac', '#4e5054', rost=.25), zier=S.bronze(), gr=S.leder('#1d1410'))
     gib_los(fig, 'R', klingen(), 1.38)
     gib_los(fig, 'L', klingen(), 1.38, kipp=180)
 
@@ -96,4 +91,4 @@ def bau():
     mitte = Haltung(aus).greif('R', (.05, -.92, .22), (-.15, -.92, .40), pol=(1, .3, .1)).greif('L', (.05, -.80, .05), (.5, .2, .9), pol=(1, .3, 0))
     schnitt = Haltung(aus).greif('R', (-.45, -.80, -.22), (-.75, -.70, -.10), pol=(1, .3, .1)).greif('L', (.62, -.52, .02), (.95, .30, .55), pol=(1, .3, .2))
     schlag = A.folge((0, ruhe), (1, spannung)), A.folge((0, spannung), (.18, mitte), (.42, schnitt), (.58, schnitt), (1, misch(schnitt, ruhe, .8)))
-    return Einheit(fig, 2.05, satz(ruhe, huschen, schlag, A.fallen(ruhe, 'vorn'), lauf=sprung), 'idle', .78)
+    return Einheit(fig, 2.05, satz(ruhe, huschen, schlag, sterben(ruhe, 'vorn'), lauf=sprung), 'idle', .78)

@@ -9,7 +9,7 @@ import { scene, sceneForms } from './vorschau-szene.js';
 import { DT } from './sim.js';
 import { setTexMode, loadUnit, unitIndex, releaseUnits, loadedUnits } from './engine/sprites.js';
 
-const FORM_LABEL = { '': 'Normal', rune: '◆ Rune', held: '♛ Held' };   // kurz: drei Knöpfe passen auch auf 320 Bildpunkte Breite
+const FORM_LABEL = { '': 'Normal', rune: 'Runenform', held: 'Als Held' };   // kurz: drei Knöpfe passen auch auf 320 Bildpunkte Breite
 
 export function createPreview({ renderer, restore, arena, calm = () => false }) {
   const look = renderer.look || null, gl = look ? look.renderer.domElement : null, labels = typeof document !== 'undefined' ? document.querySelector('#labels') : null;
@@ -46,6 +46,7 @@ export function createPreview({ renderer, restore, arena, calm = () => false }) 
     c.sc = sc; c.acc = 0; c.last = 0; c.fade = 1; c.ready = false; c.loops = 0;
     renderer.reset();
     if (renderer.setPlain) renderer.setPlain(true);
+    if (renderer.setInset) renderer.setInset(0, 0);   // die Ränder für Anzeige und Hand gelten nur im Kampf; restore() stellt sie wieder her
     look.setView(sc.view);
     const r = c.cv.getBoundingClientRect(), w = Math.max(120, Math.round(r.width)), h = Math.max(80, Math.round(r.height)), dpr = Math.min(2, window.devicePixelRatio || 1);
     c.cv.width = Math.round(w * dpr); c.cv.height = Math.round(h * dpr);
@@ -79,7 +80,7 @@ export function createPreview({ renderer, restore, arena, calm = () => false }) 
     const x = c.ctx;
     x.globalAlpha = 1; x.drawImage(gl, 0, 0, c.cv.width, c.cv.height);
     if (labels && labels.width) x.drawImage(labels, 0, 0, c.cv.width, c.cv.height);
-    if (c.fade < 1) { x.globalAlpha = 1 - Math.max(0, c.fade); x.fillStyle = '#0b1a22'; x.fillRect(0, 0, c.cv.width, c.cv.height); x.globalAlpha = 1; }
+    if (c.fade < 1) { x.globalAlpha = 1 - Math.max(0, c.fade); x.fillStyle = '#0b0e0f'; x.fillRect(0, 0, c.cv.width, c.cv.height); x.globalAlpha = 1; }
   }
 
   // Baut die Vorschau einer Karte und startet sie. Gibt das Element fürs Kartenblatt zurück (null ohne 3D-Zeichner).

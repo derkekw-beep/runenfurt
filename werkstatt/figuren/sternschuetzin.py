@@ -22,12 +22,31 @@ def kranz(fig, stoff, hoehe, n, b, h, ab, winkel=(0, 360), knochen='huefte', kip
     fig.teil(name, netz, stoff)
 
 
+def glatte_brust(netz, f):
+    """Zieht die Vorderseite des Harnischs zu einer ruhigen, durchgehend gewölbten Schale auf."""
+    from scipy.ndimage import gaussian_filter
+    from scipy.interpolate import RegularGridInterpolator
+    v = netz.v
+    achse = v3(0, v[:, 1].mean(), 0)
+    winkel, r = np.arctan2(v[:, 0], -(v[:, 1] - achse[1])), np.hypot(v[:, 0], v[:, 1] - achse[1])
+    A_, Z = np.radians(np.linspace(-110, 110, 45)), np.linspace(v[:, 2].min(), v[:, 2].max(), 32)
+    ri = np.stack([np.sin(A_), -np.cos(A_)], 1)
+    R_ = np.array([huellradius((v - achse)[np.abs(v[:, 2] - z) < .022 * f, :2], ri) for z in Z])
+    R_ = gaussian_filter(R_, (2.6, 2.), mode='nearest')
+    soll = RegularGridInterpolator((Z, A_), R_, bounds_error=False, fill_value=None)(np.stack([v[:, 2], np.clip(winkel, A_[0], A_[-1])], 1))
+    halb = len(v) // 2      # erst alle Punkte der einen Seite des Blechs, dann dieselben der anderen
+    r_aussen = np.tile(np.maximum(r[:halb], r[halb:]), 2)
+    k = glattstufe(95, 60, np.abs(np.degrees(winkel))) * glattstufe(Z[-1] - .01 * f, Z[-1] - .07 * f, v[:, 2])
+    schub = np.maximum(soll - r_aussen, -.015 * f) * k
+    netz.v = v + schub[:, None] * np.stack([np.sin(winkel), -np.cos(winkel), 0 * r], 1)
+
+
 def bau():
     gesicht = Gesicht(elfengesicht()).braue(.25, .8).wangen(.35, .3).mund(-.1, -.2, .7).kinn(.12, -.2).ohren(.95, .60, .60)
     fig = Mensch('frau', hoehe=1.84, haut=S.haut('#cdb8a4', '#b18c7a', '#7a6152', fleck=.12, falten=.05, dreck=.35), formen=gesicht,
                  masse={'kopf': (1.12, 1.08), 'hals': (1.18, .95), 'hand': 1.22, 'oarm': (1.02, .98), 'uarm': (1.02, 1.0), 'brust': (1.02, .98, .96), 'bauch': (1.04, .96), 'schluessel': (1.06, 1.0), 'oschenkel': (.98, 1.0), 'uschenkel': (1.0, 1.06), 'fuss': 1.08})
     nur_haut(fig, *KOPF, *HAENDE)
-    fig.teil('augen', fig.augen, S.auge('#8fa39a', '#d2ccbe'))
+    fig.teil('augen', fig.augen, S.auge('#46604e', '#cfc8b8'))
     m, h = kopfmass(fig)
     asche = S.haar('#8c8270', '#cfc4aa')
     brauen(fig, S.haar('#5e5444', '#857a64'), .15, .13)
@@ -53,8 +72,8 @@ def bau():
 
     # Geschlitzter Rock in Teamfarbe, Harnisch und Blattschurz darüber
     team = S.tuch(team='haupt')
-    for name, bogen in (('rock', (-50, 50)), ('rock_h', (118, 242))): fig.teil(name, fig.rock(.615, .075, weite=.15, falten=6, ab=.030, bogen=bogen, tiefe=.020, nu=40, nv=24, zipfel=.02), team, schwung=wehen(.05))
-    brustplatte(fig, bein_, .034, True, 34)
+    for name, bogen in (('rock', (-50, 50)), ('rock_h', (118, 242))): fig.teil(name, fig.rock(.615, .075, weite=.17, falten=6, ab=.038, bogen=bogen, tiefe=.020, nu=40, nv=24, zipfel=.02, beine=.95), team, schwung=wehen(.05))
+    glatte_brust(brustplatte(fig, bein_, .034, True, 34).netz, fig.h / 1.7)
     fig.teil('gurt', fig.guertel(.625, .038, ab=.050), S.leder('#2c241a'))
     kranz(fig, bein_, .622, 9, .125, .205, .062, name='blattschurz1')
     kranz(fig, bein_, .626, 9, .110, .135, .076, versatz=.5, kipp=14, name='blattschurz2')

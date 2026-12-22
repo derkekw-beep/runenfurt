@@ -12,8 +12,11 @@ def brigantine(fig, st, eisen_):
     fig.teil('brigantine', n, st, fein=1)
     winkel, hoch = np.meshgrid(np.arange(-172, 180, 17), np.linspace(fig.z(.555), fig.G['hals'][0][2] - .13 * f, 7))
     p, a = auf_rumpf(n, winkel, hoch)
-    frei = ~((np.abs(np.abs(winkel.ravel()) - 90) < 34) & (hoch.ravel() > fig.G['brust'][0][2] + .06 * f))   # Armlöcher
-    fig.teil('nieten', fig.mit_gewicht(nieten((p + a * .002)[frei], .0095 * f), 3), eisen_)
+    frei = ~((np.abs(np.abs(winkel.ravel()) - 90) < 38) & (hoch.ravel() > fig.G['brust'][0][2] + .04 * f))   # Armlöcher
+    p = (p + a * .002)[frei]
+    koepfe = nieten(p, .0095 * f)
+    koepfe.w = np.repeat(fig.mit_gewicht(Netz(p, []), 3).w, len(koepfe.v) // len(p), 0)      # jede Niete bleibt starr
+    fig.teil('nieten', koepfe, eisen_)
 
 
 def spiess():
@@ -25,6 +28,15 @@ def spiess():
     fuss = zylinder((0, 0, -.93), (0, 0, -1.03), .018, .003, 10)
     return [('spitze', (spitze + tuelle + fluegel.verschoben(0, 0, -.05)).verschoben(0, 0, 1.16), eis), ('fuss', fuss, eis),
             ('stiel', R.stiel(-.94, 1.10, .0165, .010, 9), hz), ('wickel', R.wickel(-.11, .11, .0175, 14), S.leder('#33221a'))]
+
+
+def schild_vor(fn, weit):
+    """Schiebt den Schild während einer Bewegung nach vorn, damit der Schritt nicht hindurchgeht. weit(t): Armlängen."""
+    def neu(t):
+        k = fn(t)
+        k.ik['L'] = {**k.ik['L'], 'ort': k.ik['L']['ort'] + np.array([.04, -weit(t), -.04])}
+        return k
+    return neu
 
 
 def bau():
@@ -51,6 +63,8 @@ def bau():
     trage(fig, 'huefte', [('tasche', kasten(.13, .06, .12, .02), leder), ('lasche', kasten(.135, .020, .070, .008).verschoben(0, .035, .030), S.leder('#55392a'))], (-.09 * f, .165 * f, fig.z(.545)), f)
     # Kettenhaube und Kesselhut
     helm(fig, 'haube', kt, zu=1.1)
+    haube, (m, h) = fig.teile[-1], kopfmass(fig)
+    haube.netz = haube.netz.teil(haube.netz.v[:, 2] < m[2] + .30 * h[2])   # unter dem Hut fehlt sie, sonst sticht sie durch
     helm(fig, 'kessel', eis, S.leder('#33221a'), 1.17, hebe=.10)
     haare(fig, S.haar('#3d2c1e', '#6b5238'), .035, .005, 90, 'unten', 'schnauz', krause=.2)
     haut_weg(fig, fuesse(fig) | (fig.g('brust', 'bauch', 'huefte', 'oschenkel.L', 'oschenkel.R') > .6))
@@ -64,7 +78,8 @@ def bau():
         fig.an_pose(n, z.skaliert(1.10).gedreht('x', 5).gedreht('z', 10).verschoben(c + (.03, -.120, -.13)), 'hand.L', s, ruhe)
     gang = A.gehen(ruhe, 28, 40, vorlage=4, wiegen=2, rahmen=.02)
     stoss = A.stich(ruhe, zurueck=(.28, .20, .12), vor_=(.02, -.96, .12), stiel=(-.04, -1, -.10), dreh=22)
-    sturm = Haltung(ruhe).rumpf(12, dreh=10).kopf(-6, dreh=-8).greif('R', (.30, -.22, -.30), (-.04, -1, .06))
+    stoss = schild_vor(stoss[0], lambda t: .04 * t), schild_vor(stoss[1], lambda t: .04 + .20 * np.sin(np.pi * min(1, t * 1.1)))
+    sturm = Haltung(ruhe).rumpf(12, dreh=10).kopf(-6, dreh=-8).greif('R', (.30, -.22, -.30), (-.04, -1, .06)).greif('L', (.02, -.80, -.30), (0, .10, 1), pol=(1., .3, -.8))
     lauf = A.gehen(sturm, 42, 78, vorlage=14, dreh=8, rahmen=.05, wind=.09)
     tod = sterben(fig, ruhe, 'hinten', ((.90, .05, -.12), (.10, -1, 0)), ((-.10, .55, .42), (0, 1, .1)))
     return Einheit(fig, 2.15, satz(ruhe, gang, stoss, tod, (4, 8, 4, 5, 6), lauf), schritt=.55)

@@ -29,12 +29,12 @@ def schutzkappe(fig):
 
 def bau():
     platt = Gesicht().nase(-.10, 1.5, 0, 1.3).braue(1.1, .7).stirn(.8).wangen(.6, .9).mund(.7, 1., .5).unterkiefer(.8).ohren(.80, .10, .55)
-    haut_ = wichthaut('#6a5230', '#8c7044', '#2b2214', '#8a3a24', russ=.75)
+    haut_ = wichthaut('#5f5a34', '#8a7e4c', '#282814', '#84402a', russ=.55)
     fig = goblin(1.3, haut_, platt, {'kopf': (1.32, 1.42, 1.5), 'bauch': (.92, 1.04, 1.12), 'oschenkel': (.70, 1.0), 'uschenkel': (.72, 1.05), 'oarm': (1.04, 1.0), 'uarm': (1.12, 1.12)}, auge=('#d08a20', '#a88a58', 1.), saat=7, zaehne=6, hauer=.05)
     f = fig.h / 1.3
     hose(fig, S.leder('#3f2e20', boden=.14), .016, 1.55)
     hemd(fig, S.leder('#54402a', '#221509'), .014, .55, .52)
-    for nm, bogen, tief in (('schurz', (-52, 52), .20), ('schurz_h', (128, 232), .27)):
+    for nm, bogen, tief in (('schurz', (-52, 52), .31), ('schurz_h', (128, 232), .30)):
         fig.teil(nm, fig.rock(.60, tief, weite=.09, falten=5, zipfel=.05, bogen=bogen, nu=34, ab=.034), S.tuch(team='haupt'), schwung=wehen(.025))
     fig.teil('gurt', fig.guertel(.585, .055, ab=.040), S.leder('#33221a'))
     lederriemen(fig, 'L', breite=.05, ab=.034)
@@ -54,9 +54,10 @@ def bau():
     teile = [('rohr', lauf_, S.schwarzstahl(rost=.7)), ('seele', drehteil([(0, .30), (r * .84, .30)], 20), S.glatt('#060504', .95)), ('rohrreifen', reifen + niete, S.bronze()), ('rohrgriffe', griffe, S.holz()), ('polster', polster, S.leder('#5a4028'))]
     trage(fig, 'brust', teile, mitte, f, vorn)
     trage(fig, 'brust', fluechtig([(n, z.verschoben(0, 0, .23), st) for n, z, st in rakete(.24, .058, .3)], 'leer'), mitte, f, vorn)
-    feuer = sum((zylinder((0, 0, .52), (np.sin(a) * w, np.cos(a) * w, .52 + l), .05, .002, 7) for a, w, l in ((0, 0, .34), (.6, .12, .24), (2.4, .13, .22), (4., .12, .25), (5.3, .11, .20))), LEER) + stein((.09, .09, .07), 3, .4, 12).verschoben(0, 0, .55)
-    hinten = sum((zylinder((0, 0, -.42), (np.sin(a) * .12, np.cos(a) * .12, -.68), .05, .002, 7) for a in (0, 1.6, 3.1, 4.7)), LEER)
-    trage(fig, 'brust', [('feuer', feuer + hinten, S.glut('#ff7a1a', '#fff0b0', 14.), dict(schwung=nur_wenn('schuss')))], mitte, f, vorn)
+    # Mündungsfeuer vorn, Rückstrahl hinten
+    feuer = flamme(1.9, 3).verschoben(0, 0, .50) + flamme(1.3, 5).gedreht('x', 22).verschoben(0, .02, .52) + flamme(1.3, 7).gedreht('y', -24).verschoben(0, 0, .52)
+    strahl = (flamme(1.5, 4) + flamme(1.1, 6).gedreht('y', 20)).gedreht('x', 180).verschoben(0, 0, -.42)
+    trage(fig, 'brust', [('feuer', feuer + strahl, S.glut('#f06010', '#ffc060', 4.5), dict(schwung=nur_wenn('schuss')))], mitte, f, vorn)
     # Tragkorb mit Raketen
     ruecken = fig.koerper.v[fig.g('brust') > .5][:, 1].max()
     ort, neigung = np.array([.045 * f, ruecken + .085 * f, S0[2] - .17 * f]), rot('y', 10) @ rot('x', 8)

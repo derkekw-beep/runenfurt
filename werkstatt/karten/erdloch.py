@@ -1,7 +1,6 @@
 """Goblinhütte: Behausung aus Ästen, Häuten und Schädeln, davor brennt ein Feuer und ein Speergoblin tritt heraus."""
 from karten import *
-from figuren.teile_f import totenschaedel, zweig, blaetter, laub
-from figuren.pulverwicht import flamme
+from figuren.teile_f import totenschaedel, flamme
 
 
 def huette():

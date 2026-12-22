@@ -3,7 +3,6 @@
 import { createSteine } from './steine.js';
 import { THREE, W, H, CARDS, UNITS, RUNES, RUNE, GOLD, flyH } from './deps.js';
 import { HERO_FORMS } from '../helden.js';
-import { RIFTS } from '../ueberleben.js';
 import { createLook } from './look.js';
 import { warmBuiltins } from './halten.js';
 import { createSprites, setTexMode, loadUnit, getUnit, unitIndex, releaseUnits, warmUnits } from './sprites.js';
@@ -119,24 +118,14 @@ export function createRenderer(canvas, overlay) {
     const a = Math.random() * 6.28, d = Math.max(0.5, e.r) * (0.4 + Math.random() * 0.8);
     fx.burst({ x: e._x + Math.cos(a) * d, y: 0.1, z: e._y + Math.sin(a) * d, n: 1, cell: CELL.glow, color: e.rune ? RUNE : GOLD, hdr: 1.9, size: [0.06, 0.11], size2: 0.01, life: [0.6, 1.0], up: [0.8, 1.5], drag: 0.6 });
   }
-  // Risse der Überlebens-Arena: dunkle Schlünde am oberen Feldrand, aus denen die Wellen steigen
-  let risse = null, rissT = 0;
-  function rissTick(g, dt, time) {
-    if (!g.rifts || !g.waves) { if (risse) for (const r of risse) { r.body.hide(); r.rim.hide(); } return; }
-    if (!risse) risse = RIFTS.map(() => { const body = fx.marker({ fill: 1, width: 0.25, y: 0.03 }), rim = fx.marker({ width: 0.09, dash: 9, y: 0.05 }); body.mesh.material.uniforms.uBody.value = 1; body.mesh.renderOrder = 8; return { body, rim }; });
-    rissT -= dt; const los = rissT <= 0; if (los) rissT = 0.16;
-    RIFTS.forEach(([x, z], i) => {
-      const r = (i === 2 ? 2.15 : 1.75) * (1 + 0.03 * Math.sin(time * 2 + i * 2)); risse[i].body.set(x, z, r, '#0a0510', 1, 0.94); risse[i].rim.set(x, z, r * 1.06, '#7a3fc0', 1.3, 0.55 + 0.15 * Math.sin(time * 3 + i)); risse[i].rim.spin(time * 0.6);
-      if (los) fx.burst({ x, y: 0.1, z, n: 1, cell: CELL.smoke, add: 0.2, color: '#2c1840', color2: '#5a3a80', alpha: 0.5, size: [0.4, 0.7], size2: [1.0, 1.5], life: [1.0, 1.8], up: [0.5, 1.1], spin: [0.2, 0.7], spread: r * 0.7 });
-    });
-  }
   // Runensteine an der Furt (sim.js: g.steine) – siehe steine.js
   const steine = createSteine({ look, fx, sprites });
 
   function draw(g, a, ui, now) {
-    const roh = Math.min(0.1, last ? (now - last) / 1000 : 0), dt = actors.zeit(roh), time = now / 1000; last = now; lastG = g;
+    const roh = Math.min(0.1, last ? (now - last) / 1000 : 0), dt = actors.zeit(roh), time = now / 1000; last = now; lastG = g; look.setWetter(g.wetter);
     for (const e of g.ents) {
       if (e.stub) continue;
+      if (e.imNebel) { if (insts.has(e.id)) weg(e.id, false); continue; }   // Nebel: ungesehen, bis jemand nah genug ist
       e._x = e.ox + (e.x - e.ox) * a; e._y = e.oy + (e.y - e.oy) * a;
       const model = e.model || e.type; let i = insts.get(e.id);
       if (!getUnit(model)) { if (i) weg(e.id, false); if (!fehlt.has(model)) loadUnit(model).catch(() => fehlt.add(model)); continue; }
@@ -152,7 +141,7 @@ export function createRenderer(canvas, overlay) {
     seen.clear();
     for (const p of g.projs) { seen.add(p); let o = projs.get(p); if (!o) { o = geschosse.make(p); projs.set(p, o); } geschosse.update(p, o, a); }
     for (const [p, o] of projs) if (!seen.has(p)) { geschosse.remove(o); projs.delete(p); }
-    rissTick(g, dt, time); if (steine) steine.update(g, dt, time);
+    if (steine) steine.update(g, dt, time);
     const label = auswahl.update(g, ui, roh, time);
     actors.frame(dt * opt.fxRate, time, opt.shake); look.render(time);
     anzeige.draw(g, insts, dt, time, opt, label);

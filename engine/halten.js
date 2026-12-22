@@ -42,11 +42,10 @@ export function warmBuiltins(world) {
   g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 2));
   const gc = g.clone(); gc.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
-  const B = THREE.MeshBasicMaterial, L = THREE.MeshLambertMaterial, T = { transparent: true, depthWrite: false };
+  const B = THREE.MeshBasicMaterial, T = { transparent: true, depthWrite: false };
   const list = [
     [g, new B()], [g, new B(T)], [g, new B({ ...T, side: THREE.DoubleSide })], [g, new B({ side: THREE.DoubleSide })], [g, new B({ side: THREE.BackSide })], [g, new B({ ...T, side: THREE.BackSide })],
     [gc, new B({ vertexColors: true })], [gc, new B({ vertexColors: true, ...T })],
-    [g, new L()], [g, new L({ flatShading: true })], [g, new L(T)], [g, new L({ flatShading: true, ...T })], [gc, new L({ vertexColors: true })], [gc, new L({ vertexColors: true, ...T })],
   ];
-  for (const [geo, mat] of list) { const m = anchor(world, geo, mat); m.castShadow = true; }   // castShadow: auch das Programm für den Schattenwurf
+  for (const [geo, mat] of list) anchor(world, geo, mat);
 }

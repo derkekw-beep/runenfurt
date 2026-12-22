@@ -21,16 +21,6 @@ def riesenbombe(r=.36):
             ('funke', flamme(.052, 1).verschoben(*(s + d * r * .62 + v3(.05, -.02, .19))), FUNKE())]
 
 
-def wegrollen(fig, r):
-    """Beim Tod gleitet die Bombe aus der Hand und bleibt neben dem Toten liegen (h.extra['fall'])."""
-    def fn(ruhe, v, h, phase):
-        f = h.extra.get('fall', 0.)
-        c, M = fig.griff('L')
-        z = (c + M @ v3(0, 0, -r * 1.42))[2]
-        return np.tile(v3(.45 * f, .15 * f, (r + .02 - z) * f ** .7), (len(v), 1))
-    return fn
-
-
 def huefttuch(fig, hoehe, tuch_, eisen):
     """Der Bund des Schurzes: verdrehtes Tuch, tief auf den Hüften, darüber eine schwere Kette, deren Ende herabhängt."""
     f = fig.h / 1.5
@@ -84,7 +74,7 @@ def bau():
     for (x, y, z), r, l, d in (((.16, .10, .34), (.45, .75, .70), .62, .020), ((-.10, .16, .22), (-.35, .9, .35), .44, .017), ((.20, -.05, .16), (.9, -.35, .30), .30, .012), ((-.02, .18, .42), (.05, .8, .9), .36, .012)):
         fig.starr('speer', pfeilschaft(o + v3(x, y, z) * f * .62, r, l, d), 'brust', holz_)
 
-    gib(fig, 'L', [(*t, dict(schwung=wegrollen(fig, .36))) for t in riesenbombe()], 1., dreh=90)
+    gib(fig, 'L', [(*t, dict(schwung=hinlegen(fig, 'L', (.45, .15, .36 * 2.40), rot('x', 25)))) for t in riesenbombe()], 1., dreh=90)
     ruhe = Haltung().rumpf(30, neig=-3, dreh=6).kopf(-30, dreh=-4)
     ruhe.bein('L', vor=20, knie=30, seit=15, ein=-10).bein('R', vor=4, knie=28, seit=16, ein=-14)
     ruhe.greif('L', (.42, -.34, -.62), (.1, -.35, 1), rahmen='welt', pol=(1, .5, -.2))

@@ -1,0 +1,37 @@
+"""Blitzschlag: ein einzelner Blitz fährt in das erhobene Hackmesser eines Goblins und springt auf die beiden neben ihm über."""
+from karten import *
+from figuren.teile_zauber1 import *
+
+
+def szene():
+    st = stimmung('blitz', '#0c1220', '#2c3f58', '#1c2028', ('#b8c8e0', 1.8), ('#7fb0f0', 7.))
+    w = fig('wicht')
+    a = w.anims
+    zuckt = Haltung(a['idle'][1](0)).rumpf(-22, dreh=10, neig=-8).kopf(-30, dreh=-12, neig=8).bein('L', vor=24, knie=30, seit=26).bein('R', vor=-12, knie=34, seit=26)
+    zuckt.greif('R', (.42, -.12, .84), (.25, .05, 1), pol=(1, .3, 0)).arm('L', vor=36, seit=86, beuge=34, hand=(-20, 0, 0)).faust('L', .12, .0)
+    links = Haltung(a['walk'][1](.3)).rumpf(6, dreh=-34, neig=16).kopf(-6, dreh=-20).arm('L', vor=84, seit=36, beuge=60).faust('L', .2, .1)
+    rechts = Haltung(a['walk'][1](.8)).rumpf(-16, dreh=26, neig=-10).kopf(-26, dreh=24).arm('L', vor=30, seit=70, beuge=50).faust('L', .2, .1).greif('R', (.55, -.20, -.10), (.6, -.3, .5))
+    gruppe = [(w.fig, zuckt, (.20, -.10, .04), -6), (w.fig, links, (-.72, .85), 38), (w.fig, rechts, (1.12, .80), -44)]
+
+    w.fig.stell(zuckt)
+    c, M = w.fig.griff('R')
+    spitze = welt(gruppe[0], c + M @ v3(.02, 0, .66))
+    brust = gelenk_im_bild(gruppe[0], 'brust', True)
+    hand_l = gelenk_im_bild(gruppe[0], 'hand.L', True)
+    fuss = [gelenk_im_bild(gruppe[0], f'fuss.{q}', True) for q in 'LR']
+    fern = [gelenk_im_bild(gruppe[1], 'hand.L', True), gelenk_im_bild(gruppe[2], 'brust', True)]
+    haupt = blitz((.95, .9, 3.9), spitze, .042, .15, 5, 6, duenn=.75)
+    neben = [blitz(spitze, brust + (0, -.16, 0), .013, .22, 3, 8, 1), blitz(hand_l, fern[1] + (-.05, -.15, 0), .016, .20, 5, 12, 1), blitz(brust + (-.1, -.18, 0), fern[0], .016, .20, 5, 14, 1),
+             blitz(fuss[0], fuss[0] + (.50, -.42, -.06), .011, .22, 3, 16, 1), blitz(fuss[1], fuss[1] + (-.52, -.35, -.06), .011, .22, 3, 18, 1)]
+    licht(spitze + (0, -.25, .1), 260, '#bcd4ff', .12)
+    licht(brust + (0, .5, .2), 160, '#8fb8ff', .2)
+    licht((0, .6, .4), 60, '#9cc0ff', .3)
+    q = Raum((-1.6, -.6, -.05), (1.6, 1.9, 2.6), .045)
+    n = q.verzerrt(q.rauschen(.6, 5, 2, .58, ballig=True), .5, .10, 4)
+    fahne = np.exp(-((q.X - .05 + .25 * np.sin(q.Z * 2.)) ** 2 + (q.Y - .55) ** 2) / (.34 + .30 * q.Z) ** 2) * glattstufe(2.6, .9, q.Z) + .9 * np.exp(-(q.Z / .30) ** 2)
+    q.wolke(np.clip(fahne * 1.25 - n * 1.3, 0, 1), rauchstoff('#8f9db4', 2.6))
+    rg = np.random.default_rng(8)
+    funken = summe(rohr([p, p + d * l], [.006, .002], 5) for p, d, l in zip(spitze + rg.normal(size=(30, 3)) * .03, norm(rg.normal(size=(30, 3)) + (0, -.2, -.3)), rg.uniform(.05, .26, 30)))
+    extra = [(haupt, S.glut('#dce8ff', '#ffffff', 16.)), (summe(neben), S.glut('#a8c8ff', '#eef4ff', 9.)), (funken, S.glut('#cfe0ff', '#ffffff', 7.))]
+    extra += himmelswand('#0a0f1a', '#24364e', '#5f86b8', 5, schein=(1.2, 4.4, 5.)) + nebelbank(5., '#263a54', .6, 3., 3)
+    return dict(gruppe=gruppe, stimmung=st, el=3, hoehe=2.5, mitte=1.20, extra=extra, dunst=0, blass=.9, fuell=.7, team=(.30, .10, .08))

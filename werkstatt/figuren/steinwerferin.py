@@ -7,20 +7,14 @@ def wurfmesser():
     return [('klinge', klinge(.20, .036, .010, .5, 10, verjuengung=1.).verschoben(0, 0, .045), S.eisen('#b4b7ba', '#5e6064', rost=.15)), ('griff', zylinder((0, 0, -.065), (0, 0, .05), .010, .012, 8) + wickel(-.05, .04, .0115, 9), S.leder('#2a1b12')), ('oese', ring(.013, .004, 12, 5).gedreht('x', 90).verschoben(0, 0, -.078), S.eisen())]
 
 
-def dreieckstuch(fig, stoff):
-    """Halstuch: gebundenes Dreieck, Spitze auf der Brust, Knoten im Nacken."""
-    fig.teil('halstuch', schulterkragen_netz(fig), stoff)
-
-
-def schulterkragen_netz(fig):
-    T = schulterkragen(fig, None, .875, .775, .035, .030, 7, 0, 0, .5, 'vorlage', nu=80, nv=10)
-    fig.teile.remove(T)
-    n = T.netz
+def halstuch(fig, stoff):
+    """Halstuch: Dreieck um die Schultern, die Spitze hängt auf der Brust."""
+    n = schulterkragen(fig, stoff, .875, .775, .035, .030, 7, 0, 0, .5, 'halstuch', nu=80, nv=10).netz
     a = np.arctan2(n.v[:, 0], -n.v[:, 1])
     t = np.clip((fig.z(.875) - n.v[:, 2]) / fig.z(.10), 0, 1)
-    n.v[:, 2] -= fig.h * .075 * np.exp(-(a / .42) ** 2) * t ** 1.4
-    n.v[:, 1] -= .012 * np.exp(-(a / .42) ** 2) * t
-    return n
+    vorn = np.exp(-(a / .42) ** 2)
+    n.v[:, 2] -= fig.h * .075 * vorn * t ** 1.4
+    n.v[:, 1] -= .012 * vorn * t
 
 
 def bau():
@@ -29,19 +23,23 @@ def bau():
                  masse={'kopf': 1.18, 'hand': 1.28, 'oarm': (1., .96), 'uarm': (1., 1.0), 'brust': (.98, .98, .94), 'bauch': (1., .97), 'schluessel': (1., .98), 'oschenkel': (.98, 1.0), 'uschenkel': (1., 1.04), 'fuss': 1.14})
     nur_haut(fig, *KOPF, 'uarm.L', 'uarm.R', *HAENDE)
     fig.teil('augen', fig.augen, S.auge('#4f6a4a', '#c8bda8'))
-    haar_ = S.haar('#4a2a18', '#7a4a2a')
+    braun = S.haar('#4a2a18', '#7a4a2a')
     brauen(fig, S.haar('#33200f', '#573a22'), .14, .09)
-    langhaar(fig, haar_, .16, 260, .0080, 88, -.80, .030, .95)
+    haar = langhaar(fig, braun, .16, 260, .0080, 88, -.80, .030, .95)
     team = S.tuch(team='haupt')
 
     # Kopftuch: straffe Haube über dem Haaransatz, Knoten und zwei Zipfel im Nacken
     m, h = kopfmass(fig)
-    q = (fig.koerper.v - m) / h
-    fig.teil('kopftuch', fig.huelle((fig.g('kopf') > .5) & (q[:, 2] > .40 - .55 * glattstufe(-.7, .9, q[:, 1])), .024, .008, 8), team, fein=1)
+
+    def ueber_rand(v, hoch=0.):
+        q = (v - m) / h
+        return q[:, 2] > hoch + .40 - .55 * glattstufe(-.7, .9, q[:, 1])
+    fig.teil('kopftuch', fig.huelle((fig.g('kopf') > .5) & ueber_rand(fig.koerper.v), .024, .008, 8), team, fein=1)
+    haar.netz = haar.netz.teil(~ueber_rand(haar.netz.v, .18))
     knoten = m + h * (0, 1.12, -.12)
     zipfel = sum((umriss([(-.022, 0), (.022, 0), (.055, -.17), (.0, -.22), (-.045, -.15)], .006, .001).gedreht('x', 16).gedreht('y', g * 26) for g in (1, -1)), LEER) + kugel((.034, .026, .028), 10, 7)
     trage(fig, 'kopf', [('zipfel', zipfel, team)], knoten, 1.15)
-    dreieckstuch(fig, team)
+    halstuch(fig, team)
 
     # Hemd mit aufgekrempelten Ärmeln, Lederwams, Kniehose, geschürzter Rock
     leinen = S.tuch('#8c8069', '#4f4534')

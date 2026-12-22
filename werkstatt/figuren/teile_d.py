@@ -157,6 +157,32 @@ def entleert(marke='leer'):
     return lambda ruhe, v, h, phase: (v.mean(0) - v) if h.extra.get(marke, 0) > .5 else 0 * v
 
 
+def hinlegen(fig, q, ort, M, relativ=True):
+    """Schwung-Funktion für ein Ding in der Faust q: beim Tod (h.extra['fall']) gleitet es aus der Hand und liegt am Ende im Rahmen M (Spalten: Schneide, quer, Stiel) am Ort.
+    relativ: x und y zählen von der Hand aus, z vom Boden."""
+    M, ort = np.asarray(M, float), np.asarray(ort, float)
+
+    def fn(ruhe, v, h, phase):
+        f = h.extra.get('fall', 0.) ** .8
+        if not f:
+            return 0 * v
+        c, G = fig.griff(q)
+        ziel = ort + ((c[0], c[1], 0) if relativ else 0)
+        return ((v - c) @ G @ M.T + ziel - v) * f
+    return fn
+
+
+def schleppe(weht):
+    """Lange Gewänder: was unter den Boden reichte, legt sich als Schleppe nach hinten."""
+    def fn(ruhe, v, h, phase):
+        d = weht(ruhe, v, h, phase)
+        tief = np.maximum(.012 + .010 * np.sin(ruhe[:, 0] * 23) - v[:, 2] - d[:, 2], 0)
+        d[:, 2] += tief
+        d[:, 1] += tief * .7
+        return d
+    return fn
+
+
 def zwischen_haenden(fig, mitte=(0, 0, 0)):
     """Schwung-Funktion für ein Ding, das beide Hände halten: sein Ursprung liegt mitten zwischen den Fäusten (mitte: Versatz im Rahmen des Dings).
     x läuft von der rechten zur linken Hand, z mit dem Brustkorb nach oben; h.extra['kipp'] neigt es (Grad, + = oben nach vorn)."""

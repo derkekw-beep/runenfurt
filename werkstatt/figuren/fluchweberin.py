@@ -20,6 +20,8 @@ def bau():
         fig.teil('binde.' + q, fig.huelle(((fig.g('uarm.' + q) > .4) & (t < .86)) | ((fig.g('oarm.' + q) > .4) & (fig.laengs('oarm.' + q) > .55)), .010, .006, 2), S.tuch('#7a705c', '#3a3226', dreck=.9))
         a, b = fig.G['uarm.' + q]
         fig.starr('wickel.' + q, sum((ring((.044 - .014 * s) * f, .0065 * f, 18, 5, 1.6).matrix(ausrichten((0, 0, 1), richt(a, b) + (.16 * (-1) ** i, .1, 0)), a + (b - a) * s) for i, s in enumerate(np.linspace(.12, .84, 8))), LEER), 'uarm.' + q, S.tuch('#695f4b', '#2e281d', dreck=.9))
+    hose(fig, moor, .010, 1.6)
+    stiefel(fig, S.leder('#33281d', boden=.2), .35, .012)
     # Röcke: drei zerfetzte Lagen, die unterste schleift als Schleppe nach
     rock = fig.rock(.63, .0, weite=.10, falten=8, tiefe=.030, ab=.018, zipfel=.10, nv=24, nu=96, saat=4)
 
@@ -42,8 +44,8 @@ def bau():
     schleier = fig.huelle(schultern, .030, .008, 8)
     fig.teil('schleier', schleier, tuch, fein=1)
     fig.teil('schleier_h', fig.umhang(.80, .36, .30, .40, .05, 5, .022, saat=8, zipfel=.30, nu=36), tuch, schwung=wehen(.05))
-    pelz(fig, schleier, moos, .12, .0080, 260, (0, 0, -1), .35, .6, 4, 'moos', lambda p: (np.sin(p[:, 0] * 23 / f) + np.sin(p[:, 1] * 31 / f + 2) > .5) * 1.)
-    pelz(fig, rock, moos, .14, .0080, 200, (0, 0, -1), .3, .6, 6, 'moos_unten', lambda p: (p[:, 2] < fig.z(.30)) * (np.sin(p[:, 0] * 17 / f) + np.sin(p[:, 1] * 13 / f + 1) > .4))
+    pelz(fig, schleier, moos, .10, .0065, 200, (0, 0, -1), .35, .6, 4, 'moos', lambda p: (np.sin(p[:, 0] * 23 / f) + np.sin(p[:, 1] * 31 / f + 2) > .5) * 1.)
+    pelz(fig, rock, moos, .10, .0065, 170, (0, 0, -1), .3, .6, 6, 'moos_unten', lambda p: (p[:, 2] < fig.z(.30)) * (np.sin(p[:, 0] * 17 / f) + np.sin(p[:, 1] * 13 / f + 1) > .4))
     # Knochen und Zähne an Schnüren um Hals und Gürtel
     hals = fig.G['hals'][0]
     bein = S.knochen()
@@ -57,8 +59,7 @@ def bau():
         fig.starr(f'knochen{i}', rohr([p, p + v3(0, -.01, -.05 * f)], .003, 5) + (rohr([(0, 0, 0), (.004, 0, -l * .5), (0, 0, -l)], [.012, .0075, .013], 8, 12)).skaliert(f).verschoben(*(p + v3(0, -.01, -.05 * f))), 'huefte', bein)
     # Haar: in schweren nassen Strähnen über Rücken und Schultern
     haar = S.haar('#12100f', '#2f2a28')
-    haare(fig, haar, .62, .0110, 560, 'hinten', 'kopf', 2, .10, 1.0)
-    haare(fig, haar, .42, .0095, 160, 'unten', 'kopf', 5, .12, 1.0)
+    langhaar(fig, haar, 330, .545, .0095, 40, 2, .6)
     # Geweihkrone auf einem Wulst aus Wurzeln und Moos
     m, h = kopfmass(fig)
     W = np.linspace(0, TAU, 40)
@@ -80,7 +81,9 @@ def bau():
         p = v3(np.cos(np.radians(w)) * .045, np.sin(np.radians(w)) * .045, z1 - .06)
         schnuere = schnuere + rohr([p, p + v3(0, 0, -l)], .0028, 5)
         federn = federn + (umriss([(0, -.13), (.016, -.08), (.018, -.02), (0, .01), (-.018, -.02), (-.013, -.08)], .003, .001) if i % 2 else rohr([(0, 0, 0), (.003, 0, -.05), (0, 0, -.10)], [.009, .006, .009], 7, 8)).gedreht('z', w).verschoben(*(p + v3(0, 0, -l)))
-    gib(fig, 'L', [('stab', ast, S.holz('#4b3b2a', '#17100a', alt=.6)), ('schaedel', lage(schaedel_), bein), ('gebiss', lage(gebiss), S.knochen('#d2c4a2')), ('stangen', lage(stangen), horn), ('schnuere', schnuere, S.leder('#2c2118')), ('federn', federn, S.tuch('#2a2624', '#0f0d0c')), ('stabmoos', R.straehnen(np.random.default_rng(1).normal(size=(130, 3)) * (.03, .03, .05) + (0, 0, z1 - .05), np.tile([0, 0, -1.], (130, 1)), .17, .0045, 6, 3, .6, .9, 2), moos)], k)
+    vorher = len(fig.teile)
+    gib(fig, 'L', [('stab', ast, S.holz('#4b3b2a', '#17100a', alt=.6)), ('schaedel', lage(schaedel_), bein), ('gebiss', lage(gebiss), S.knochen('#d2c4a2')), ('stangen', lage(stangen), horn), ('schnuere', schnuere, S.leder('#2c2118')), ('federn', federn, S.tuch('#2a2624', '#0f0d0c')), ('stabmoos', R.straehnen(np.random.default_rng(1).normal(size=(70, 3)) * (.03, .03, .05) + (0, 0, z1 - .05), np.tile([0, 0, -1.], (70, 1)), .14, .0045, 6, 3, .6, .9, 2), moos)], k)
+    fallenlassen(fig, fig.teile[vorher:], 'L', (.55, -.85), (.12, 0))
     # Fluchlicht: matt in den Augenhöhlen, sammelt sich beim Ausholen in der rechten Hand (extra 'fluch')
     null = Haltung()
     null.boden = False
@@ -111,5 +114,6 @@ def bau():
     werfen.extra.update(fluch=1.9, wind=-.05)
     nach = misch(werfen, ruhe, .75)
     nach.extra.update(fluch=.2)
+    nur_sichtbar(fig, 'oarm.L', 'oarm.R', ab_elle=0)
     bodenhaftung(fig)
     return Einheit(fig, 2.3, satz(ruhe, schleichen, (A.folge((0, ruhe), (1, ziehen)), A.folge((0, ziehen), (.38, werfen), (.55, werfen), (1, nach))), A.fallen(ruhe, 'knie')), schritt=.42)

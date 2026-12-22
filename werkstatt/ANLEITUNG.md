@@ -21,7 +21,7 @@ Datei `figuren/<id>.py` mit `bau() → Einheit`. Zuerst lesen: `kit/__init__.py`
 - Netze sparsam: eine Figur unter etwa 60 000 Punkten.
 
 ## Kartenbild
-Datei `karten/<kartenid>.py` mit `szene() → dict(...)` (Beispiele: `karten/wurzelmutter.py`, `wurzelwichte.py`, `eisenwaechter.py`, `kieselbande.py`; Angaben siehe `ausgabe.karte`). Das Bild wird 420×546 gerendert und dann in ein Ölgemälde verwandelt.
+Datei `karten/<kartenid>.py` mit `szene() → dict(...)` (Beispiele: `karten/wurzelmutter.py`, `wurzelwichte.py`, `eisenwaechter.py`, `kieselbande.py`; Angaben siehe `ausgabe.karte`). Das Bild wird 420×546 gerendert und dann in einen kolorierten Holzschnitt verwandelt (Tuschelinien, Schraffur, gedämpfte Lasuren: `kit/malerei.py stich`). Klare Umrisse, deutliches Licht von einer Seite und große ruhige Flächen tragen dabei am besten.
 - Die Figur ist der Held des Bildes: nah dran (Hüfte aufwärts bis Ganzfigur, je nachdem, was sie ausmacht), leicht von unten oder auf Augenhöhe, Gesicht/Kopf im oberen Drittel gut beleuchtet und frei, Waffe ganz oder fast ganz im Bild. Unten rechts und oben links liegen später Kosten und Stufe: dort nichts Wichtiges.
 - Eigene Haltung fürs Bild (`Haltung(...)`), die etwas erzählt – nicht einfach die Ruhehaltung. Bei Trupps: Hauptfigur vorn, die anderen dahinter gestaffelt.
 - Stimmung wechseln (`gruft wald burg glut frost gift nacht sturm sonne`), passende Kulissen über `extra`.

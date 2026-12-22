@@ -126,7 +126,7 @@ def bau():
         W[:, ix['schwanz2']] = 1 - W[:, ix['schwanz1']] - W[:, ix['schwanz3']]
         n.w = W
         lang = lang + n
-    w.teil('schmuckfedern', lang, glutfeder((0, 0.36, 0), 0.10, 0.66, staerke=3.8), kante=0)
+    w.teil('schmuckfedern', lang, glutfeder((0, 0.36, 0), 0.10, 0.66, staerke=2.5), kante=0)
 
     # Kopf: Hakenschnabel, Brauenwulst, glühende Augen, Schopf aus Flammenfedern
     hornst = S.knochen('#4a4038', '#1c1612', '#0a0807')
@@ -138,7 +138,7 @@ def bau():
     )
     w.starr('unterschnabel', rohr([(0, -0.350, 0.678), (0, -0.410, 0.672), (0, -0.452, 0.664)], [0.028, 0.021, 0.003], 9, 10, 1.1), 'kiefer', hornst)
     w.starr('wachshaut', spiegel(kapsel((0.012, -0.352, 0.738), (0.050, -0.300, 0.742), 0.016, 0.018, 8, 4)), 'kopf', dunkel)
-    w.starr('auge', spiegel(kugel(0.0135, 10, 8, (0.052, -0.352, 0.716))), 'kopf', S.glut('#ffa030', '#fff0b0', 4.0, 20.0))
+    w.starr('auge', spiegel(kugel(0.0135, 10, 8, (0.052, -0.352, 0.716))), 'kopf', S.glut('#ff8a20', '#ffd070', 3.0, 20.0))
     w.starr(
         'zunge',
         rohr([(0, -0.33, 0.690), (0, -0.40, 0.686), (0, -0.43, 0.680)], [0.012, 0.010, 0.002], 6, 7),
@@ -149,7 +149,7 @@ def bau():
         feder(l, 0.040, -0.10, 0.7, 5, 8).matrix(*lage((x * 0.8, -0.27 + 0.02 * i, 0.752), (x * 5, 1, 0.62 - 0.10 * i), HOCH))
         for i, (x, l) in enumerate(((0, 0.20), (0.018, 0.18), (-0.018, 0.18), (0.034, 0.15), (-0.034, 0.15)))
     ]
-    w.starr('schopf', summe(schopf), 'kopf', glutfeder((0, -0.27, 0), 0.02, 0.17, staerke=3.6))
+    w.starr('schopf', summe(schopf), 'kopf', glutfeder((0, -0.27, 0), 0.02, 0.17, staerke=2.4))
     # Fänge: drei Zehen vorn, eine hinten, lange Krallen
     ze, kz = finger((0.10, 0.065, 0.115), (0, -1, -0.55), 1.9, 3, 0.55, 0.45, 0.011)
     hi, hk = finger((0.10, 0.085, 0.115), (0, 1, -0.65), 1.5, 1, 0.0, 0.4, 0.012)

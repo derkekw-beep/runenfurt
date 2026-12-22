@@ -51,7 +51,7 @@ def bau():
     bogen = np.radians(np.linspace(42, 318, n))
     rg = np.random.default_rng(6)
     for j, t in enumerate(np.linspace(0, 1, m_)):
-        breit = .150 + .125 * glattstufe(0, .16, t) + .235 * t ** 1.3
+        breit = .150 + .150 * glattstufe(0, .16, t) + .215 * t ** 1.3
         tief = .118 + .080 * glattstufe(0, .14, t) + .330 * t ** 1.3
         falte = .040 * glattstufe(.08, .8, t) * (np.sin(bogen * 10 + 1.5 * np.sin(bogen * 2)) * .65 + .35 * np.sin(bogen * 17 + 1))
         P[:, j] = np.stack([np.sin(bogen) * (breit + falte) * f, hals[1] + .012 * f - np.cos(bogen) * (tief + falte) * f, np.full(n, hals[2] + .028 * f - (hals[2] + .020 * f) * t) + (.012 + .030 * rg.uniform(0, 1, n) * t ** 6) * f], 1)
@@ -59,7 +59,7 @@ def bau():
     mantel.f = [q[::-1] for q in mantel.f]
     t = np.tile(np.linspace(0, 1, m_), n)
     mantel.w = np.zeros((len(mantel.v), len(NAMEN)), np.float32)
-    bein_ = glattstufe(.40, 1., t) * .40
+    bein_ = glattstufe(.35, 1., t) * .75
     tiefer = glattstufe(.15, .60, t)
     links = glattstufe(-.12 * f, .12 * f, mantel.v[:, 0])
     mantel.w[:, IX['brust']] = (1 - bein_) * (1 - tiefer)
@@ -102,7 +102,9 @@ def bau():
     fig.starr('straehne', R.straehnen(np.tile(m + h * (.78, -.45, .32), (26, 1)) + rg.normal(size=(26, 3)) * .004, np.tile([.25, -.35, -.8], (26, 1)), .26 * f, .0038, 9, 3, .10, .9, 4), 'kopf', haar)
     # Klauen über den Fingern, Rapier
     handschuh(fig, S.leder('#171112', '#080606', '#4a3a38'), .55, .007)
+    vorher = len(fig.teile)
     gib(fig, 'R', rapier(S.eisen(rost=.12, rauh=.28), silber), 1.18)
+    fallenlassen(fig, fig.teile[vorher:], 'R', (-.6, -.8), (-.15, 0))
     fledermaeuse(fig, S.fell('#1b1518', '#3c3034', '#080608'), 'brust', 3, .62 * f, .30 * f, .34 * f, saat=2)
 
     ruhe = Haltung().rumpf(-5, dreh=18).kopf(2, dreh=-18).bein('L', vor=6, knie=6, seit=4, ein=-8).bein('R', vor=-8, knie=6, seit=6, ein=-26)
@@ -119,5 +121,6 @@ def bau():
     stoss = Haltung(ruhe).rumpf(24, dreh=34).kopf(-16, dreh=-28).bein('L', vor=62, knie=62, seit=5).bein('R', vor=-46, knie=6, seit=8, ein=-40)
     stoss.greif('R', (-.16, -.98, .10), (.0, -1, .02), pol=(.9, .2, -.4)).greif('L', (.50, .62, .10), (.4, .5, .7), pol=(.6, .6, -.6)).faust('L', .1, .05)
     stoss.extra.update(wind=.16, stoss=.55, schwarm=.8)
+    nur_sichtbar(fig)
     bodenhaftung(fig)
-    return Einheit(fig, 2.25, satz(ruhe, schreiten, (A.folge((0, ruhe), (1, hut)), A.folge((0, hut), (.36, stoss), (.55, stoss), (1, misch(stoss, ruhe, .7)))), A.fallen(ruhe, 'seite')), schritt=.45)
+    return Einheit(fig, 2.25, satz(ruhe, schreiten, (A.folge((0, ruhe), (1, hut)), A.folge((0, hut), (.36, stoss), (.55, stoss), (1, misch(stoss, ruhe, .7)))), A.fallen(ruhe, 'hinten')), schritt=.45)

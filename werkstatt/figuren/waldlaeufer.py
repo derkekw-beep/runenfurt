@@ -23,10 +23,10 @@ def bau():
     fig.teil('schoss', fig.rock(.61, .36, weite=.09, falten=8, ab=.030, tiefe=.014, zipfel=.03, nu=80), wolle, schwung=wehen(.02))
     fig.teil('gurt', fig.guertel(.60, .045, ab=.045), S.leder('#33221a'))
     gugel = S.tuch(team='haupt')
-    haube(fig, gugel, 1.02, .30, .55)
+    haube(fig, gugel, 1.02, .30, .38)
     schulterkragen(fig, gugel, .845, .665, .055, .036, 9, 17, .055, .75)
     m, h = kopfmass(fig)
-    zipfel = rohr([m + (0, h[1] * 1.45, h[2] * .80), m + (0, h[1] * 1.95, h[2] * .62), m + (.02, h[1] * 1.95, -h[2] * .5), m + (.03, h[1] * 1.9, -h[2] * 2.3)], [.050, .036, .022, .012], 10, 20)
+    zipfel = rohr([m + (0, h[1] * 1.40, h[2] * .62), m + (0, h[1] * 1.92, h[2] * .48), m + (.02, h[1] * 1.95, -h[2] * .5), m + (.03, h[1] * 1.9, -h[2] * 2.3)], [.050, .036, .022, .012], 10, 20)
     zipfel.w = fig.w_starr(len(zipfel.v), 'kopf')
     b = glattstufe(m[2] + h[2] * .3, m[2] - h[2] * 1.6, zipfel.v[:, 2])
     zipfel.w[:, IX['kopf']], zipfel.w[:, IX['brust']] = 1 - b, b

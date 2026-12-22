@@ -18,7 +18,7 @@ def bartaxt(laenge=.72, griff=.20):
 def haartracht(fig, haar):
     """Streng zurückgekämmtes Haar, ein dicker Zopf über den Rücken, zwei dünne an den Schläfen."""
     m, h = kopfmass(fig)
-    gekaemmt(fig, haar, .15, 420, .52)
+    gekaemmt(fig, haar, 270, .52)
     p = lambda x, y, z: m + v3(x, y, z) * h
     dick = zopf([p(0, .95, .35), p(0, 1.35, -.2), p(.05, 1.55, -1.1), p(.15, 1.75, -2.2), p(.10, 1.95, -3.4), p(.12, 1.75, -4.4)], .024, 8, 90, .5)
     band = [(p(.12, 1.76, -4.15), .017), (p(0, 1.30, -.12), .027)]
@@ -71,7 +71,7 @@ def bau():
     fig.teil('gurt', fig.guertel(.600, .042, .016, ab=.052), leder)
     trage(fig, 'huefte', [('schnalle', ring(.034, .008, 18, 7).gedreht('x', 90) + kasten(.012, .012, .06, .003), S.bronze())], vorn(fig, .60, .070), f)
     riemen(fig, 'schultergurt', [(-.14, -.05, 1.44), (-.04, -.15, 1.33), (.08, -.16, 1.18), (.16, -.08, 1.06)], leder, .040, .034)
-    pelzkragen(fig, pelz, .235, .125, .036, n=950)
+    pelzkragen(fig, pelz, .235, .125, .036, n=800)
     # Unterarme: Lederschienen, Wadenfelle über den Stiefeln
     schienen(fig, leder, ('uarm',), .017, .22, .95)
     stiefel(fig, S.leder('#33221a', boden=.12), .52, .014)
@@ -82,7 +82,7 @@ def bau():
         a, b = fig.G['uschenkel.' + q]
         schnur = summe(ring(.062, .006, 22, 6, 1.6).skaliert(.92, 1.05, 1).verschoben(0, 0, z) for z in (.14, .19, .25))
         fig.starr('schnur' + q, schnur.skaliert(f).matrix(ausrichten((0, 0, 1), b - a), a), 'uschenkel.' + q, leder)
-    haartracht(fig, S.haar('#7a4a24', '#b07a42'))
+    haartracht(fig, S.haar('#4f341f', '#80603c'))
     haut_weg(fig, fuesse(fig))
     gib(fig, 'R', bartaxt(), 1.28)
     gib(fig, 'L', bartaxt(), 1.22)

@@ -19,3 +19,7 @@ def bau(sc):
     for i, (p, q) in enumerate([((-9.45, 16.4), (9.45, 16.4)), ((-9.45, -16.4), (9.45, -16.4)), ((-9.45, 1.9), (-9.45, 16.4)), ((9.45, 1.9), (9.45, 16.4)), ((-9.45, -16.4), (-9.45, -1.9)), ((9.45, -16.4), (9.45, -1.9))]): ding(sc, [(mauer(p, q, .44, .15, .34, .26, i, fehlt=L(i)), st)])
     # Grenzsteine am Fluss
     for x, y, d in ((-9.4, 1.5, 4), (9.4, 1.5, -6), (-9.4, -1.6, -5), (9.4, -1.6, 7)): ding(sc, [(stein((.34, .22, 1.05), int(abs(x * 3 + d)), .4, 20).verschoben(0, 0, .55), st)], (x, y, 0), d * 6)
+from figuren.teile_arenen1 import morgendunst
+GEMAELDE = dict(auge=(7.5, -11.9, 3.0), blick=(-.6, 12., -2.6), brenn=28, belichtung=1.25,
+                himmel=('#4d5e6a', '#efc983'), wolken=('#4f5152', '#f4d59a', .60), berge=(('#b89f70', .10), ('#97875c', .055)),
+                dunst=('#d2b179', 9., 38., .88), sonne=(.40, .235, .060, '#ffe2a0', 1.5), nachher=morgendunst)

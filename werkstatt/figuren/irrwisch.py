@@ -78,10 +78,12 @@ def leib():
     # Räudige Borsten
     borsten = S.haar('#17130f', '#6a5e4c')
     kamm = lambda v: np.exp(-(v[:, 0] / .045) ** 2) * (v[:, 2] > .78) * (v[:, 1] < .10)
-    w.teil('kamm', zotteln(n, None, lambda v: .09 + .08 * np.exp(-((v[:, 1] + .40) / .18) ** 2), .0055, 230, (0, .8, .8), kamm, 1, .35, .9, 4), borsten, kante=0)
+    w.teil('kamm', zotteln(n, lambda v: .09 + .08 * np.exp(-((v[:, 1] + .40) / .18) ** 2), .0055, 230, (0, .8, .8), kamm, 1, .35, .9, 4), borsten, kante=0)
     fleck = lambda v: (fraktal(v, 7., 3, 5) > .08) * (v[:, 2] > .36) * (v[:, 1] > -.56) * (np.abs(v[:, 1] + .08) > .20)
-    w.teil('raeude', zotteln(n, None, .070, .0050, 420, (0, .8, -.8), fleck, 2, .35, .3, 3), borsten, kante=0)
-    w.starr('quaste', zotteln(Netz(w.G['schwanz'][1] + kugel(.012, 8, 6).v, kugel(.012, 8, 6).f, w.w_starr(48, 'schwanz')), None, .12, .006, 26, (0, .3, -1), None, 3, .3, .4, 4), 'schwanz', borsten, kante=0)
+    w.teil('raeude', zotteln(n, .070, .0050, 420, (0, .8, -.8), fleck, 2, .35, .3, 3), borsten, kante=0)
+    ende = kugel(.012, 8, 6, w.G['schwanz'][1])
+    ende.w = w.w_starr(len(ende.v), 'schwanz')
+    w.starr('quaste', zotteln(ende, .12, .006, 26, (0, .3, -1), None, 3, .3, .4, 4), 'schwanz', borsten, kante=0)
     # Reste des Waffenrocks, Gürtel mit Schnalle, Schelle mit gerissener Kette
     tuch = w.decke([(-.03, 0, 0), (.16, 0, 0), (.34, 6, 0), (.40, 32, 0)], lambda u: .55 + .08 * np.sin(u * 7 + 1), .70, .026, 30, 20, .016, 3, .24, saat=8, dicke=.007)
     w.teil('waffenrock', tuch, S.tuch(team='haupt'), schwung=w.faltenwurf(tuch, .03, .72, .05))

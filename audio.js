@@ -65,6 +65,9 @@ export function unlock() {
   } catch { /* ohne Ton weiterspielen */ }
 }
 
+// Für musik.js: derselbe Ausgang samt Hall und Rauschen (null, solange der Ton nicht freigegeben ist)
+export const ausgang = () => (ctx ? { ctx, master, verb, rauschen: noiseBuf } : null);
+
 // ---- Bausteine -----------------------------------------------------------------------------------------------------
 // o: { a: Anstieg in Sekunden, det: zweite, leicht verstimmte Stimme (Faktor), vib: [Hz, Tiefe in Hz] }
 function tone(f0, f1, dur, type = 'sine', vol = 0.3, delay = 0, o = null) {

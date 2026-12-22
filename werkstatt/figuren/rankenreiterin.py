@@ -36,7 +36,7 @@ def riesenwolf():
     fell = S.fell('#3a352f', '#7a7060', '#16120e', 1.4)
     M, o = kopfrahmen(w.G['kopf'])
     wolfskopf(w, M, o, K * 1.10, fell, m)
-    w.leib('haut', fell, .028, 1)
+    w.leib('haut', fell, .030, 1)
     # Krallen
     for k, y in (('vl3', -.44), ('hl4', .35)):
         kr = sum((rohr([p(.12 + d, y + .02 + abs(d) * .4, .030), p(.12 + d, y - .012 + abs(d) * .4, .026), p(.12 + d, y - .036 + abs(d) * .4, .004)], [.013, .011, .001], 6, 6) for d in (-.036, -.012, .012, .036)), LEER)
@@ -47,13 +47,13 @@ def riesenwolf():
     n = w.netz
     nicht_kopf = lambda q: 1 - glattstufe(-.66, -.72, v(q[:, 1]))
     ruecken = lambda q: (v(q[:, 2]) > .42) * nicht_kopf(q) * (.25 + 1. * (v(q[:, 2]) > .74)) * (1 - .8 * ((np.abs(v(q[:, 1]) + .02) < .17) & (v(q[:, 2]) > .8)))
-    w.teil('fell_r', zotteln(n, None, lambda q: .085 + .06 * (v(q[:, 1]) > .5), .012, 1150, (0, 1, -.45), ruecken, 1, .25, .28, 3), dunkel, kante=0)
+    w.teil('fell_r', zotteln(n, lambda q: .085 + .06 * (v(q[:, 1]) > .5), .012, 1150, (0, 1, -.45), ruecken, 1, .25, .28, 3), dunkel, kante=0)
     krause = lambda q: np.exp(-((v(q[:, 1]) + .47) / .15) ** 2) * (v(q[:, 2]) > .60)
-    w.teil('krause', zotteln(n, None, .20, .015, 720, (0, 1, -.55), krause, 2, .22, .55, 3), hell, kante=0)
+    w.teil('krause', zotteln(n, .20, .015, 720, (0, 1, -.55), krause, 2, .22, .55, 3), hell, kante=0)
     unten = lambda q: ((v(q[:, 2]) < .62) & (v(q[:, 2]) > .30)) * .8 + (v(q[:, 1]) > .62) * 1.4
-    w.teil('fell_u', zotteln(n, None, .12, .013, 620, (0, .55, -1), unten, 3, .22, .25, 3), hell, kante=0)
+    w.teil('fell_u', zotteln(n, .12, .013, 620, (0, .55, -1), unten, 3, .22, .25, 3), hell, kante=0)
     wangen = lambda q: np.exp(-((v(q[:, 1]) + .70) / .06) ** 2) * (np.abs(v(q[:, 0])) > .05)
-    w.teil('backenbart', zotteln(n, None, .10, .010, 200, (0, 1, -.5), wangen, 4, .2, .5, 3), hell, kante=0)
+    w.teil('backenbart', zotteln(n, .10, .010, 200, (0, 1, -.5), wangen, 4, .2, .5, 3), hell, kante=0)
     # Satteldecke in Teamfarbe, Fellsattel, Halsriemen mit Knochen
     tuch = w.decke([(-.24 * K, 0, 0), (0, 0, 0), (.30 * K, 0, 0)], lambda u: .60 * K + .04 * np.sin(u * 9), .80 * K, .035, 26, 18, .018, 4, .13, saat=5)
     w.teil('decke', tuch, S.tuch(team='haupt'), schwung=w.faltenwurf(tuch, oben=1.05, bein=.08))
@@ -87,15 +87,18 @@ def bola():
 
 
 def jaeger():
-    """Goblin: sehnig, Lederkappe mit Wolfsohren und Federn, Fellüberwurf, Köcher mit kurzen Speeren."""
-    fig = Mensch('mann', hoehe=1.40, haut=S.goblinhaut('#5c6636', '#7d6238', '#283017', falten=.8), formen=goblingesicht(),
+    """Goblin: sehnig, Stirnband mit Federn, Fellüberwurf, Köcher mit kurzen Speeren."""
+    fig = Mensch('mann', hoehe=1.40, haut=S.goblinhaut('#575f39', '#75603c', '#272d19', falten=.8), formen=goblingesicht(),
                  masse={'kopf': (1.40, 1.50, 1.55), 'hals': (.8, .95), 'hand': 1.55, 'oarm': (1.10, .98), 'uarm': (1.16, 1.06), 'oschenkel': (.86, .98), 'uschenkel': (.84, 1.0), 'fuss': 1.35, 'brust': (.95, 1.02), 'bauch': (.95, .92, .95), 'schluessel': (1.0, 1.0)})
     fig.teil('augen', fig.augen, S.auge('#c89a18', '#b8a060', .8))
     m, h = kopfmass(fig)
     le, dunkel = S.leder('#5c452c'), S.leder('#33221a')
     hauer = sum((rohr([(g * .24, -1.02, -.80), (g * .27, -1.16, -.70), (g * .28, -1.18, -.50)], [.055, .045, .005], 7, 8) for g in (1, -1)), LEER)
     # Stirnband, struppiger Haarkamm und drei Federn
-    trage(fig, 'kopf', [('hauer', hauer, S.knochen()), ('stirnband', ring(1.03, .055, 30, 6, 2.0).gedreht('x', 10).verschoben(0, 0, .34), dunkel)], m, h * 1.02)
+    trage(fig, 'kopf', [('hauer', hauer, S.knochen())], m, h * 1.02)
+    k = fig.koerper
+    stirn = k.teil((fig.g('kopf') > .9) & (np.abs(k.v[:, 0]) < h[0] * .92))
+    fig.teil('stirnband', strick(stirn, m[2] + .56 * h[2], .010, .0, 60, .014), dunkel)
     haare(fig, S.haar('#15110d', '#40342a'), .20, .009, 150, bereich='iro', krause=.25, schwer=.5)
     feder = umriss([(0, 0), (.024, .10), (.034, .22), (.020, .35), (0, .39), (-.020, .34), (-.030, .20), (-.020, .08)][::-1], .004, .001, lambda x, z: .5 * z * z)
     for i, (a, n) in enumerate(((-52, .9), (-30, 1.15), (-8, 1.))):
@@ -113,7 +116,7 @@ def jaeger():
     halb = Netz(ueber.v[:len(ueber.v) // 2], [t for t in ueber.f if max(t) < len(ueber.v) // 2], ueber.w[:len(ueber.v) // 2])
     if halb.normalen()[:, 1].sum() < 0:
         halb.f = [t[::-1] for t in halb.f]
-    fig.teil('ueberzotteln', zotteln(halb, None, .075, .009, 330, (0, .15, -1), None, 4, .25, .45, 3), S.haar('#4a3c2c', '#94836a'), kante=0)
+    fig.teil('ueberzotteln', zotteln(halb, .075, .009, 330, (0, .15, -1), None, 4, .25, .45, 3), S.haar('#4a3c2c', '#94836a'), kante=0)
     # Köcher mit Wurfspeeren schräg über dem Rücken
     f = fig.h / 1.8
     k = drehteil([(.055, -.26), (.060, -.24), (.070, .20), (.076, .22), (.068, .20), (.0, .10)], 14)

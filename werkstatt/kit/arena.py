@@ -156,3 +156,44 @@ def arenabild(sc, ziel, name, proben=32, faktor=1., belichtung=1., nachher=None)
     t0 = time.time(); b, h = int(BREIT * PPF * faktor), int(2608 * faktor); c = B.kamera(sc, BREIT, b, h, (0, 0, 0), EL_FELD, fern=80); sc.cycles.samples = proben; rgba, m = B.rendere(sc, name); s, a = B.entwickeln(rgba, belichtung, 1.14, 1.0, .5); s = s * a[..., None]
     if nachher is not None: s = nachher(s)
     os.makedirs(ziel, exist_ok=True); im = Image.fromarray((np.clip(s, 0, 1) * 255).astype(np.uint8)); im.save(f'{ziel}/{name}.webp', quality=80, method=6); Image.fromarray((np.clip(m, 0, 1) * 255).astype(np.uint8)).resize((b // 2, h // 2), Image.BOX).save(f'{ziel}/{name}_m.webp', quality=70, method=6); print(f'{name}: {im.size}, {time.time() - t0:.0f} s', flush=True)
+# ---------------------------------------------------------------- Gemälde: dieselbe Arena als Landschaft (Hintergrund des Heerlagers)
+def _sr(x): return np.array([int(x[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+def _wolken(h, b, saat, skala=(2.2, 5.), stufen=5):
+    """Wolkenfeld 0..1, nach oben gestreckt wie unter flachem Blickwinkel."""
+    y, x = np.mgrid[0:h, 0:b] / h; t = 1 / (np.clip(1.08 - y * 1.0, .12, 2)); p = np.stack([x * skala[0] * (.6 + .5 * t), t * skala[1], x * 0], -1).reshape(-1, 3); q = fraktal(p, 1., stufen, saat).reshape(h, b); return np.clip(q * .9 + .5, 0, 1)
+def _bergkette(b, saat, hoch, rauheit=1.):
+    x = np.linspace(0, 1, b); p = np.stack([x * 3.2, x * 0 + saat, x * 0], -1); q = fraktal(p, 1., 6, saat).reshape(-1); z = np.abs(fraktal(p * 1.7, 1., 5, saat + 4).reshape(-1)); return hoch * (.55 + .5 * q * rauheit + .35 * (1 - 2 * z) * rauheit)
+def gemaelde(sc, ziel, name, auge=(-3.2, -21., 6.2), blick=(.8, 4., 1.6), brenn=34, himmel=('#3a4654', '#c9b48c'), wolken=('#20262c', '#e2cfa4', .55), berge=(('#6d7468', .10), ('#4c5348', .055)), dunst=('#a89c80', 14., 34., .85), sonne=None, proben=48, faktor=1., belichtung=1., feind='#7a2018', eigen='#223c5e', saat=0, malen=1., nachher=None):
+    """Hochformat 864×1536: Blick des Hauptmanns über die Furt. Vor dem Aufruf die Szene bauen (bau(sc)) und Türme aufstellen (burgen(sc)).
+    auge, blick: Kamera und Blickpunkt in Feldern. himmel: oben, am Horizont. wolken: Schatten, Licht, Deckung. berge: ferne Ketten (Farbe, Höhe als Anteil der Bildhöhe).
+    dunst: Farbe, Beginn, Tiefe (Felder), Stärke. sonne: None oder (x, y, radius, farbe, kraft) im Bild 0..1 – ein Schein hinter den Wolken. feind/eigen: Farbe der Banner jenseits/diesseits des Flusses.
+    Das Menü verdeckt das untere Drittel und dunkelt es ab: Wichtiges (Furt, Brücken, feindliche Burg, Himmel) gehört in die oberen zwei Drittel, der Horizont liegt bei etwa 30 % der Bildhöhe."""
+    from .malerei import stich; from scipy.ndimage import gaussian_filter
+    for w in bpy.data.materials:   # die Wassermaske ist nur fürs Bodenbild da – hier würde sie als Bannertuch eingefärbt
+        for k in w.node_tree.nodes if w.name.startswith('wasser') else ():
+            if k.type == 'OUTPUT_AOV': k.inputs[0].default_value = (0., 0., k.inputs[0].default_value[2], 1.)
+    t0 = time.time(); b, h = int(864 * faktor), int(1536 * faktor); c = bpy.data.cameras.new('g'); c.lens = brenn; c.sensor_fit = 'VERTICAL'; c.sensor_height = 36; c.clip_end = 400; o = bpy.data.objects.new('g', c); sc.collection.objects.link(o); sc.camera = o; A = Vector(auge); d = A - Vector(blick); o.location = A; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = d.to_track_quat('Z', 'Y'); sc.render.resolution_x, sc.render.resolution_y = b, h; sc.render.resolution_percentage = 100; sc.cycles.samples = proben
+    sc.view_layers[0].use_pass_mist = True; ms = sc.world.mist_settings; ms.start = dunst[1]; ms.depth = dunst[2]; ms.falloff = 'QUADRATIC'; p = os.path.join(B.TMP, f'gem_{name}_{os.getpid()}.exr'); sc.render.filepath = p; bpy.ops.render.render(write_still=True); rgba, m = B.lies(p); import OpenEXR; f = OpenEXR.File(p, separate_channels=True); mi = next(np.asarray(v.pixels, np.float32) for q in f.parts for k, v in q.channels.items() if 'Mist' in k); os.remove(p)
+    s, a = B.entwickeln(rgba, belichtung, 1.2, 1., .5); m = np.clip(m, 0, 1); y, x = np.mgrid[0:h, 0:b] / np.array([h, b])[:, None, None]
+    # Teamtuch: was jenseits des Flusses hängt, ist rot. Die Trennlinie ist die Bildzeile der Flussmitte
+    v = Vector((blick[0], 0, 0)) - A; q = o.rotation_quaternion.inverted() @ v; fl = .5 - (q.y / -q.z) * brenn / 36; lum = s / .693; T = np.where((y < fl)[..., None], _sr(feind), _sr(eigen)); s = s * (1 - m[..., :1] - m[..., 1:2]) + lum * T * m[..., :1] + lum * T * .5 * m[..., 1:2]
+    # Himmel, Schein, Berge
+    v = Vector((-d.x, -d.y, 0)).normalized() * 1000 + A * 0; q = o.rotation_quaternion.inverted() @ v; hz = .5 - (q.y / -q.z) * brenn / 36; k = np.clip(y / max(hz, .05), 0, 1.2)[..., None]; H = _sr(himmel[0]) * (1 - k ** 1.4) + _sr(himmel[1]) * k ** 1.4; w = _wolken(h, b, saat + 3); w2 = _wolken(h, b, saat + 3 + 1, (2.6, 6.)); de = np.clip((w - (1 - wolken[2])) / .42, 0, 1)[..., None]; li = np.clip((w - np.roll(w, int(.02 * h), 0)) * 5 + .45 + (w2 - .5) * .5, 0, 1)[..., None]
+    if sonne: r = np.hypot((x - sonne[0]) * b / h, y - sonne[1]) / sonne[2]; sch = (np.exp(-r * 1.6) * sonne[4])[..., None]; li = np.clip(li + sch * .5, 0, 1.3); H = H + _sr(sonne[3]) * sch
+    H = H * (1 - de * .9) + (_sr(wolken[0]) * (1 - li) + _sr(wolken[1]) * li) * de * .9
+    if sonne: H = H + _sr(sonne[3]) * sch * .35
+    for i, (fa, ho) in enumerate(berge):
+        kante = hz + .012 - _bergkette(b, saat * 5 + i * 11 + 2, ho); t = np.clip((y - kante[None]) * h / 1.5, 0, 1)[..., None]; tief = np.clip((y - kante[None]) / ho, 0, 1)[..., None]; H = H * (1 - t) + (_sr(fa) * (1 - tief * .6) + _sr(dunst[0]) * tief * .6) * t
+    n = np.clip(mi * dunst[3], 0, .96)[..., None]; n = n * (.8 + .4 * _wolken(h, b, saat + 9, (1.2, 2.4), 3)[..., None]); n = np.clip(n, 0, .97); s = s * (1 - n) + _sr(dunst[0]) * n; r = s * a[..., None] + H * (1 - a[..., None]); gl = gaussian_filter(np.clip(r - .8, 0, 1) + m[..., 2:3] * r * .5, (9 * faktor, 9 * faktor, 0)); r = r + gl * .7
+    if nachher: r = nachher(r, x, y)
+    vi = 1 - .5 * np.clip(np.hypot((x - .5) * 1.1, (y - .42) * .9) - .35, 0, 1)[..., None]; r = np.clip(r * vi, 0, 1); g = (r @ np.array([.3, .59, .11]))[..., None]; r = np.clip(g + (r - g) * .88, 0, 1); r = stich(r, saat, malen, a * (1 - n[..., 0]) * .8, .75, .45, .9) if malen else r
+    os.makedirs(ziel, exist_ok=True); im = Image.fromarray((np.clip(r, 0, 1) * 255).astype(np.uint8)); im.save(f'{ziel}/{name}.webp', quality=80, method=6); print(f'Gemälde {name}: {im.size}, {time.time() - t0:.0f} s', flush=True)
+def burgen(sc, feind=True, eigen=False, zustand='heil', haupt=True):
+    """Türme an ihre Plätze stellen (nur fürs Gemälde – das Bodenbild bleibt leer)."""
+    import importlib
+    for name, orte_ in (('aussenturm', [(x, 9.5) for x in (-5.5, 5.5)] * feind + [(x, -9.5) for x in (-5.5, 5.5)] * eigen), ('hauptturm', ([(0, 13)] * feind + [(0, -13)] * eigen) if haupt else [])):
+        if not orte_: continue
+        try: e = importlib.import_module('figuren.' + name).bau()
+        except ModuleNotFoundError: continue
+        M = [_netz(g, st) for g, st in e.koerper(zustand)]
+        for (x, y) in orte_: [sc.collection.objects.link(_ob(me, (x, y, 0), 0 if y > 0 else 180)) for me in M]

@@ -158,10 +158,20 @@ def bogenschuss(fig, ruhe, stand, vorn, zurueck, achse=(0, 0, 1), tief=(0, 0, 0)
 
 
 def sterben(ruhe, art='hinten'):
-    """Tod; Sehnen sind los, Pfeile weg, Stützen in der Hand."""
+    """Tod; Sehnen sind los, Pfeile weg. Wer nach vorn fällt, streckt die Füße, damit er flach liegt; wer zur Seite fällt, krümmt sich."""
     h = Haltung(ruhe)
     h.extra = {k: 0. for k in h.extra}
-    return A.fallen(h, art)
+    fall = A.fallen(h, art)
+
+    def fn(t):
+        k = fall(t)
+        if art in ('vorn', 'knie'):
+            for q in 'LR': k.dreh('fuss.' + q, 'x', 68 * k.extra['fall'])
+        elif art == 'seite':
+            liegt = Haltung(k).arm('L', vor=105, seit=4, beuge=25).arm('R', vor=62, seit=-6, beuge=48).bein('L', vor=14, seit=-2, knie=26).bein('R', vor=44, seit=-6, knie=62)
+            k = misch(k, liegt, k.extra['fall'])
+        return k
+    return fn
 
 
 def haengelinie(a, b, laenge, zug=(0, 0, -1), n=48, boden=.02):
@@ -203,7 +213,7 @@ def kette_an(fig, name, linie, glieder, stoff, dick=.009, weit=.024):
 
 
 # ------------------------------------------------------------ Kleidung und Gepäck
-def _huellradius(punkte, richtungen):
+def huellradius(punkte, richtungen):
     """Abstand der gespannten Hülle (2D) vom Ursprung je Richtung."""
     from scipy.spatial import ConvexHull
     e = ConvexHull(punkte).equations
@@ -222,7 +232,7 @@ def riemen(fig, von, nach, stoff, breite=.045, dicke=.010, ab=.03, name='riemen'
     v = v[np.abs(v @ no) < .03 * f]
     w = np.linspace(0, TAU, n, endpoint=False)
     ri = np.stack([np.cos(w), np.sin(w)], 1)
-    r = _huellradius(np.stack([v @ e1, v @ e2], 1), ri) + ab * f
+    r = huellradius(np.stack([v @ e1, v @ e2], 1), ri) + ab * f
     b, d, P = breite * f / 2, dicke * f, np.zeros((n, 6, 3))
     for j, (dr, dn) in enumerate(((0, -b), (d, -b * .85), (d * 1.1, 0), (d, b * .85), (0, b), (-d * .5, 0))):
         P[:, j] = (A_ + B_) / 2 + ((r + dr) * ri[:, 0])[:, None] * e1 + ((r + dr) * ri[:, 1])[:, None] * e2 + no * dn
@@ -254,7 +264,7 @@ def schulterkragen(fig, stoff, oben=.845, unten=.70, weite=.05, ab=.035, falten=
     for j, t in enumerate(np.linspace(0, 1, nv)):
         z = fig.z(oben + (unten - oben) * t)
         s = v[np.abs(v[:, 2] - z) < .025 * f]
-        r = np.maximum(r * .97, _huellradius(s[:, :2], ri) + ab * f)
+        r = np.maximum(r * .97, huellradius(s[:, :2], ri) + ab * f)
         w = (np.sin(A_ * falten + ph[0]) * .6 + np.sin(A_ * falten * 1.7 + ph[1]) * .4) * .012 * f * t
         zu = tief * f * t ** 4 * np.abs(((A_ * zaddeln / TAU) % 1) * 2 - 1) if zaddeln else 0
         P[:, j] = np.stack([ri[:, 0] * (r + weite * f * t ** 1.5 + w), ri[:, 1] * (r + weite * f * t ** 1.5 + w), np.broadcast_to(z + zu, nu)], 1)
@@ -415,7 +425,7 @@ def aufsetzen(fig, h, q, vor, seit=8, ein=0, ferse=0.):
     return h.bein(q, vor=vor, seit=seit, ein=ein, knie=best[1], fuss=ferse)
 
 
-def langhaar(fig, stoff, laenge=.55, n=520, dicke=.0075, bis=68, vorn=-.86, welle=.012, eng=.75, saat=5):
+def langhaar(fig, stoff, laenge=.55, n=520, dicke=.0075, bis=68, vorn=-.86, welle=.012, eng=.75, ab=.055, saat=5):
     """Glattes langes Haar mit Mittelscheitel: Strähnen laufen am Schädel nach hinten hinter die Ohren und hängen den Rücken hinab. bis: wie weit nach vorn es an den Seiten reicht (Grad von hinten)."""
     m, h = kopfmass(fig)
     f, rg = fig.h / 1.8, np.random.default_rng(saat)
@@ -429,11 +439,14 @@ def langhaar(fig, stoff, laenge=.55, n=520, dicke=.0075, bis=68, vorn=-.86, well
     for t in np.linspace(0, 1, 8): P.append((np.sin((1 - t) * w) * los + np.sin(t * w) * ziel) / np.sin(w) * lage * h + m)
     ende, L, ph = P[-1], laenge * f * rg.uniform(.75, 1.05, n), rg.uniform(0, TAU, n)
     mitte = np.stack([ende[:, 0] * eng, np.maximum(ende[:, 1], m[1] + h[1] * .85) + .02 * f, ende[:, 2]], 1)
+    hoehen = np.linspace(fig.z(.52), fig.G['hals'][0][2], 14)
+    rv = fig.koerper.v[fig.g(*RUMPF) > .5]
+    ruecken = np.array([rv[np.abs(rv[:, 2] - z) < .04 * f, 1].max(initial=0) for z in hoehen]) + ab * f      # Haar liegt außen auf Rüstung und Kleidung
     for t in np.linspace(0, 1, 8)[1:]:
         q = ende + (mitte - ende) * glattstufe(0, .5, t)
         q[:, 2] -= L * t
         q[:, 0] += welle * f * np.sin(ph + t * 7) * t
-        q[:, 1] += welle * f * np.cos(ph + t * 6) * t
+        q[:, 1] = np.maximum(q[:, 1], np.interp(q[:, 2], hoehen, ruecken) * glattstufe(0, .25, t)) + welle * f * np.cos(ph + t * 6) * t + .02 * f * (lage[:, 0] - 1.05) * 8 * t
         P.append(q)
     P = np.stack(P, 1)
     T = norm(np.gradient(P, axis=1))
@@ -450,10 +463,11 @@ def langhaar(fig, stoff, laenge=.55, n=520, dicke=.0075, bis=68, vorn=-.86, well
     haar_.w = fig.w_starr(len(V), 'kopf')
     g = glattstufe(m[2] - .8 * h[2], m[2] - 2.4 * h[2], V[:, 2]) * .9
     haar_.w[:, IX['kopf']], haar_.w[:, IX['brust']] = 1 - g, g
-    fig.teil('langhaar', haar_, stoff, kante=0)
+    haar_ = fig.teil('langhaar', haar_, stoff, kante=0)
     q = (fig.koerper.v - m) / h
     haut_ = (fig.g('kopf') > .6) & (((q[:, 2] > .52) & (q[:, 1] > -.78)) | ((q[:, 1] > .25) & (q[:, 2] > -.55)))
     fig.teil('haaransatz', fig.huelle(haut_, .010, .006, 4), stoff)
+    return haar_
 
 
 def brauen(fig, stoff, hoehe=.13, schraeg=.10, dicke=.0032, n=150, laenge=.020, dicht=.035, saat=6):

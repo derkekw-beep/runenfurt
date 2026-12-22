@@ -15,23 +15,6 @@ def kopfverband(fig):
     fig.starr('verband', (N + zipfel).skaliert(*(h * (1.03, 1.05, 1.))).verschoben(*m), 'kopf', S.tuch('#8c8068', '#4a3a28', dreck=.9))
 
 
-def flamme(k=1., saat=0):
-    """Züngelnde Flamme über dem Ursprung."""
-    rg = np.random.default_rng(saat)
-    N = LEER
-    for i in range(6):
-        a, l = i / 6 * TAU, rg.uniform(.10, .20)
-        x, y = .030 * np.cos(a), .030 * np.sin(a)
-        N = N + rohr([(x * .4, y * .4, -.01), (x, y, l * .35), (x * .7 + .012, y * .7, l * .7), (x * .2 + .02, y * .2, l)], [.018, .030, .016, .001], 7, 10)
-    return N.skaliert(k)
-
-
-def zuengeln(ruhe, v, h, phase):
-    """Flammen flackern: nach oben hin stärker."""
-    z = ruhe[:, 2] - ruhe[:, 2].min()
-    return np.stack([.22 * z * np.sin(TAU * phase * 2 + z * 30), .22 * z * np.cos(TAU * phase * 3 + z * 26), .18 * z * np.sin(TAU * phase * 3)], 1)
-
-
 def pulverfass(fig, brennt):
     """Fass auf dem Rücken mit Tuchband in Teamfarbe, Spund und Lunte."""
     f = fig.h / 1.3
@@ -65,7 +48,7 @@ def bau(rasend=False):
     fig = goblin(1.3, haut_, grob, masse, (beule('bauch', .3, (.13, .13, .11), (0, -.030, -.01)),), auge=('#d8a020', '#b89a60', 1.), saat=11, zaehne=5, hauer=.14)
     f = fig.h / 1.3
     hose(fig, S.leder('#443021', boden=.16), .016, 1.45)
-    fig.teil('schuerze', fig.rock(.70, .24, weite=.07, falten=4, tiefe=.010, bogen=(-50, 50), nu=30, ab=.028), S.leder('#5a3f28', '#20130a', boden=.2), schwung=wehen(.015))
+    fig.teil('schuerze', fig.rock(.70, .31, weite=.08, falten=4, tiefe=.010, bogen=(-50, 50), nu=30, ab=.028), S.leder('#5a3f28', '#20130a', boden=.2), schwung=wehen(.015))
     fig.teil('schurz_h', fig.rock(.56, .24, weite=.06, falten=6, zipfel=.07, bogen=(62, 298), nu=54, ab=.030), S.tuch(team='haupt'), schwung=wehen(.03))
     fig.teil('gurt', fig.guertel(.565, .06, ab=.040), S.leder('#33221a'))
     schulterplatte(fig, S.teammetall(), .098, 2, 'LR')

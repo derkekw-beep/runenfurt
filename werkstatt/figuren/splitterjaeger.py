@@ -28,16 +28,15 @@ def fangeisen(r=.15):
 
 
 def fellmuetze(fig, fell):
-    """Leder obenauf, breiter Pelzrand, Ohrenklappen."""
+    """Hohe Mütze ganz aus Pelz, dicker Rand, Ohrenklappen."""
     m, h = kopfmass(fig)
     kappe = drehteil([(1.12, .20), (1.16, .55), (1.10, .95), (.82, 1.28), (.40, 1.42), (0, 1.44)], 28, deckel=False).verdickt(.05).genarbt(.03, 3)
-    trage(fig, 'kopf', [('kappe', kappe, S.leder('#4c3524', '#21150c'))], m, h)
     rand = ring(1.14, .17, 40, 10, 1.7).verschoben(0, 0, .34).skaliert(1, 1.02, 1)
     klappen = sum((kugel((.13, .40, .62), 14, 10).gedreht('x', -8).verschoben(g * 1.13, .10, -.30) for g in (1, -1)), LEER)
-    n = (rand + klappen).skaliert(*h).verschoben(*m)
+    n = (rand + klappen + kappe).skaliert(*h).verschoben(*m)
     n.w = fig.w_starr(len(n.v), 'kopf')
-    fig.teil('pelzrand', n, fell)
-    pelz(fig, n, fell, .055, 460, (0, .3, -.6), .0110, stehen=.9, name='pelzrand_haar')
+    fig.teil('muetze', n, fell)
+    pelz(fig, n, fell, .055, 560, (0, .5, -.5), .0115, stehen=.9, name='muetze_haar')
 
 
 def bau():

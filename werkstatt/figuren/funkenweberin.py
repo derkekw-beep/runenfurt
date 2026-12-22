@@ -35,7 +35,7 @@ def bau():
     decke = fig.huelle(schulter, .042, .010, 10)
     zotte = S.fell('#2a201a', '#5a4636', '#0c0806')
     fig.teil('kragen', decke, zotte)
-    pelz(fig, decke, zotte, .125, .0100, 950, (0, .12, -1), .75, .45, 3)
+    pelz(fig, decke, zotte, .125, .0066, 1800, (0, .12, -1), .75, .45, 3)
     hals = fig.G['hals'][0]
     trage(fig, 'brust', [('reif', ring(.108, .017, 40, 8, 1.3).skaliert(1., 1.08, 1.), eisen)], hals + (0, -.012 * f, .030 * f), f, rot('x', 12))
     kette = LEER
@@ -44,7 +44,7 @@ def bau():
         kette = kette + ring(.0135, .0042, 10, 5, 1.).skaliert(1.35, 1, 1).gedreht('x', 90 * (i % 2) + 20).gedreht('y', 55 * t).verschoben(*p)
     fig.starr('kette', kette, 'brust', eisen)
     # Rest eines Barts, Augenbrauen fort; Riemen um die Oberarme
-    haare(fig, S.haar('#17110d', '#3a2c22'), .10, .0065, 230, 'unten', 'bart', 2, .35)
+    haare(fig, S.haar('#17110d', '#3a2c22'), .10, .0050, 330, 'unten', 'bart', 2, .35)
     for q in 'LR':
         a, b = fig.G['oarm.' + q]
         for t in (.80, .90): fig.starr('riemen', ring(.062 * f, .010 * f, 22, 6, 1.6).matrix(ausrichten((0, 0, 1), b - a), a + (b - a) * t), 'oarm.' + q, leder)
@@ -76,5 +76,6 @@ def bau():
     wurf.extra.update(ball=1.25, wind=.05)
     aus = Haltung(wurf).rumpf(24, dreh=38).kopf(-24, dreh=-26).greif('R', (-.22, -.90, -.18), (.7, .1, .7), pol=(.9, .3, .2)).greif('L', (.52, .20, -.30), (.6, .6, .3))
     aus.extra.update(ball=.0, wind=-.05)
+    nur_sichtbar(fig, 'oarm.L', 'oarm.R', ab_elle=0)
     bodenhaftung(fig)
     return Einheit(fig, 2.3, satz(ruhe, A.gehen(ruhe, 27, 34, vorlage=7, dreh=9, wiegen=4, wind=.09), (A.folge((0, ruhe), (1, an)), A.folge((0, an), (.28, wurf), (.45, aus), (.62, aus), (1, misch(aus, an, .8)))), A.fallen(ruhe, 'vorn')), halt='windup', schritt=.52)

@@ -371,11 +371,15 @@ def heil():
 @folge
 def eis():
     """Eiskristalle schießen aus dem Boden (in Cycles gerendert, geschosse.py eiskristalle) in einer Wolke aus Reif."""
-    K1 = np.load(f'{FX}/g_eiskristalle.npz')['bilder'].astype(F4) / 255; S1 = np.load(f'{FX}/staub.npz')['bilder'].astype(F4) / 255; aus = []; n = len(K1); H, B = K1.shape[1:3]
+    K1 = np.load(f'{FX}/g_eiskristalle.npz')['bilder'].astype(F4) / 255; S1 = schliff('staub', np.load(f'{FX}/staub.npz')['bilder']).astype(F4) / 255; aus = []; n = len(K1); H, B = K1.shape[1:3]
     for b in range(n):
         q = min(15, 1 + b * 15 // n); sb = np.asarray(Image.fromarray((S1[q] * 255).astype(np.uint8)).resize((B, int(B * S1.shape[1] / S1.shape[2])), Image.LANCZOS), F4) / 255; w = np.zeros((H, B, 4), F4); o = int(H * .625 - sb.shape[0] * .53); y0 = max(0, o); h = min(H - y0, sb.shape[0] - (y0 - o)); w[y0:y0 + h] = sb[y0 - o:y0 - o + h]
         nc = w[..., :3] ** 2.2 * np.array([.72, .88, 1.]); na = w[..., 3:] * .72; kc = K1[b][..., :3] ** 2.2; ka = K1[b][..., 3:]; vorn = na * glattstufe(.45, .75, np.arange(H) / H)[:, None, None]; hint = na * (1 - glattstufe(.45, .75, np.arange(H) / H)[:, None, None]); a = ka + hint * (1 - ka); c = kc * ka + nc * hint * (1 - ka); c = nc * vorn + c * (1 - vorn); a = vorn + a * (1 - vorn); aus.append(np.concatenate([np.clip(c / np.maximum(a, 1e-3), 0, 1) ** (1 / 2.2), a], -1).astype(F4))
     sichern('eis', ausklang(aus, .72), einheit=3.2, ax=.5, ay=.375)
+@folge
+def wurzel():
+    """Wurzelwerk (in Cycles gerendert, geschosse.py wurzelwerk): wächst heraus; fx.sheet({ halt }) lässt es stehen und wieder versinken."""
+    K = np.load(f'{FX}/g_wurzelwerk.npz')['bilder'].astype(F4) / 255; sichern('wurzel', list(K), einheit=2.7, ax=.5, ay=.36)
 @folge
 def glanz():
     N = 64; y, x = (np.mgrid[0:N, 0:N] + .5) / N * 2 - 1; r = np.hypot(x, y); sichern('glanz', [np.concatenate([np.ones((N, N, 3), F4), (np.exp(-(r / .32) ** 2) * .8 + np.exp(-(r / .11) ** 2) * .2)[..., None] * glattstufe(1, .7, r)[..., None]], -1).astype(F4)], einheit=2., ax=.5, ay=.5)
@@ -409,10 +413,50 @@ def boden():
     for i in range(46): a = rg.normal() * 1.1 + .6; q = .28 + abs(rg.normal()) * .28; g = rg.uniform(.007, .034) * (1.25 - q); dx, dy = x - math.cos(a) * q, y - math.sin(a) * q; u, v = dx * math.cos(a) + dy * math.sin(a), -dx * math.sin(a) + dy * math.cos(a); m = np.maximum(m, glattstufe(1.15, .85, np.hypot(u / g / rg.uniform(1.2, 3.), v / g)))
     Z.append(m * (.80 + .25 * f(10, 33)) * glattstufe(1., .93, r)); A = 1 - np.clip(np.concatenate(Z, 1), 0, 1); im = Image.fromarray((A * 255 + .5).astype(np.uint8)).convert('RGB'); im.save(f'{ZIEL}/boden.webp', quality=82, method=6); im.save(f'{FX}/boden.png'); print('boden', os.path.getsize(f'{ZIEL}/boden.webp') // 1024, 'KB')
 # ------------------------------------------------------------------------------------------------ Packen
+def zuschnitt(A, i):
+    """Leere Ränder und unsichtbare Schlussbilder weg; Fußpunkt und Maßstab wandern mit."""
+    al = A[..., 3]; voll = [k for k in range(len(A)) if al[k].max() > 5]
+    if not i.get('loop'): A = A[:voll[-1] + 1]
+    H, W = A.shape[1:3]; m = A[..., 3].max(0) > 3; r, c = np.where(m.any(1))[0], np.where(m.any(0))[0]
+    y0, y1, x0, x1 = max(0, r[0] - 2), min(H, r[-1] + 3), max(0, c[0] - 2), min(W, c[-1] + 3); i = dict(i); ax, ay = i.get('ax', .5), i.get('ay', .5)
+    i['ax'] = round((ax * W - x0) / (x1 - x0), 4); i['ay'] = round((ay * H - (H - y1)) / (y1 - y0), 4); i['einheit'] = round(i['einheit'] * (x1 - x0) / W, 4)
+    return A[:, y0:y1, x0:x1], i
+# Letzter Schliff vor dem Packen: Rauschen, das mit der Wolke wächst, frisst runde Ränder an und fleckt die Fläche; dazu mehr Kontrast von Ballen zu Ballen.
+# (kante, flecken, kontrast, dunkel, dunst) – dunkel: abkühlende Glut wird rußig statt ziegelrot; dunst: feiner Staub, der die Ballen verbindet
+SCHLIFF = {'explosion': (.5, .32, .9, .5, .12), 'knall': (.55, .32, .9, .46, .2), 'staub': (.95, .24, .9, 0, 1.5), 'rauch': (.75, .18, .9, 0, .4), 'qualm': (.7, .16, .8, 0, .3)}
+def schliff(n, A):
+    kante, flecken, kontrast, dunkel, dunst = SCHLIFF[n]; N, H, W = A.shape[:3]; rg = np.random.default_rng(len(n) * 7 + 1); G = 160
+    R = sum(q * (lambda u: (u - u.mean()) / u.std())(ND.gaussian_filter(rg.normal(size=(24, G, G)), (2.2, s, s), mode='wrap')) for q, s in ((.55, 5.), (.45, 2.6), (.4, 1.35))); R = np.clip(R / R.std() * .22 + .5, 0, 1); Y, X = np.mgrid[:H, :W].astype(float); aus = np.zeros_like(A)
+    for k in range(N):
+        z = A[k].astype(float) / 255; a = z[..., 3]; g = a.sum()
+        if g < 1: continue
+        cx, cy = (X * a).sum() / g, (Y * a).sum() / g; rad = max(6., math.sqrt((a > .25).sum() / math.pi) + .12 * W); m = 34. / rad
+        r = ND.map_coordinates(R, [np.full((H, W), 2 + k * .35), (Y - cy) * m + 80, (X - cx) * m + 80], order=1, mode='wrap'); r2 = ND.map_coordinates(R, [np.full((H, W), 12 + k * .35), (Y - cy) * m * 1.9 + 30, (X - cx) * m * 1.9 + 50], order=1, mode='wrap')
+        spaet = min(1., k / (N * .25)); L = z[..., :3].max(-1); w = ND.gaussian_filter(a, W / 16) + 1e-4; Lm = ND.gaussian_filter(L * a, W / 16) / w; f = np.clip((L + .04) / (Lm + .04), .4, 1.5) ** kontrast * (1 + flecken * (r2 - .5) * 2 * (.35 + .65 * spaet))
+        c = np.clip(z[..., :3] * f[..., None], 0, 1)
+        if dunkel: heiss = glattstufe(.62, .95, c.max(-1)); q = (1 - heiss) * spaet; c = c * (1 - q * dunkel * (1 - .55 * c.max(-1)))[..., None]; grau = c.mean(-1, keepdims=True); c = c + (grau * np.array([1.12, 1., .88]) - c) * (q * .38)[..., None]
+        fr = kante * (.45 + .55 * spaet); am = max(.02, np.percentile(a[a > .01], 97)) if (a > .01).any() else 1.; b = np.clip(a / am, 0, 1); a2 = np.minimum(b, np.clip((b - fr * .55 * r) / (1 - fr * .5), 0, 1)) * am
+        a2 = a2 * (1 - .22 * min(1, dunst)); hz = np.minimum(.8, ND.gaussian_filter(a, W / 13) * dunst * np.clip(-.05 + 1.5 * r2, 0, 1.4)); hc = np.stack([ND.gaussian_filter(c[..., q] * a, W / 15) / (ND.gaussian_filter(a, W / 15) + 1e-3) for q in range(3)], -1); aa = a2 + hz * (1 - a2); c = (c * a2[..., None] + hc * (hz * (1 - a2))[..., None]) / np.maximum(aa, 1e-4)[..., None]; a2 = aa; aus[k] = (np.concatenate([np.clip(c, 0, 1), a2[..., None]], -1) * 255 + .5).astype(np.uint8)
+    return aus
+def reifrand(A):
+    """Der Reif läuft fleckig aus, statt als Scheibe zu enden."""
+    H, W = A.shape[1:3]; rg = np.random.default_rng(5); r = sum(q * (lambda u: u / u.std())(ND.gaussian_filter(rg.normal(size=(H, W)), s, mode='wrap')) for q, s in ((.6, W / 16), (.4, W / 34), (.25, W / 70))); Y, X = np.mgrid[:H, :W]; d = np.hypot((X - W / 2) / (W / 2), (Y - H / 2) / (H / 2))
+    B = A.copy(); B[..., 3] = (A[..., 3] * glattstufe(1., .42, d + r * .17) * np.clip(.78 + r * .22, .3, 1)).astype(np.uint8); return B
+def nurpunkte(A):
+    """Aufsteigende Glutpunkte ohne den blassen Schein darunter (der bekäme Stufen; weiches Licht macht das Teilchen 'glow')."""
+    a = A[..., 3] / 255.; B = A.copy(); B[..., 3] = (np.clip((a - .2) / .62, 0, 1) * 255).astype(np.uint8); return B
+KLEINER = {'welle': .75, 'saeule': .6, 'gift': .8, 'heil': .85, 'reif': .85}      # weiche Folgen kommen mit weniger Punkten aus (der Maßstab steht in Einheiten, bleibt also gleich)
+def kleiner(A, f):
+    r = []
+    for z in A: p = z.astype(float) / 255; p[..., :3] *= p[..., 3:]; g = (round(z.shape[1] * f), round(z.shape[0] * f)); q = np.stack([np.asarray(Image.fromarray(p[..., k].astype(np.float32)).resize(g, Image.LANCZOS)) for k in range(4)], -1); q[..., :3] /= np.maximum(q[..., 3:], 1e-3); r.append((np.clip(q, 0, 1) * 255 + .5).astype(np.uint8))
+    return np.stack(r)
 def packen(breite=2048):
     X = {}
     for n in FOLGEN:
-        z = np.load(f'{FX}/{n}.npz'); X[n] = (z['bilder'], json.loads(str(z['info'])))
+        if not os.path.exists(f'{FX}/{n}.npz'): print('FEHLT:', n); continue
+        z = np.load(f'{FX}/{n}.npz'); X[n] = zuschnitt(schliff(n, z['bilder']) if n in SCHLIFF else reifrand(z['bilder']) if n == 'reif' else nurpunkte(z['bilder']) if n == 'heil' else z['bilder'], json.loads(str(z['info'])))
+    for n, f in KLEINER.items():
+        if n in X: X[n] = (kleiner(X[n][0], f), X[n][1])
     # gleich große Zellen kommen in dasselbe Raster (weniger Verschnitt); hohe zuerst, Restbreiten werden mit kleineren gefüllt
     gr = {}
     for n, (A, i) in X.items(): gr.setdefault(A.shape[1:3], []).append(n)

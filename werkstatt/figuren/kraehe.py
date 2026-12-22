@@ -33,7 +33,7 @@ def bau():
         )
     )
     f = w.form
-    stein_ = S.fels('#7a766e', '#35332f', 0.18, 4.5, 0.5)
+    stein_ = S.fels('#8e8d89', '#45453f', 0.14, 4.5, 0.5)
     f('brust', 'kugel', (0, -0.02, 0.47), (0.125, 0.105, 0.105))
     f('brust', 'kapsel', (0.03, 0.03, 0.53), (0.12, -0.03, 0.52), 0.042, 0.050)
     f('brust', 'kugel', (0.055, -0.095, 0.47), (0.060, 0.036, 0.046), spiegel=True)
@@ -95,7 +95,7 @@ def bau():
     w.starr('hoerner', spiegel(horn([o(0.15, -0.12, 0.44), o(0.20, -0.08, 0.74), o(0.18, 0.10, 0.92)], 0.022, 5, 8, 12)), 'kopf', krst)
     rachenfeuer(w, o, k * 1.35, r=0.17, lang=1.35)
     flughaut(
-        w, S.fels('#6b675f', '#2e2c28', 0.12, 5.0, 0.7), stein_, (0.05, 0.16, 0.30), 0.014, 0.30, 0.10, fransen=0.25, saat=6, dick=0.009, kralle_=krst
+        w, S.fels('#7c7b77', '#383834', 0.10, 5.0, 0.7), stein_, (0.05, 0.16, 0.30), 0.014, 0.30, 0.10, fransen=0.25, saat=6, dick=0.009, kralle_=krst
     )
     # Geraubtes Banner: über den Rücken geschlagen, vor der Brust geknotet; Lappen an der Hüfte
     tm = S.tuch(team='haupt')

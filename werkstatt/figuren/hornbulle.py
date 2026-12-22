@@ -112,7 +112,7 @@ def bau():
     hoch = Haltung(sitz).greif('R', (.22, -.42, -.50), (.06, -.20, 1), pol=(1, .4, -.6))
     fell = Haltung(sitz).rumpf(16, dreh=12).kopf(-10, dreh=-10).greif('R', (.10, -.22, -.52), (.02, -1, .04), 'welt', (1, .6, -.1))
     fig.stell(hoch)
-    c, M = fig.griff('L')
+    c = fig.griff('L')[0]
     for n, z, s, *o in R.dreieckschild(.40, .52, rand=S.eisen(rost=.4)):
         fig.an_pose(n, z.gedreht('x', -6).gedreht('z', 42).verschoben(*(c + (.10, -.055, .10))), 'uarm.L', s, hoch, **(o[0] if o else {}))
     g = Gespann(w, fig, (0, -.03, 1.46 - .87 * 1.88 / 1.8), 'brust', hoehe=2.44)

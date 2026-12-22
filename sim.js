@@ -68,15 +68,37 @@ function spawn(g, type, side, x, y, extra, lvl = STD_LEVEL) {
     ...extra,
   };
   if (g.rageAll) e.hasteT = 1e9;   // Modus „Raserei“: dauerhaft angetrieben
-  if (g.rifts && side === 0 && e.targets === 'buildings') e.targets = 'all';   // Riss-Arena: es gibt keine Gebäude zu jagen – Gebäudejäger kämpfen wie alle anderen
+  if (g.rifts && side === 0 && e.targets === 'buildings') e.targets = 'all';   // ohne gegnerische Türme gibt es keine Gebäude zu jagen – Gebäudejäger kämpfen wie alle anderen
+  if (g.wetter && e.kind === 'unit') wetterGeburt(g, e);
   g.ents.push(e);
   g.byId.set(e.id, e);
   if (g.takt) TK.geboren(g, e);
+  if (g.haken && g.haken.geboren) g.haken.geboren(g, e);
   return e;
+}
+// ---- Wetter (Belagerung): ändert Regeln, für beide Seiten gleich -----------------------------------------------------------
+//   frost     der Fluss ist zugefroren: jeder kommt überall hinüber (e.eis)
+//   nebel     Gegner sind erst nah an eigenen Truppen, Bauten und Türmen zu sehen und zu treffen (e.imNebel, siehe nebelTakt)
+//   regen     Schützen und Feuer treffen schwächer, Schlamm bremst Schwere
+//   blutmond  wer fällt, steht einmal mit kleinerem Leben wieder auf (processDeaths)
+//   sturm     Flieger kommen nicht hoch und gehen zu Fuß, Zauber streuen (playCard)
+export const REGEN_F = 0.72, SCHLAMM_F = 0.75, BLUTMOND_HP = 0.4, STURM_WEITE = 1.6, SICHT_NEBEL = { unit: 4.2, building: 4.2, tower: 6.4 };
+const FEUER = new Set(['glutling', 'glutofen', 'funkenweberin', 'aschenschwinge', 'aschenfunke', 'rochen', 'jungrochen', 'zuendler', 'glutfalke', 'feuerbecken']);
+function wetterGeburt(g, e) {
+  if (g.wetter === 'frost') e.eis = true;
+  else if (g.wetter === 'sturm' && e.air) { e.air = false; e.landed = true; e.y = offRiver(e.y); }
+  else if (g.wetter === 'regen' && !e.air) { const r = TK.ruestungVon(e.type); if (r === 'schwer' || r === 'stein') e.speed *= SCHLAMM_F; }
+}
+const regenF = src => (src.kind !== 'tower' && ((src.proj && src.range >= 4) || FEUER.has(src.model)) ? REGEN_F : 1);
+function nebelTakt(g) {
+  for (const e of g.ents) if (e.side === 1 && e.kind === 'unit') {
+    e.imNebel = !e.inRange;
+    if (e.imNebel) for (const o of g.ents) if (o.side === 0 && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= (o.d.licht || SICHT_NEBEL[o.kind]) + e.r) { e.imNebel = false; break; }
+  }
 }
 // Eine Einheit ohne Karte aufs Feld stellen – für die Kartenvorschau (Ziel-Attrappen) und für Werkzeuge
 export const spawnUnit = (g, type, side, x, y, lvl = STD_LEVEL, extra = null) => spawn(g, type, side, x, y, extra, lvl);
-// Schaden von außerhalb der Karten (Segen im Überleben): läuft durch dieselbe Regel wie jeder Treffer
+// Schaden ohne Angreifer (Kräfte und Relikte der Belagerung): läuft durch dieselbe Regel wie jeder Treffer
 export function hurt(g, e, amount, bySide) { damage(g, e, amount, bySide); }
 
 // levels[s] = { cards: { kartenId: Stufe }, tower: Stufe des Hauptturms, outer: Stufe der Außentürme (sonst wie tower),
@@ -93,27 +115,28 @@ export function hurt(g, e, amount, bySide) { damage(g, e, amount, bySide); }
 //   rage: true                                  Raserei über dem ganzen Feld: alles läuft und schlägt dauerhaft schneller, auch Türme
 //   mirror: true                                Spiegelkampf: Seite 1 bekommt Deck und Kartenfolge von Seite 0
 //   duration, overtime                          Spielzeit und Verlängerung in Sekunden statt 180 / 120
-//   waves: { pool: [kartenIds], lvl }           Seite 1 schickt wachsende Wellen (kein Kartenspiel nötig)
-//          dazu endless: true, goal: n          Überleben: keine Zeitgrenze, alle zehn Wellen eine Stufe stärker, jede fünfte mit Anführer;
-//                                              die Türme der Wellenseite sind unverwundbar, Schluss ist, wenn der eigene Hauptturm fällt;
-//                                              als Sieg zählt der Lauf ab Welle goal
-//          dazu director: fn(g, dt)            eigener Ablauf der Wellen statt des eingebauten (Überleben mit Themen, Bossen und Segen: ueberleben.js)
-//          dazu floor: fn(kartenId)            Mindeststufe einer Karte in den Wellen (ihre Startstufe: keine Karte tritt darunter an)
-//          dazu rifts: true                    Überleben in eigener Arena: die Wellenseite hat keine Türme (nur ein unsichtbarer,
-//                                              unangreifbarer Platzhalter für den Hauptturm bleibt, e.stub). Eigene Truppen ohne Ziel
-//                                              halten ihre Stellung; Gebäudejäger greifen hier auch Truppen an; aufstellen darf man bis
-//                                              ins gegnerische Vorfeld (wie nach einem gefallenen Außenturm).
+//   ohneTuerme: true    Seite 1 steht ohne Türme da: Nur ein unsichtbarer, unangreifbarer Platzhalter für den Hauptturm bleibt (e.stub). Eigene Truppen
+//                       ohne Ziel gehen auf den nächsten Gegner; Gebäudejäger greifen hier auch Truppen an; aufstellen darf man bis ins gegnerische
+//                       Vorfeld (wie nach einem gefallenen Außenturm), solange nicht auch linie oder lager gilt.
+// Belagerung (ueberleben.js, ueberleben-nacht.js):
+//   linie: true         Seite 0 hält ihr Ufer: Truppen gehen an den Sammelplatz ihrer Bahn, greifen an, was dorthin kommt, und kehren
+//                       zurück; aufgestellt wird nur in der eigenen Hälfte bis zum Ufer (g.linie)
+//   wetter: 'frost' …   siehe wetterGeburt
+//   deckFrei: true      Decks bleiben, wie sie sind (jede Karte einmal, sonst keine Auffüllung auf acht)
+//   mauer: { berg, links, rechts }   Leben der eigenen Türme zu Beginn (0 = der Wehrturm liegt in Trümmern)
+//   haken: { start(api, g), geboren(g, e), treffer(g, src, e, menge), tod(g, e), gefallen(g, e), takt(g, dt), zauber(g, zone), gespielt(g, seite, id, x, y), kosten(g, seite, id, v) }
+//   lager: { … }        reine Daten der Haken (g.lager). Beides läuft beim Vorausdenken (denken.js) mit, die Regie nicht.
 export function createGame({ decks, levels, seed = 1, duration = 180, overtime = 120, rules = {} } = {}) {
   duration = rules.duration ?? duration; overtime = rules.overtime ?? overtime;
   const g = {
     sudden: !!rules.sudden, kraftFixed: rules.kraftFixed || 0, kraftPlan: Array.isArray(rules.kraftPlan) && rules.kraftPlan.length ? rules.kraftPlan : null, rageAll: !!rules.rage,
-    waves: rules.waves ? { t: 6, n: 0, pool: rules.waves.pool, lvl: rules.waves.lvl || STD_LEVEL, endless: !!rules.waves.endless, goal: rules.waves.goal || 0, director: rules.waves.director || null, floor: rules.waves.floor || null } : null,
-    endless: !!(rules.waves && rules.waves.endless), rifts: !!(rules.waves && rules.waves.rifts) || !!rules.ohneTuerme,
+    rifts: !!rules.ohneTuerme,
     seed: seed >>> 0, time: 0, duration, overtime, phase: 'main', over: false, winner: null,
+    linie: rules.linie ? { voll: [false, false] } : null, wetter: rules.wetter || '', haken: rules.haken || null, lager: rules.lager || null, heilF: rules.heilF || 1,
     ents: [], projs: [], zones: [], events: [], dead: [], byId: new Map(), nextId: 1, sides: [], banners: [], whirls: [], arcs: [], gusts: [], nextGroup: 1,
   };
   for (let s = 0; s < 2; s++) {
-    const deck = sanitizeDeck(decks && decks[s]);
+    const deck = rules.deckFrei && s === 0 ? [...new Set(decks[0])].filter(id => CARDS[id] && CARDS[id].type !== 'tower') : sanitizeDeck(decks && decks[s]);
     for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rnd(g) * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
     const lv = (levels && levels[s]) || {};
     const pick = key => (rules[key] && rules[key][s]) || null, passive = pick('passive');
@@ -126,7 +149,7 @@ export function createGame({ decks, levels, seed = 1, duration = 180, overtime =
     if (s === 1 && rules.mirror) { const A = g.sides[0], B = g.sides[1]; B.hand = [...A.hand]; B.next = A.next; B.queue = [...A.queue]; }   // Spiegelkampf: gleiche Karten in gleicher Folge
     const my = y => (s === 0 ? H - y : y);
     const tc = CARDS[lv.towerType], outer = tc && tc.type === 'tower' ? tc.unit : 'aussenturm', outerLvl = lv.outer || lv.tower;
-    const bare = s === 1 && g.rifts;   // Überleben mit Rissen: die Wellenseite steht ohne Türme da
+    const bare = s === 1 && g.rifts;
     if (!bare) {
       spawn(g, outer, s, 3.5, my(OUTER_Y), { lane: 0 }, outerLvl);
       spawn(g, outer, s, 14.5, my(OUTER_Y), { lane: 1 }, outerLvl);
@@ -136,9 +159,14 @@ export function createGame({ decks, levels, seed = 1, duration = 180, overtime =
     if (bare) { mt.stub = true; mt.dmg = 0; }   // Platzhalter: unsichtbar, unangreifbar, ohne Schuss und ohne Kollision
       const hm = pick('towerHp') || 1;
     if (hm !== 1) for (const e of g.ents) if (e.side === s) e.hp = e.maxHp = Math.round(e.maxHp * hm);
+    if (s === 0 && rules.mauer) { // Mauern, wie sie die letzte Nacht hinterlassen hat
+      for (const e of g.ents) if (e.side === 0) e.hp = Math.min(e.maxHp, Math.round(rules.mauer[e.main ? 'berg' : e.lane === 0 ? 'links' : 'rechts'] ?? e.maxHp));
+      if (g.ents.some(e => e.side === 0 && e.hp <= 0)) { mt.active = true; for (const e of g.ents) if (e.hp <= 0) g.byId.delete(e.id); g.ents = g.ents.filter(e => e.hp > 0); }
+    }
   }
   g.regie = rules.regie || null; g.vorrat = rules.vorrat || null;   // vorrat: Figuren, die außer den Decks noch auftreten können (Zeichner lädt sie vor)
   TK.start(TK_API, g, rules, levels);   // Furtsteine, Dienstgrade, Feldherren (taktik.js)
+  if (g.haken && g.haken.start) g.haken.start(TK_API, g);
   return g;
 }
 
@@ -161,7 +189,7 @@ function refillHand(g, S, dt) {
   S.refillT = nextCardWait(g);
 }
 export const kraftRate = g => KRAFT_RATE * (g.kraftPlan ? g.kraftPlan[Math.min(g.kraftPlan.length - 1, Math.floor(g.time / 60))] : g.kraftFixed ? g.kraftFixed : g.time >= g.duration + g.overtime - 60 && g.phase !== 'main' ? 3 : g.phase === 'over' || g.time >= g.duration - 60 ? 2 : 1);
-export const timeLeft = g => (g.endless ? g.time : g.phase === 'main' ? g.duration - g.time : g.duration + g.overtime - g.time);   // Überleben: die Uhr zählt hoch
+export const timeLeft = g => (g.phase === 'main' ? g.duration - g.time : g.duration + g.overtime - g.time);
 
 // ---- Karten ausspielen -------------------------------------------------------------------------
 // Raster, Sperrflächen, nächstes freies Feld, Aufstellung und Auftrittstakt folgen den Regeln des Vorbilds.
@@ -196,7 +224,8 @@ function deployMask(g, side, P) {
   };
   for (const e of g.ents) {
     if (e.kind === 'unit' || e.hp <= 0 || e.digT > 0) continue;
-    if (e.kind === 'tower' && e.side !== side && !P.enemyOk) close(e.x, e.y, e.main ? 18 : 11, e.stub ? 6 : e.main ? 16 : 21);   // Riss-Arena (stub): nur der Streifen der Risse am oberen Rand ist gesperrt
+    if (e.stub && (g.linie || g.lager) && e.side !== side) { if (!P.enemyOk) close(W / 2, RIVER_BOT / 2, W, RIVER_BOT); }   // Linie halten: aufgestellt wird am eigenen Ufer
+    else if (e.kind === 'tower' && e.side !== side && !P.enemyOk) close(e.x, e.y, e.main ? 18 : 11, e.stub ? 6 : e.main ? 16 : 21);   // ohne Türme (stub): nur der Streifen am oberen Rand ist gesperrt
     else if (!P.onBuildings) { const fp = footprint(e.d); close(e.x, e.y, fp, fp); }
   }
   if (P.lane) for (let r = 0; r < H; r++) { let whole = 1; for (let c = 0; c < W; c++) whole &= open[r * W + c]; if (!whole) open.fill(0, r * W, (r + 1) * W); }
@@ -306,7 +335,7 @@ export function runeReady(g, side, id) {
 export function cardCost(g, side, id) {
   const c = CARDS[id];
   if (!c) return Infinity;
-  const ab = TK.nachlass(g, side), k = v => (ab ? Math.max(1, v - ab) : v);
+  const ab = TK.nachlass(g, side), k = v => { if (g.haken && g.haken.kosten) v = g.haken.kosten(g, side, id, v); return ab ? Math.max(1, v - ab) : v; };
   if (!c.mirror) return k(c.cost);
   const last = g.sides[side].last;
   return last ? k(CARDS[last].cost + 1) : Infinity;
@@ -403,8 +432,10 @@ export function playCard(g, side, handIdx, x, y) {
     S.zauber = (S.zauber || 0) + 1;
     const rc = R && R.spell ? { ...c, ...R.spell } : null;   // Runenform eines Zaubers: die Karte mit geänderten Regeln
     const home = c.fly ? mainTower(g, side) : null, src = home ? { fx: home.x, fy: home.y } : {};   // Wurfzauber fliegen vom Hauptturm los
+    if (g.wetter === 'sturm') { x = clamp(x + (rnd(g) - 0.5) * 2 * STURM_WEITE, 0.6, W - 0.6); y = clamp(y + (rnd(g) - 0.5) * 2 * STURM_WEITE, 0.6, H - 0.6); }
     const delay = spellDelay(g, side, id, x, y);
     castZone(g, id, side, x, y, lvl, delay, rc);
+    if (g.haken && g.haken.zauber) g.haken.zauber(g, g.zones[g.zones.length - 1]);
     if (form) g.zones[g.zones.length - 1].form = form;
     if (rc && rc.twin) { // zweiter Sack spiegelbildlich auf der anderen Feldseite, mit Lockvögeln
       const d2 = spellDelay(g, side, id, W - x, y);
@@ -416,10 +447,11 @@ export function playCard(g, side, handIdx, x, y) {
     const home = mainTower(g, side);
     for (const s of plan.spots) { // die Figuren eines Trupps erscheinen kurz nacheinander
       const d = UNITS[s.unit], dig = d.tunnel && home ? Math.hypot(s.x - home.x, s.y - home.y) / d.tunnel : 0; // wer gräbt, braucht vom eigenen Hauptturm bis zum Ziel seine Zeit
-      spawn(g, s.unit, side, s.x, s.y, { deployT: (eilig ? 0.15 : d.deploy || 1) + s.wait, cardId: c.hero ? id : '', ...(dig ? { digT: dig, digAll: dig, digFrom: [home.x, home.y], hidden: true } : {}), ...(form ? { formId: form.id, formGroup: form.group, hero: true } : {}), pack }, lvl);
+      spawn(g, s.unit, side, s.x, s.y, { deployT: (eilig ? 0.15 : d.deploy || 1) + s.wait, cardId: c.hero ? id : '', ...(dig ? { digT: dig, digAll: dig, digFrom: [home.x, home.y], hidden: true } : {}), ...(form ? { formId: form.id, formGroup: form.group, hero: true } : {}), pack, karte: id }, lvl);
     }
     emit(g, { t: 'deploy', side, x, y, card: id, rune: !!R, hero: !!c.hero || !!form, echo: !!hc.mirror });
   }
+  if (g.haken && g.haken.gespielt) g.haken.gespielt(g, side, id, x, y, lvl);
   return true;
 }
 
@@ -524,14 +556,14 @@ export function useAbility(g, side, cardId) {
 // ---- Schaden -----------------------------------------------------------------------------------
 
 function stun(e, t) {
-  if (e.charging && e.d.dashGuard) return; // mitten im Sprung prallt auch die Betäubung ab
+  if (e.standhaft || (e.charging && e.d.dashGuard)) return; // mitten im Sprung prallt auch die Betäubung ab
   e.stunT = Math.max(e.stunT, t); e.inRange = false; e.runT = 0; e.charging = false;
   if (e.d.rampKeep) e.rampT = 0;
   if (e.d.frenzy && e.d.frenzy.reset) e.stacks = 0;
 }
 
 function die(g, e) {
-  if (g.dieHook && g.dieHook(g, e)) return;   // Überleben: wer wieder aufsteht (Kartenkraft „Wiedergeburt“), fällt nicht
+  if (g.haken && g.haken.tod && g.haken.tod(g, e)) return;
   e.hp = 0;
   emit(g, { t: 'die', kind: e.kind, type: e.type, model: e.model, side: e.side, x: e.x, y: e.y, air: e.air, main: e.main, rune: !!e.rune, hero: !!e.hero });
   if (e.formId) formDeath(FORM_API, g, e);
@@ -540,8 +572,7 @@ function die(g, e) {
 
 // src: die angreifende Einheit (fehlt bei Zaubern) – nur sie kann einen Rückschlag abbekommen
 function damage(g, e, amount, bySide, src) {
-  if (e.digT > 0) return; // unter der Erde trifft nichts
-  if (g.endless && e.kind === 'tower' && e.side === 1) return;   // Überleben: die Türme der Wellenseite sind unverwundbar
+  if (e.digT > 0 || e.flach || e.stub) return; // unter der Erde trifft nichts, eine Fallgrube und der Platzhalter des Hauptturms auch nicht
   if (e.hp <= 0 || g.over) return;
   if ((e.ghost || e.veilT > 0 || e.d.veil) && !(amount = evoHurt(EVO_API, g, e, amount))) return;   // Geister, Schatten und der Schleier der Krähen
   if ((e.buried && !g.deep) || (e.charging && e.d.dashGuard)) return; // vergraben oder mitten im Sprung: nichts trifft (g.deep: Frost und Beben reichen auch unter die Erde)
@@ -557,8 +588,9 @@ function damage(g, e, amount, bySide, src) {
   if (e.ampT > 0) amount *= e.ampF || 1;
   if (e.formMode) amount = formHurt(e, amount);
   if (g.takt) amount *= TK.faktor(g, src, e);   // Waffe gegen Rüstung, Befehle
-  if (src) e.lastBy = src.id;   // wer zuletzt traf (Überleben: Kräfte, die beim Fällen wirken)
-  if (g.hitHook && src) { amount = g.hitHook(g, src, e, amount); if (g.over || e.hp <= 0) return; }   // Überleben: Kartenkräfte und Flüche, die an Treffern hängen
+  if (src && g.wetter === 'regen') amount *= regenF(src);
+  if (g.haken && g.haken.treffer) { amount = g.haken.treffer(g, src || null, e, amount, bySide); if (g.over || e.hp <= 0) return; }
+  if (src) e.lastBy = src.id;   // wer zuletzt traf (Belagerung: Kräfte, die beim Fällen wirken)
   if (e.shield > 0) { // der Schild fängt den Treffer ganz ab, auch wenn er dabei bricht
     e.shield -= amount;
     if (e.shield <= 0) {
@@ -590,6 +622,11 @@ function processDeaths(g) {
     const e = g.dead.shift(), d = e.d;
     if (e.cardId) { const S = g.sides[e.side], i = S.away.indexOf(e.cardId); if (i >= 0) { S.away.splice(i, 1); S.queue.push(e.cardId); } }
     if (g.over) continue;
+    if (g.haken && g.haken.gefallen) g.haken.gefallen(g, e);
+    if (g.wetter === 'blutmond' && e.kind === 'unit' && !e.clone && !e.wieder && !e.spent && !e.fuehrer && !d.deathSpawn && !(e.curseT > 0)) { // steht einmal wieder auf
+      const k = spawn(g, e.type, e.side, e.x, UNITS[e.type].air ? e.y : offRiver(e.y), { deployT: 1.3, wieder: true, ...(e.aufgabe ? { aufgabe: e.aufgabe, targets: e.targets } : {}) }, e.lvl);
+      k.hp = Math.max(1, Math.round(k.maxHp * BLUTMOND_HP)); k.shield = 0; emit(g, { t: 'rise', side: e.side, x: k.x, y: k.y });
+    }
     evoDeath(EVO_API, g, e);
     // Seelen (Wurzelkönig): jede gefallene Truppe in ihrer letzten Gestalt zählt, gleich von welcher Seite – keine Abbilder, keine Gebäude
     if (e.kind === 'unit' && !e.clone && (!d.deathSpawn || d.second)) for (const k of g.ents) if (k.hp > 0 && k.cardId && CARDS[k.cardId].ability.souls) k.souls = Math.min(CARDS[k.cardId].ability.souls, k.souls + 1);
@@ -637,6 +674,7 @@ function overheal(g, u, amt, over) {
   emit(g, { t: 'heal', x: u.x, y: u.y });
 }
 
+const heilF = (g, e) => (e.side === 0 ? g.heilF : 1);   // Relikte dämpfen jede Heilung der eigenen Seite
 // Heilung in Schüben (wie im Vorbild: vier Schübe im Abstand einer Viertelsekunde); eine neue Heilung löst die laufende ab
 function healOver(e, total, pulses = 1, every = 0) {
   e.hotN = pulses; e.hotAmt = total; e.hotEvery = every; e.hotT = 0;   // hotAmt: was noch aussteht
@@ -685,7 +723,6 @@ function morph(g, u) {
 
 function finish(g, winner) {
   if (g.over) return;
-  if (g.endless) winner = g.waves.n >= g.waves.goal ? 0 : 1;   // Überleben: gewonnen hat, wer das Ziel erreicht hat, bevor sein Hauptturm fiel
   g.over = true;
   g.winner = winner;
   g.phase = 'end';
@@ -699,7 +736,7 @@ const edgeDist = (a, b) => dist(a, b) - a.r - b.r;
 const reachDist = edgeDist;
 
 function canHit(u, e) {
-  if (e.side === u.side || e.hp <= 0 || e.hidden || e.stub) return false;
+  if (e.side === u.side || e.hp <= 0 || e.hidden || e.stub || e.imNebel) return false;
   if (e.air && !u.hitsAir) return false;
   if (u.targets === 'buildings' && e.kind === 'unit') return false;
   return true;
@@ -795,7 +832,7 @@ function pullHook(g, u, h) {
   emit(g, { t: 'hook', x: u.x, y: u.y, tx: h.x, ty: h.y, air: h.air });
   if (h.kind === 'unit') {
     h.x = u.x + (dx / L) * gap; h.y = u.y + (dy / L) * gap;
-    if (!h.air && !h.ford && bankOf(h.y) === 0 && bankOf(u.y) !== 0) h.y = u.y; // nicht im Wasser absetzen
+    if (!h.air && !h.ford && !h.eis && bankOf(h.y) === 0 && bankOf(u.y) !== 0) h.y = u.y; // nicht im Wasser absetzen
     h.ox = h.x; h.oy = h.y; h.targetId = 0;
     stun(h, 0.4);   // die Bremse nach dem Haken gibt es im Vorbild seit April 2026 nicht mehr
   } else {
@@ -896,19 +933,53 @@ function strike(g, u, t) {
 // Zielwahl wie im Vorbild (crforge: pathfinding/target/CandidateSelector, RangeTest, DefaultTargetSelection):
 // Es zählt der Gegner, dessen Mitte am nächsten liegt, unter allen in Sicht – Sichtweite plus beide Kollisionsradien, Türme sieht eine Truppe
 // zwei Felder weiter. Gebäude und Türme sehen so weit, wie sie schießen. Solange das Ziel nicht in Reichweite ist, wird jeden Takt neu gewählt.
+// Aufgaben der Belagerer (Figuren der Verbände, e.aufgabe): Plünderer gehen auf Bauten und Karren, gleich wer ihnen im Weg steht; Schützen
+// nehmen sich Bauten in Sichtweite zuerst vor; Späher laufen zum nächsten Furtstein, der ihnen noch nicht gehört (u.marsch);
+// Wachen bleiben an ihrem Posten (u.posten) und stellen, was ihm nahe kommt; wer abzieht, geht heim und wehrt sich nicht.
+// undefined = gewöhnliche Zielwahl, null = kein Ziel (weitermarschieren)
+function auftrag(g, u) {
+  const wo = u.aufgabe; u.marsch = null;
+  let best, bd = wo === 'schuetze' ? (u.d.sight || SIGHT) + 2.5 : Infinity;
+  if (wo === 'pluendern' || wo === 'schuetze') { for (const e of g.ents) { if (e.kind !== 'building' || !canHit(u, e)) continue; const d = dist(u, e); if (d < bd) { bd = d; best = e; } } return best; }
+  if (wo === 'wache') { for (const e of g.ents) { if (!canHit(u, e) || Math.hypot(e.x - u.posten[0], e.y - u.posten[1]) > 7) continue; const d = dist(u, e); if (d < bd) { bd = d; best = e; } } u.marsch = u.posten; return best; }
+  if (wo === 'abzug') { u.marsch = [u.x < W / 2 ? BRIDGES[0] : BRIDGES[1], u.side === 1 ? 0.6 : H - 0.6]; return null; }
+  if (wo === 'geraet') { // Belagerungsgerät geht am eigenen Ufer in Stellung und beschießt von dort erst Bauten, dann Mauern
+    const vorn = u.side === 1 ? 12.4 : H - 12.4; if ((u.side === 1 ? u.y < vorn - 0.3 : u.y > vorn + 0.3) && !u.inRange) { u.marsch = [u.x, vorn]; return null; }
+    for (const e of g.ents) { if (e.kind === 'unit' || !canHit(u, e)) continue; const d = dist(u, e) + (e.kind === 'tower' ? 6 : 0); if (d < bd) { bd = d; best = e; } }
+    return best || undefined;
+  }
+  if (wo === 'spaeher' && g.takt) {
+    for (const e of g.ents) if (e.side !== u.side && canHit(u, e) && dist(u, e) < 3 + e.r) return undefined;
+    for (const q of g.takt.steine) if (q.seite !== u.side) { const d = Math.hypot(q.x - u.x, q.y - u.y); if (d < bd) { bd = d; best = q; } }
+    if (best) { u.marsch = [best.x, best.y + (u.side === 1 ? 0.4 : -0.4)]; return null; }
+  }
+  return undefined;
+}
+// Linie halten (g.linie): Weiter als bis auf die Brücke geht keine eigene Truppe vor – ein Ziel zählt nur, wenn sie es von dort erreicht.
+// Reserve am Bergfried (platz 2) lässt sich nicht weglocken; wer sich schwer verwundet zurückzieht, wehrt sich nur noch.
+export const LINIE_VOR = 16.2, LINIE_WEIT = 9;
+const inReichweite = (u, e) => dist(u, e) <= u.range + u.r + e.r + 0.3;
+const linieErlaubt = (u, e) => (u.rueckzug ? inReichweite(u, e) : u.platz === 2 ? e.y >= 19.5 || inReichweite(u, e) : e.y + u.range + u.r + e.r >= LINIE_VOR || inReichweite(u, e));
 export function pickTarget(g, u) {
   const isStatic = u.kind !== 'unit', sight = isStatic ? u.range : u.sight || u.d.sight || SIGHT, min = u.d.minRange || 0;
   let best = null, bd = Infinity;
+  if (u.aufgabe && !isStatic) { const t = auftrag(g, u); if (t !== undefined) return t; }
+  const halten = !!g.linie && u.side === 0 && !isStatic;
   for (const e of g.ents) {
-    if (!canHit(u, e)) continue;
+    if (!canHit(u, e) || (halten && !linieErlaubt(u, e))) continue;
     const d = dist(u, e), rr = u.r + e.r;
     if (min && d < min + rr) continue; // zu nah für eine Belagerungswaffe
     if (d > sight + rr + (e.kind === 'tower' && !isStatic ? 2 : 0)) continue;
     if (d < bd) { bd = d; best = e; }
   }
   if (best || isStatic) return best;
-  // Überleben in der Riss-Arena: Es gibt keine Türme, auf die man marschieren könnte – die eigenen Truppen gehen auf den nächsten Gegner
+  // Ohne gegnerische Türme gibt es nichts, worauf man marschieren könnte – die eigenen Truppen gehen auf den nächsten Gegner
   // los, wo immer er steht (bis 2026-11-15 blieben sie stehen, bis einer in Sicht kam, und warteten so hinten am Turm).
+  if (halten) { // niemand in Sicht: wer über den Fluss gekommen ist und nicht zu weit weg steht, wird gestellt
+    if (u.rueckzug) return null;
+    for (const e of g.ents) { if (e.kind === 'tower' || e.y < RIVER_BOT - 0.5 || !canHit(u, e) || !linieErlaubt(u, e)) continue; const d = dist(u, e); if (d > LINIE_WEIT || (min && d < min + u.r + e.r)) continue; if (d < bd) { bd = d; best = e; } }
+    return best;
+  }
   if (g.rifts && u.side === 0) {
     for (const e of g.ents) { if (e.kind === 'tower' || !canHit(u, e)) continue; const d = dist(u, e); if (min && d < min + u.r + e.r) continue; if (d < bd) { bd = d; best = e; } }
     return best;
@@ -937,7 +1008,7 @@ const EVO_API = { spawn, damage, areaDamage, stun, emit, cardMult, offRiver, W, 
 
 // Nächster Wegpunkt für Bodentruppen: über die Brücke, wenn das Ziel auf der anderen Flussseite liegt.
 export function waypoint(u, tx, ty) {
-  if (u.air || u.ford) return [tx, ty]; // Flieger und Flussspringer nehmen den geraden Weg
+  if (u.air || u.ford || u.eis) return [tx, ty]; // Flieger und Flussspringer nehmen den geraden Weg, bei Frost jeder
   const a = bankOf(u.y), b = bankOf(ty);
   if (a === b) return [tx, ty];
   let bx = BRIDGES[0], bc = Infinity;
@@ -988,7 +1059,7 @@ function occluded(g, side) {
     if (ver !== o.ver) {
       o.ver = ver; o.cells[0].fill(0); o.cells[1].fill(0);
       for (const e of g.ents) {
-        if (e.kind === 'unit' || e.hp <= 0 || e.digT > 0 || e.stub) continue;
+        if (e.kind === 'unit' || e.hp <= 0 || e.digT > 0 || e.stub || e.flach) continue;
         const c0 = Math.max(0, Math.floor((e.x - e.r) * 2 + 1e-6)), c1 = Math.min(CW - 1, Math.ceil((e.x + e.r) * 2 - 1e-6) - 1);
         const r0 = Math.max(0, Math.floor((e.y - e.r) * 2 + 1e-6)), r1 = Math.min(CH - 1, Math.ceil((e.y + e.r) * 2 - 1e-6) - 1);
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) o.cells[e.side][r * CW + c] = 1;
@@ -1061,10 +1132,10 @@ function routePoint(g, u, t) {
     for (let r = Math.max(0, tr - k); r <= Math.min(CH - 1, tr + k); r++) for (let c = Math.max(0, tc - k); c <= Math.min(CW - 1, tc + k); c++) {
       const n = r * CW + c, x = cellX(n), y = cellY(n);
       if (Math.hypot(x - t.x, y - t.y) > reach) continue;
-      const rk = (BASE[n] === 0 && !u.ford) || occ[n] ? 1 : 2, d = (x - u.x) * (x - u.x) + (y - u.y) * (y - u.y);
+      const rk = (BASE[n] === 0 && !u.ford && !u.eis) || occ[n] ? 1 : 2, d = (x - u.x) * (x - u.x) + (y - u.y) * (y - u.y);
       if (rk > rank || (rk === rank && d < bd)) { rank = rk; bd = d; goal = n; }
     }
-    rt = u.rt = { id: t.id, ver: o.ver, tx: t.x, ty: t.y, px: u.x, py: u.y, path: goal < 0 ? null : findRoute(occ, u.ford ? 7 : 0, cellOf(u.x, u.y), goal) };
+    rt = u.rt = { id: t.id, ver: o.ver, tx: t.x, ty: t.y, px: u.x, py: u.y, path: goal < 0 ? null : findRoute(occ, u.ford ? 7 : u.eis ? 8 : 0, cellOf(u.x, u.y), goal) };
   }
   const p = rt.path;
   if (!p) return waypoint(u, t.x, t.y); // kein Weg im Raster: wie früher über die nächste Brücke
@@ -1116,7 +1187,7 @@ function updateEnt(g, u, dt) {
     if (u.hotT <= 0) {
       const amt = Math.round(u.hotAmt / u.hotN);
       u.hotAmt -= amt; u.hotN--; u.hotT += u.hotEvery;
-      if (u.hp < u.maxHp) { u.hp = Math.min(u.maxHp, u.hp + amt); emit(g, { t: 'heal', x: u.x, y: u.y }); }
+      if (u.hp < u.maxHp) { u.hp = Math.min(u.maxHp, u.hp + Math.round(amt * heilF(g, u))); emit(g, { t: 'heal', x: u.x, y: u.y }); }
     }
   }
   if (u.groundT > 0) { u.groundT -= dt; if (u.groundT <= 0) u.air = !!d.air && !u.landed; }   // von Ranken heruntergeholt: danach wieder in der Luft
@@ -1275,7 +1346,8 @@ function updateEnt(g, u, dt) {
     u.scan = 0.05; // ohne Ziel in Reichweite praktisch jeden Takt neu wählen
     u.targetId = t ? t.id : 0;
     if (!t) { u.inRange = false; u.runT = 0; u.charging = false; if (!(d.rampKeep && u.rampIdle < d.rampKeep)) u.rampT = 0; u.idleT += dt; if (d.frenzy && d.frenzy.reset && u.idleT > (d.frenzy.keep || 0)) u.stacks = 0;
-      if (g.rifts && u.side === 0 && u.kind === 'unit' && u.rootT <= 0 && !d.burrow) rally(g, u, dt, rate);
+      const P = u.kind === 'unit' && u.rootT <= 0 && !d.burrow ? postenVon(g, u) : null;
+      if (P) geheZu(g, u, P[0], P[1], dt, rate);
       return; }
   }
   if (d.ramp && u.rampId !== t.id) { u.rampId = t.id; if (!(d.rampKeep && u.rampIdle < d.rampKeep)) u.rampT = 0; }   // rampKeep: die Stufe bleibt so viele Sekunden ohne Treffer erhalten
@@ -1290,7 +1362,7 @@ function updateEnt(g, u, dt) {
       strike(g, u, t);
       const fz = d.frenzy;   // stages: feste Taktstufen, alle fz.per Schüsse eine weiter; sonst wird jeder Schlag um den Faktor f schneller
       u.cd = !fz ? u.atk : fz.stages ? fz.stages[Math.min(fz.stages.length - 1, Math.floor(u.stacks / fz.per))] : u.atk * Math.pow(fz.f, u.stacks);
-    }
+    } else if (u.aufgabe === 'schuetze' && u.cd > 0.35 && u.rootT <= 0) weiche(g, u, dt, rate);
   } else {
     u.inRange = false; if (!(d.rampKeep && u.rampIdle < d.rampKeep)) u.rampT = 0;
     u.idleT += dt;
@@ -1334,18 +1406,34 @@ function updateEnt(g, u, dt) {
   }
 }
 
-// Überleben in der Riss-Arena, kein Gegner auf dem Feld: Die Truppe geht zum Sammelplatz ihrer Bahn – gleich hinter der Brücke auf der
-// Seite der Risse – und wartet dort auf die nächste Welle. Schützen und Flieger stehen eine Reihe dahinter; jede Truppe hat ihren
+// Ohne gegnerische Türme und kein Gegner auf dem Feld: Die Truppe geht zum Sammelplatz ihrer Bahn – gleich hinter der Brücke auf der
+// anderen Seite – und wartet dort auf die nächste Welle. Schützen und Flieger stehen eine Reihe dahinter; jede Truppe hat ihren
 // eigenen Platz (aus ihrer Nummer), damit sich keine Traube bildet.
 export function rallyPoint(u) {
   const lane = Math.abs(u.x - BRIDGES[0]) <= Math.abs(u.x - BRIDGES[1]) ? 0 : 1, far = u.range > 2.5 || u.air;
   return [BRIDGES[lane] + ((u.id * 7) % 5 - 2) * 0.62, RIVER_TOP - (far ? 1.2 : 2.6) - ((u.id * 3) % 3) * 0.55];
 }
-function rally(g, u, dt, rate) {
-  const [rx, ry] = rallyPoint(u);
+// Linie halten: vorn die Nahkämpfer gleich am Ufer, dahinter Schützen und Flieger – steht auf dem Bauplatz der Brücke etwas, hinter dem Bau
+export function liniePlatz(g, u) {
+  if (u.rueckzug) return [W / 2 + (u.id % 2 ? 1.9 : -1.9), H - 4.4];
+  if (u.platz === 2) return [W / 2 + ((u.id * 7) % 5 - 2) * 0.8, H - 7.6];
+  const lane = u.platz ?? (Math.abs(u.x - BRIDGES[0]) <= Math.abs(u.x - BRIDGES[1]) ? 0 : 1), fern = u.range > 2.5 || u.air;
+  return [BRIDGES[lane] + ((u.id * 7) % 5 - 2) * 0.62, RIVER_BOT + (fern ? (g.linie.voll[lane] ? 4.1 : 2.6) : 0.75) + ((u.id * 3) % 3) * 0.45];
+}
+const postenVon = (g, u) => (u.side === 1 ? u.marsch : g.linie ? liniePlatz(g, u) : g.rifts ? rallyPoint(u) : null);
+function linieTakt(g) { const v = g.linie.voll; v[0] = v[1] = false; for (const e of g.ents) if (e.kind === 'building' && e.side === 0 && e.hp > 0 && e.y < 21 && !e.flach) for (const l of [0, 1]) if (Math.abs(e.x - BRIDGES[l]) < 1.4) v[l] = true; }
+// Schützen der Belagerer weichen zurück, während sie nachladen, wenn ihnen jemand auf den Leib rückt
+function weiche(g, u, dt, rate) {
+  let n = null, nd = 1.7;
+  for (const e of g.ents) if (e.side !== u.side && e.kind === 'unit' && e.hp > 0 && !e.air && e.range < 2.5) { const k = edgeDist(u, e); if (k < nd) { nd = k; n = e; } }
+  if (!n) return;
+  const dx = u.x - n.x, dy = u.y - n.y, L = Math.hypot(dx, dy) || 1, s = u.speed * rate * (u.snareT > 0 ? u.snareF : 1) * 0.75 * dt;
+  u.x += dx / L * s; u.y += dy / L * s;
+}
+function geheZu(g, u, rx, ry, dt, rate) {
   if (Math.hypot(rx - u.x, ry - u.y) < 0.3) { u.vx = 0; u.vy = 0; return; }
   const keep = u.range; u.range = 0;   // der Weg soll bis zum Platz führen, nicht eine Schussweite davor enden
-  const [wx, wy] = routePoint(g, u, { id: -7 - (rx < W / 2 ? 0 : 1), x: rx, y: ry, r: 0.3 });
+  const [wx, wy] = routePoint(g, u, { id: -7 - Math.round(rx), x: rx, y: ry, r: 0.3 });
   u.range = keep;
   const dx = wx - u.x, dy = wy - u.y, len = Math.hypot(dx, dy) || 1, stepLen = Math.min(u.speed * rate * (u.snareT > 0 ? u.snareF : 1) * dt, len);
   u.vx = dx / len; u.vy = dy / len;
@@ -1404,10 +1492,10 @@ function separate(g) {
   const E = g.ents;
   for (let i = 0; i < E.length; i++) {
     const a = E[i];
-    if (a.hp <= 0 || a.digT > 0 || a.stub || noContact(a)) continue;
+    if (a.hp <= 0 || a.digT > 0 || a.stub || a.flach || noContact(a)) continue;
     for (let j = i + 1; j < E.length; j++) {
       const b = E[j];
-      if (b.hp <= 0 || b.digT > 0 || b.stub || a.air !== b.air || noContact(b)) continue;
+      if (b.hp <= 0 || b.digT > 0 || b.stub || b.flach || a.air !== b.air || noContact(b)) continue;
       const aS = a.kind !== 'unit', bS = b.kind !== 'unit';
       if (aS && bS) continue;
       let dx = b.x - a.x, dy = b.y - a.y;
@@ -1448,7 +1536,7 @@ function separate(g) {
     if (u.kind !== 'unit') continue;
     u.x = clamp(u.x, 0.4, W - 0.4);
     u.y = clamp(u.y, 0.4, H - 0.4);
-    if (u.air || u.ford || u.y <= RIVER_TOP || u.y >= RIVER_BOT) continue;
+    if (u.air || u.ford || u.eis || u.y <= RIVER_TOP || u.y >= RIVER_BOT) continue;
     let bx = BRIDGES[0];
     for (const c of BRIDGES) if (Math.abs(u.x - c) < Math.abs(u.x - bx)) bx = c;
     const lim = BRIDGE_HALF;
@@ -1565,7 +1653,7 @@ function updateZones(g, dt) {
         if (c.dot) { g.deep = !!c.deep; areaDamage(g, z.side, z.x, z.y, z.r, Math.round(c.dot * z.mult), !c.ground, c.towerF || TOWER_SPELL_FACTOR, c.slow || 0, c.buildF ? { buildF: c.buildF } : null); g.deep = false; }
         else for (const e of g.ents) {
           if (e.side === z.side && e.kind === 'unit' && e.hp > 0 && e.hp < e.maxHp && inZone(z, e)) {
-            e.hp = Math.min(e.maxHp, e.hp + Math.round(c.heal * z.mult));
+            e.hp = Math.min(e.maxHp, e.hp + Math.round(c.heal * z.mult * heilF(g, e)));
             emit(g, { t: 'heal', x: e.x, y: e.y });
           }
         }
@@ -1658,7 +1746,7 @@ export function step(g, dt = DT) {
   if (g.over) return;
   g.time += dt;
   const rate = kraftRate(g);
-  for (const S of g.sides) { refillHand(g, S, dt); S.kraft = Math.min(MAX_KRAFT, S.kraft + rate * dt * S.kraftMult * TK.kraftBonus(g, S === g.sides[0] ? 0 : 1)); }   // wie im Vorbild: erst die Hand auffüllen, dann Kraft
+  for (const S of g.sides) { refillHand(g, S, dt); S.kraft = Math.min(S.kraftMax || MAX_KRAFT, S.kraft + rate * dt * S.kraftMult * TK.kraftBonus(g, S === g.sides[0] ? 0 : 1)); }   // wie im Vorbild: erst die Hand auffüllen, dann Kraft
   g.sides.forEach((S, side) => { // Boss-Verstärkung: am Hauptturm erscheinen regelmäßig Einheiten
     if (!S.passive) return;
     S.passiveT -= dt;
@@ -1684,34 +1772,9 @@ export function step(g, dt = DT) {
     u.maxHp = Math.round(u.maxHp * 1.1); u.hp = Math.round(u.hp * 1.1); u.dmg = Math.round(u.dmg * 1.1);
     emit(g, { t: 'bless', side, x: u.x, y: u.y, fx: ts[0].x, fy: ts[0].y });
   });
-  if (g.waves && g.waves.director) g.waves.director(g, dt);   // Überleben: der Ablauf steht in ueberleben.js
-  else if (g.waves) { // Ansturm: Seite 1 schickt immer stärkere Wellen über eine oder beide Brücken
-    const wv = g.waves;
-    wv.t -= dt;
-    if (wv.t <= 0) {
-      wv.n++; wv.t = wv.endless ? Math.max(8, 11 - wv.n * 0.1) : Math.max(7, 12 - wv.n * 0.4);
-      let budget = wv.endless ? 3 + wv.n * 0.45 : 4 + wv.n * 1.3;   // Überleben wächst langsamer, dafür ohne Ende
-      const lanes = wv.n % 4 === 0 ? [0, 1] : [wv.n % 2];
-      const boss = wv.endless && wv.n % 5 === 0, lvl = wv.lvl + (wv.endless ? Math.floor(wv.n / 10) : 0);   // Überleben: alle zehn Wellen eine Stufe stärker
-      if (wv.endless) g.kraftFixed = wv.n >= 20 ? 3 : wv.n >= 10 ? 2 : 1;                                   // … dafür fließt die Kraft ab Welle 10 doppelt, ab Welle 20 dreifach
-      emit(g, { t: 'wave', n: wv.n, boss, lvl });
-      if (boss) { // jede fünfte Welle führt die teuerste Truppe aus dem Vorrat an
-        const id = wv.pool.reduce((a, b) => (CARDS[b].cost > CARDS[a].cost ? b : a)), c = CARDS[id], x = BRIDGES[wv.n % 2], units = c.mix ? c.mix.flatMap(([u, n]) => Array(n).fill(u)) : Array(c.count).fill(c.unit);
-        formation(units.length, 0.5, 1).forEach(([dx, dy], i) => spawn(g, units[i], 1, clamp(x + dx, 0.4, W - 0.4), clamp(5 + dy, 0.4, RIVER_TOP - 0.5), { deployT: 1 }, lvl + 1));
-        emit(g, { t: 'deploy', side: 1, x, y: 5, card: id, hero: true });
-      }
-      for (let k = 0; budget >= 1 && k < 14; k++) {
-        const id = wv.pool[Math.floor(rnd(g) * wv.pool.length)], c = CARDS[id];
-        if (c.cost > budget + 0.5 && k < 9) continue;
-        budget -= c.cost;
-        const x = BRIDGES[lanes[k % lanes.length]] + (rnd(g) - 0.5) * 3, y = 4 + rnd(g) * 5;
-        const units = c.mix ? c.mix.flatMap(([u, n]) => Array(n).fill(u)) : Array(c.count).fill(c.unit);
-        formation(units.length, 0.5, 1).forEach(([dx, dy], i) => spawn(g, units[i], 1, clamp(x + dx, 0.4, W - 0.4), clamp(y + dy, 0.4, RIVER_TOP - 0.5), { deployT: 1 }, lvl));
-        emit(g, { t: 'deploy', side: 1, x, y, card: id });
-      }
-    }
-  }
   for (const e of g.ents) { e.ox = e.x; e.oy = e.y; }
+  if (g.wetter === 'nebel') nebelTakt(g);
+  if (g.linie) linieTakt(g);
   updateZones(g, dt);
   formWorld(FORM_API, g, dt);
   evoWorld(EVO_API, g, dt);
@@ -1719,6 +1782,7 @@ export function step(g, dt = DT) {
   separate(g);
   updateProjs(g, dt);
   TK.schritt(TK_API, g, dt);
+  if (g.haken && g.haken.takt) g.haken.takt(g, dt);
   if (g.regie) g.regie.schritt(TK_API, g, dt);   // Feldzug: Wellen, Anführer, Siegbedingungen (feldzug.js)
   processDeaths(g);
   if (g.ents.some(e => e.hp <= 0)) {
@@ -1727,11 +1791,9 @@ export function step(g, dt = DT) {
   }
   if (g.over) return;
   const [a, b] = g.sides;
-  if (g.endless) return;   // Überleben endet nur mit dem eigenen Hauptturm
   if (g.regie && g.time >= g.duration) { const w = g.regie.ende(g); if (w != null) return finish(g, w); }
   if (g.phase === 'main' && g.time >= g.duration) {
     if (a.crowns !== b.crowns) finish(g, a.crowns > b.crowns ? 0 : 1);
-    else if (g.waves) finish(g, 0); // durchgehalten
     else if (g.sudden) { const la = lowestTower(g, 0), lb = lowestTower(g, 1); finish(g, Math.abs(la - lb) < 1 ? 'draw' : la > lb ? 0 : 1); }
     else { g.phase = 'over'; emit(g, { t: 'overtime' }); }
   } else if (g.phase === 'over' && g.time >= g.duration + g.overtime) {

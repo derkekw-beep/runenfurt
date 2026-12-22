@@ -9,7 +9,7 @@
     if (window.__runenfurt) return;
     hint = document.createElement('div');
     hint.setAttribute('role', 'status');
-    hint.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:98;padding:9px 16px;border-radius:999px;background:rgba(21,43,56,.92);border:1px solid #2a4657;color:#cfe3ee;font:600 14px -apple-system,system-ui,sans-serif';
+    hint.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:98;padding:9px 16px;background:#0b0e0fe6;box-shadow:inset 0 0 0 1px #59656a;color:#ece3cf;font:700 15px "Runenfurt Text",-apple-system,system-ui,sans-serif';
     hint.textContent = 'Runenfurt lädt …';
     document.body.appendChild(hint);
     var t = setInterval(function () { if (window.__runenfurt) { clearInterval(t); if (hint) { hint.remove(); hint = null; } } }, 300);
@@ -19,11 +19,11 @@
     if (hint) { hint.remove(); hint = null; }
     var box = document.createElement('div');
     box.setAttribute('role', 'alert');
-    box.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(40px + env(safe-area-inset-bottom));z-index:99;padding:16px;border-radius:16px;background:#152b38;border:1px solid #2a4657;color:#fff;font:16px/1.4 -apple-system,system-ui,sans-serif;text-align:center';
+    box.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(40px + env(safe-area-inset-bottom));z-index:99;padding:18px 16px 16px;background:#1d2326;box-shadow:0 0 0 1px #6f7b80,0 0 0 3px #0a0c0d,0 0 0 4px #4a5559;color:#ece3cf;font:500 16px/1.4 "Runenfurt Text",-apple-system,system-ui,sans-serif';
     box.textContent = 'Das Spiel ist nicht richtig gestartet. Dein Spielstand ist sicher. ';
     var b = document.createElement('button');
     b.textContent = 'Neu laden';
-    b.style.cssText = 'display:block;margin:12px auto 0;padding:12px 20px;border:0;border-radius:999px;background:#2ec4b6;color:#05312d;font:700 16px -apple-system,system-ui,sans-serif';
+    b.style.cssText = 'display:block;width:100%;min-height:48px;margin:14px 0 0;border:0;background:#cf9f57;color:#17130c;font:700 16px "Runenfurt Text",-apple-system,system-ui,sans-serif';
     b.onclick = function () {
       var done = function () { location.reload(); };
       try {

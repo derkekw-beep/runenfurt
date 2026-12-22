@@ -11,8 +11,8 @@
 import { CELL } from './fx.js';
 
 export const turn = () => Math.random() * 6.283, wuerfeln = (a, b) => a + Math.random() * (b - a);
-export const FARBE = { staub: '#b5a487', erde: '#6b5237', erde2: '#3c2d1e', stein: '#97907f', stein2: '#4f4a42', holz: '#86643e', holz2: '#4a3520', rauch: '#6a645c', russ: '#3b3632', knochen: '#cfc4a4',
-  frost: '#c4dcea', frost2: '#6f9cc0', tod: '#a9c48e', tod2: '#2f4a28', bann: '#a184c8', bann2: '#2f1c4a', blitz: '#dfe8ff', blitz2: '#7f9ae0', segen: '#e8c98a', segen2: '#a8742e', glut: '#ffb35a', glut2: '#a82c08' };
+export const FARBE = { staub: '#a39274', erde: '#6b5237', erde2: '#3c2d1e', stein: '#97907f', stein2: '#4f4a42', holz: '#86643e', holz2: '#4a3520', rauch: '#6a645c', russ: '#3b3632', knochen: '#cfc4a4',
+  frost: '#c4dcea', frost2: '#6f9cc0', tod: '#98b080', tod2: '#2f4a28', bann: '#8f6cc0', bann2: '#2f1c4a', blitz: '#dfe8ff', blitz2: '#7f9ae0', segen: '#e8c98a', segen2: '#a8742e', glut: '#ffb35a', glut2: '#a82c08' };
 const F = FARBE;
 export const ZAUBER = { feuer: [F.glut, F.glut2], frost: [F.frost, F.frost2], tod: [F.tod, F.tod2], bann: [F.bann, F.bann2], blitz: [F.blitz, F.blitz2], segen: [F.segen, F.segen2] };
 
@@ -21,11 +21,11 @@ export const ZAUBER = { feuer: [F.glut, F.glut2], frost: [F.frost, F.frost2], to
 export const staub = (fx, x, z, r, o = {}) => fx.sheet('staub', { x, y: 0.04, z, r: r / 1.55, dur: 0.75, color: F.staub, alpha: 0.85, flip: Math.random() < 0.5, ...o });
 // Druckwelle: Dreck, der flach über den Boden gejagt wird
 export const welle = (fx, x, z, r, o = {}) => fx.sheet('welle', { x, z, r, dur: 0.42, color: F.staub, alpha: 0.75, add: 0.15, rot: turn(), ...o });
-export const rauch = (fx, x, y, z, r, o = {}) => fx.sheet('rauch', { x, y, z, r, dur: 0.8, color: F.staub, alpha: 0.75, flip: Math.random() < 0.5, ...o });
+export const rauch = (fx, x, y, z, r, o = {}) => fx.sheet('rauch', { x, y, z, r, dur: 0.8, color: F.staub, alpha: 0.75, rot: wuerfeln(-0.5, 0.5), flip: Math.random() < 0.5, ...o });
 // Brocken, die wegfliegen, aufschlagen und kurz liegen bleiben
-export const brocken = (fx, x, z, n, o = {}) => { const k = o.kraft || 1, g = o.gr || 1; fx.burst({ x, y: 0.3, z, n, cell: CELL.shard, add: 0, color: F.erde, color2: F.erde2, size: [0.09 * g, 0.24 * g], size2: 0.09 * g, life: [0.6, 1.2], speed: [1.2 * k, 3.8 * k], up: [2 * k, 5.4 * k], gravity: -17, spin: [4, 12], floor: true, fade: 0.4, spread: 0.2, ...o }); };
+export const brocken = (fx, x, z, n, o = {}) => { const k = o.kraft || 1, g = (o.gr || 1) * 1.25; fx.burst({ x, y: 0.3, z, n, cell: CELL.shard, add: 0, color: F.erde, color2: F.erde2, size: [0.12 * g, 0.34 * g], size2: 0.13 * g, life: [0.7, 1.4], speed: [1.4 * k, 5.6 * k], up: [2.4 * k, 7 * k], gravity: -18, spin: [4, 12], floor: true, fade: 0.35, spread: 0.3, ...o }); };
 // Funken aus Metall oder Glut
-export const funken = (fx, x, y, z, n, o = {}) => { const k = o.kraft || 1; fx.burst({ x, y, z, n, cell: CELL.spark, color: '#ffe2a8', color2: '#c2500e', hdr: 2.2, size: [0.12, 0.26], life: [0.18, 0.42], speed: [1.8 * k, 5 * k], up: [0.6 * k, 3 * k], gravity: -11, drag: 1.8, ...o }); };
+export const funken = (fx, x, y, z, n, o = {}) => { const k = o.kraft || 1; fx.burst({ x, y, z, n, cell: CELL.spark, color: '#ffe2a8', color2: '#d0540e', hdr: 2.6, size: [0.26, 0.6], size2: 0.14, life: [0.22, 0.5], speed: [2.4 * k, 7.5 * k], up: [0.8 * k, 4.5 * k], gravity: -11, drag: 1.6, ...o }); };
 // aufsteigende Glutpunkte (Segen, Heilung, Runen)
 export const glutpunkte = (fx, x, z, n, o = {}) => fx.burst({ x, y: 0.15, z, n, cell: CELL.glow, color: '#ffd9a0', color2: '#a86420', hdr: 1.6, size: [0.07, 0.14], size2: 0.02, life: [0.7, 1.3], speed: [0.05, 0.3], up: [0.7, 1.7], drag: 0.7, spread: 0.35, ...o });
 // kurzer heller Kern
@@ -35,36 +35,36 @@ export const blitzkern = (fx, x, y, z, r, o = {}) => fx.burst({ x, y, z, n: 1, c
 //      trail 'rauch' | 'glut' | 'feuer' | 'staub', leucht = Eigenlicht in dieser Farbe, hit = Rezept in HITS, eigen = der Treffer zeigt seine
 //      Fläche selbst (sonst legt actors.js eine Druckwelle darunter), spin = wie schnell es taumelt. y0 nur, wenn die Mündung ungewöhnlich liegt.
 //      kind bestimmt den Klang (main.js): 'arrow' Sehne, 'rock' Wurf und Kanone, 'blade' Klinge, 'orb' Zauber.
-const pfeil = (arc = 0.45, k = 1, mehr = {}) => ({ kind: 'arrow', bild: 'pfeil', arc, k, hit: 'arrow', ...mehr });
-const bolzen = (arc = 0.12, k = 1, mehr = {}) => ({ kind: 'arrow', bild: 'bolzen', arc, k, hit: 'arrow', ...mehr });
+const pfeil = (arc = 0.45, k = 1, mehr = {}) => ({ kind: 'arrow', bild: 'pfeil', arc, k: k * 1.35, hit: 'arrow', ...mehr });
+const bolzen = (arc = 0.12, k = 1, mehr = {}) => ({ kind: 'arrow', bild: 'bolzen', arc, k: k * 1.3, hit: 'arrow', ...mehr });
 const wurf = (bild, arc, hit, mehr = {}) => ({ kind: 'rock', bild, arc, hit, ...mehr });
 const zauber = (art, size, hit, mehr = {}) => ({ kind: 'orb', color: ZAUBER[art][0], glow: ZAUBER[art][1], size, arc: 0.35, hit, ...mehr });
 export const PROJECTILES = {
   // Türme
-  aussenturm: pfeil(0.35, 1.05), klingenturm: { kind: 'blade', bild: 'messer', k: 1.25, arc: 0.2, hit: 'stich' },
+  aussenturm: pfeil(0.35, 1.05), klingenturm: { kind: 'blade', bild: 'messer', k: 1.45, arc: 0.2, hit: 'stich' },
   hauptturm: wurf('kugel', 0.45, 'kugel', { k: 1.05, trail: 'rauch' }), geschuetzturm: wurf('kugel', 0.9, 'shell', { k: 1.35, trail: 'rauch' }),
   segensturm: bolzen(0.25, 1.05, { leucht: '#e0b25a', staerke: 0.7, hit: 'heilig' }), ballista: bolzen(0.1, 1.1),
   // Bogen, Armbrust, Speer, Messer
-  waldlaeufer: pfeil(0.55), schattenjaegerin: pfeil(0.35, 1.1), dornwerfer: { kind: 'arrow', bild: 'wurfspeer', k: 0.8, arc: 0.5, hit: 'stich' }, segelwicht: { kind: 'arrow', bild: 'wurfspeer', k: 0.85, arc: 0.1, hit: 'stich' },
-  bolzenschuetzin: bolzen(), jungfuerst: bolzen(0.12, 0.95), blasrohrwicht: { kind: 'arrow', bild: 'blaspfeil', arc: 0.25, hit: 'giftpfeil' }, steinwerferin: { kind: 'blade', bild: 'messer', arc: 0.35, hit: 'stich' },
+  waldlaeufer: pfeil(0.55), schattenjaegerin: pfeil(0.35, 1.1), dornwerfer: { kind: 'arrow', bild: 'wurfspeer', k: 1.05, arc: 0.5, hit: 'stich' }, segelwicht: { kind: 'arrow', bild: 'wurfspeer', k: 1.05, arc: 0.1, hit: 'stich' },
+  bolzenschuetzin: bolzen(), jungfuerst: bolzen(0.12, 0.95), blasrohrwicht: { kind: 'arrow', bild: 'blaspfeil', k: 1.3, arc: 0.25, hit: 'giftpfeil' }, steinwerferin: { kind: 'blade', bild: 'messer', k: 1.25, arc: 0.35, hit: 'stich' },
   armbrustwagen: { kind: 'arrow', bild: 'speer', k: 0.72, arc: 0.15, hit: 'speer' }, armbrustwagen_w: { kind: 'arrow', bild: 'speer', k: 0.72, arc: 0.15, hit: 'speer' }, kurbelbogen: { kind: 'arrow', bild: 'speer', k: 0.95, arc: 0.4, hit: 'speer' },
   // geradeaus durch alles hindurch (Bahn-Geschosse der Spielregeln: line)
-  sternschuetzin: { kind: 'arrow', line: true, bild: 'pfeil', k: 1.6, leucht: '#8fa07a', staerke: 0.35, hit: 'arrow' }, sichelwerfer: { kind: 'blade', line: true, bild: 'axt', k: 1.45, spin: 2.6, hit: 'axt' },
-  kegler: { kind: 'rock', line: true, bild: 'fels', k: 1.5, y0: 0.55, spin: 1.5, trail: 'staub', hit: 'walze' },
+  sternschuetzin: { kind: 'arrow', line: true, bild: 'pfeil', k: 1.9, leucht: '#8fa07a', staerke: 0.35, hit: 'arrow' }, sichelwerfer: { kind: 'blade', line: true, bild: 'axt', k: 1.45, spin: 2.6, hit: 'axt' },
+  kegler: { kind: 'rock', line: true, bild: 'fels', k: 1.8, y0: 0.7, spin: 1.5, trail: 'staub', hit: 'walze' },
   rollstein: { kind: 'log', line: true, bild: 'walze', y0: 0.5, trail: 'staub', hit: 'walze' }, hohlstamm: { kind: 'log', line: true, bild: 'fasswalze', y0: 0.55, trail: 'staub', hit: 'walze' },
   eiswurf: { kind: 'rock', line: true, bild: 'eisball', k: 2.4, y0: 0.6, spin: 1.8, trail: 'staub', hit: 'frost' },   // Runenform: die Frostkugel rollt weiter
   knallfrosch_kern: { kind: 'fan', line: true, y0: 0.9, color: '#ffb45a', glow: '#a82c08', hit: 'glutsplitter' },
   // Kugeln, Steine, Bomben
   brockenwerfer: wurf('kugel', 0.8, 'shell', { k: 1.75, trail: 'rauch' }), steinschleuder: wurf('kugel', 0.7, 'kugel', { k: 1.3, trail: 'rauch' }), weitschuetzin: wurf('kugel', 0.12, 'kugel', { k: 0.6, trail: 'rauch', eigen: true }),
-  fernschleuder: wurf('fels', 4.2, 'felsbrocken', { k: 0.8, spin: 2, eigen: true }), kesselturm: wurf('stein', 1.8, 'pech', { k: 1.6, leucht: '#d8501a', staerke: 0.9, trail: 'feuer', eigen: true }),
+  fernschleuder: wurf('fels', 4.2, 'felsbrocken', { k: 0.8, spin: 2, eigen: true }), kesselturm: wurf('stein', 1.8, 'pech', { k: 1.6, leucht: '#d8501a', staerke: 0.35, trail: 'feuer', eigen: true }),
   zuendler: wurf('bombe', 1.5, 'bomb', { k: 0.95, trail: 'glut', eigen: true }), pulverwicht: wurf('bombe', 1.6, 'bomb', { k: 0.9, trail: 'glut', eigen: true }), glutbrocken: wurf('bombe', 2.6, 'bomb', { k: 1.25, trail: 'glut', eigen: true }),
   knallfrosch: wurf('rakete', 0.7, 'bomb', { trail: 'glut', eigen: true }), ranke: wurf('bola', 0.7, 'fessel', { k: 1.1, spin: 4 }),
   // Zauber und Feueratem
   funkenweberin: zauber('feuer', 0.2, 'feuer', { arc: 0.6, trail: 'feuer', eigen: true }), rochen: zauber('feuer', 0.2, 'feuer', { arc: 0.15, trail: 'feuer', eigen: true }), kraehe: zauber('feuer', 0.1, 'glutsplitter', { arc: 0.05, trail: 'glut' }),
-  aschenschwinge: zauber('feuer', 0.16, 'glutsplitter', { arc: 0.1, bild: 'stein', k: 1.3, leucht: '#ff5a14', staerke: 1.4, trail: 'feuer' }), aschenfunke: zauber('feuer', 0.1, 'glutsplitter', { arc: 0.1, trail: 'glut' }), glutofen: zauber('feuer', 0.16, 'glutsplitter', { arc: 0.6, bild: 'stein', k: 1.1, leucht: '#ff5a14', staerke: 1.4, trail: 'glut' }),
+  aschenschwinge: zauber('feuer', 0.16, 'glutsplitter', { arc: 0.1, bild: 'stein', k: 1.3, leucht: '#ff5a14', staerke: 0.5, trail: 'feuer' }), aschenfunke: zauber('feuer', 0.1, 'glutsplitter', { arc: 0.1, trail: 'glut' }), glutofen: zauber('feuer', 0.16, 'glutsplitter', { arc: 0.6, bild: 'stein', k: 1.1, leucht: '#ff5a14', staerke: 0.5, trail: 'glut' }),
   frostschamane: zauber('frost', 0.12, 'frost', { arc: 0.45, bild: 'eisball', k: 0.62, eigen: true }), wurzelmutter: zauber('tod', 0.13, 'tod', { arc: 0.45, bild: 'seelenschaedel', k: 0.95, eigen: true }), jungrochen: zauber('tod', 0.16, 'tod', { arc: 0.15, eigen: true }),
   fluchweberin: zauber('bann', 0.15, 'bann', { arc: 0.5, trail: 'rauch', bild: 'giftblase', k: 0.7, leucht: '#5a2c9c', staerke: 0.5 }),
-  blitzfaenger: zauber('blitz', 0.1, 'blitz', { arc: 0.1 }), sturmrufer: zauber('blitz', 0.14, 'blitz', { arc: 0.2 }), zitterling: zauber('blitz', 0.09, 'blitz', { arc: 0.2 }), funkenpfahl: zauber('blitz', 0.13, 'blitz', { arc: 0.08 }), gewitterkarren: zauber('blitz', 0.32, 'thunder', { arc: 0.25, eigen: true }),
+  blitzfaenger: zauber('blitz', 0.1, 'blitz', { arc: 0.1 }), sturmrufer: zauber('blitz', 0.14, 'blitz', { arc: 0.2 }), zitterling: zauber('blitz', 0.09, 'blitz', { arc: 0.2 }), funkenpfahl: zauber('blitz', 0.13, 'blitz', { arc: 0.08 }), gewitterkarren: zauber('blitz', 0.2, 'thunder', { arc: 0.25, eigen: true }),
   _: wurf('stein', 0.6, 'stone'),
 };
 
@@ -90,12 +90,12 @@ export const HITS = {
   // Schwert, Axt, Sense: verwischter Stahl, zwei, drei Funken
   slash(fx, ev) {
     fx.sheet('hieb', { x: ev.x, y: H, z: ev.y, r: 0.62, dur: 0.2, color: '#dfe3e6', hdr: 1.1, rot: wuerfeln(-1.3, 1.3), flip: Math.random() < 0.5 });
-    funken(fx, ev.x, H, ev.y, 3, { size: [0.08, 0.17], life: [0.12, 0.26] });
+    funken(fx, ev.x, H, ev.y, 3, { size: [0.2, 0.4], life: [0.12, 0.26] });
   },
   // Speer, Dolch, Wurfmesser: ein Stich, sonst nichts
   stich(fx, ev) {
     fx.sheet('treffer', { x: ev.x, y: H, z: ev.y, r: 0.26, dur: 0.16, color: '#e2ddd2', alpha: 0.9, rot: turn() });
-    funken(fx, ev.x, H, ev.y, 2, { size: [0.07, 0.14], life: [0.1, 0.22] });
+    funken(fx, ev.x, H, ev.y, 2, { size: [0.18, 0.34], life: [0.1, 0.22] });
   },
   // Schwarm (Goblin, Skelett, Fledermaus): winzig – davon gibt es viele zugleich
   bite(fx, ev) { fx.sheet('treffer', { x: ev.x + wuerfeln(-0.1, 0.1), y: H, z: ev.y, r: 0.22, dur: 0.15, color: '#d6c6a4', alpha: 0.8, rot: turn() }); },
@@ -138,14 +138,14 @@ export const HITS = {
   // Sprengkugel (Kanonenturm, Kanonenriese)
   shell(fx, ev, C) {
     const r = ev.splash || 1.1;
-    blitzkern(fx, ev.x, 0.6, ev.y, r * 0.75); fx.sheet('knall', { x: ev.x, y: 0.05, z: ev.y, r: r * 0.86, dur: 0.85, flip: Math.random() < 0.5 }); welle(fx, ev.x, ev.y, r * 1.25);
+    blitzkern(fx, ev.x, 0.6, ev.y, r * 0.75); fx.sheet('knall', { x: ev.x, y: 0.05, z: ev.y, r: r * 0.86, dur: 1.1, flip: Math.random() < 0.5 }); welle(fx, ev.x, ev.y, r * 1.25);
     funken(fx, ev.x, 0.5, ev.y, 5, { kraft: 1.2, floor: true }); brocken(fx, ev.x, ev.y, 6);
     fx.decal({ x: ev.x, z: ev.y, r: r * 0.85, dur: 7, strength: 0.75 }); C.shake(0.2);
   },
   // Bombe, Rakete: Feuer über die Fläche
   bomb(fx, ev, C) {
     const r = ev.splash || 1.2;
-    blitzkern(fx, ev.x, 0.6, ev.y, r * 0.7); fx.sheet('knall', { x: ev.x, y: 0.05, z: ev.y, r: r * 0.84, dur: 0.8, flip: Math.random() < 0.5 }); welle(fx, ev.x, ev.y, r * 1.15, { dur: 0.36 });
+    blitzkern(fx, ev.x, 0.6, ev.y, r * 0.7); fx.sheet('knall', { x: ev.x, y: 0.05, z: ev.y, r: r * 0.84, dur: 1.0, flip: Math.random() < 0.5 }); welle(fx, ev.x, ev.y, r * 1.15, { dur: 0.36 });
     funken(fx, ev.x, 0.5, ev.y, 6, { kraft: 1.15, floor: true }); brocken(fx, ev.x, ev.y, 4, { gr: 0.8 });
     fx.decal({ x: ev.x, z: ev.y, r: r * 0.75, dur: 6, strength: 0.7 }); C.shake(0.15);
   },
@@ -165,7 +165,7 @@ export const HITS = {
   // Feuerkugel (Feuermagier, Jungdrache)
   feuer(fx, ev, C) {
     const r = ev.splash || 1.1;
-    blitzkern(fx, ev.x, 0.7, ev.y, r * 0.6); fx.sheet('knall', { x: ev.x, y: 0.06, z: ev.y, r: r * 0.72, dur: 0.62, hdr: 1.15, flip: Math.random() < 0.5 });
+    blitzkern(fx, ev.x, 0.7, ev.y, r * 0.6); fx.sheet('knall', { x: ev.x, y: 0.06, z: ev.y, r: r * 0.72, dur: 0.85, hdr: 1.1, flip: Math.random() < 0.5 });
     if (Math.random() < 0.6) fx.sheet('brand', { x: ev.x, y: 0.04, z: ev.y, r: r * 0.42, dur: 0.9, fadeIn: 0.1, fadeOut: 0.5, add: 0.25, fps: 18, delay: 0.15 });
     funken(fx, ev.x, 0.6, ev.y, 5, { floor: true }); fx.decal({ x: ev.x, z: ev.y, r: r * 0.7, dur: 5, strength: 0.6 }); C.shake(0.06);
   },
@@ -201,6 +201,7 @@ export const HITS = {
   },
   // Weihe (Segensturm, Kriegspriesterin): mattgoldener Schein
   heilig(fx, ev) {
+    if (ev.splash >= 1) EVENTS.healaura(fx, { x: ev.x, y: ev.y, r: ev.splash });   // Seelenlicht: vergeht und heilt ringsum
     fx.sheet('treffer', { x: ev.x, y: H, z: ev.y, r: 0.32, dur: 0.18, color: '#f0dcae', rot: turn() }); fx.burst({ x: ev.x, y: H, z: ev.y, n: 1, cell: CELL.glow, color: F.segen, color2: F.segen2, hdr: 1.3, alpha: 0.75, size: 0.95, size2: 0.4, life: 0.22 }); glutpunkte(fx, ev.x, ev.y, 2, { y: 0.6 });
   },
   // Fangnetz, Bola, Wurzeln: Riemen schlagen um die Beine
@@ -243,13 +244,13 @@ export const EVENTS = {
     const { x, y: z } = ev, k = ev.main ? 1.35 : 1;
     blitzkern(fx, x, 1.6, z, 2.0 * k, { life: 0.18 });
     fx.sheet('explosion', { x, y: 0.5, z, r: 1.5 * k, dur: 1.35 }); fx.sheet('explosion', { x: x + 0.9 * k, y: 1.4, z: z - 0.3, r: 0.95 * k, dur: 1.1, delay: 0.16, flip: true }); if (ev.main) fx.sheet('explosion', { x: x - 1.4, y: 0.9, z: z + 0.2, r: 1.1, dur: 1.2, delay: 0.32 });
-    welle(fx, x, z, 4.6 * k, { dur: 0.65, alpha: 0.9 }); staub(fx, x, z, 3.9 * k, { dur: 1.7, delay: 0.1, alpha: 0.95 }); staub(fx, x, z, 2.4 * k, { dur: 1.5, delay: 0.32, color: '#8d7e68' });
-    for (let i = 0; i < 4; i++) { const a = i * 1.6 + 0.4; rauch(fx, x + Math.cos(a) * 1.1 * k, 0.5 + (i % 2) * 0.6, z + Math.sin(a) * 0.8 * k, 1.15 * k, { dur: 1.7 + i * 0.15, delay: 0.22 + i * 0.09, color: i % 2 ? '#a4957d' : '#857866', alpha: 0.9 }); }
+    welle(fx, x, z, 4.6 * k, { dur: 0.65, alpha: 0.9 }); staub(fx, x, z, 3.9 * k, { dur: 2.4, delay: 0.1, alpha: 0.95 }); staub(fx, x, z, 2.4 * k, { dur: 2.2, delay: 0.32, color: '#8d7e68' });
+    for (let i = 0; i < 4; i++) { const a = i * 1.6 + 0.4; rauch(fx, x + Math.cos(a) * 1.1 * k, 0.5 + (i % 2) * 0.6, z + Math.sin(a) * 0.8 * k, 1.15 * k, { dur: 2.1 + i * 0.3, delay: 0.22 + i * 0.09, color: i % 2 ? '#a4957d' : '#857866', alpha: 0.9 }); }
     fx.wurf({ x, z, n: ev.main ? 12 : 8, bild: ['balken', 'fels', 'balken', 'stein'], k: 0.62, power: 1.25, y: 1.6, dur: 14 }); brocken(fx, x, z, 20, { color: F.stein, color2: F.stein2, gr: 1.6, kraft: 1.35, y: 0.8, jitterY: 1.8, spread: 0.7, life: [0.9, 2.0] });
     funken(fx, x, 1.4, z, 14, { kraft: 1.5, life: [0.4, 0.9], floor: true });
     for (let i = 0; i < 3; i++) { const a = i * 2.2 + 0.8; fx.sheet('brand', { x: x + Math.cos(a) * 0.85 * k, y: 0.15, z: z + Math.sin(a) * 0.6 * k, r: 0.6 * k, dur: 11 - i * 2, delay: 0.7 + i * 0.25, fadeIn: 0.7, fadeOut: 2.5, add: 0.25, fps: 15, flip: i === 1 }); }
-    for (let i = 0; i < 4; i++) fx.sheet('qualm', { x: x + (i % 2 ? 0.7 : -0.5) * k, y: 0.5, z: z - 0.2 + (i % 2) * 0.3, r: (1.45 + i * 0.12) * k, dur: 5.2, delay: 0.9 + i * 2.1, color: i % 2 ? '#4a453f' : '#57514a', alpha: 0.75, flip: i % 2 === 1 });
-    fx.sheet('riss', { x, z, r: 2.6 * k, dur: 40, fadeIn: 0.05, fadeOut: 8, alpha: 0.85, rot: turn() }); fx.decal({ x, z, r: 2.7 * k, dur: 45, strength: 0.85 }); fx.sheet('glut', { x, z, r: 1.7 * k, dur: 9, delay: 0.4, fadeIn: 0.5, fadeOut: 5, add: 0.9, flacker: 0.35, rot: turn() });
+    for (let i = 0; i < 7; i++) fx.sheet('qualm', { x: x + (i % 2 ? 0.65 : -0.45) * k, y: 0.4, z: z - 0.2 + (i % 3) * 0.2, r: (1.65 + (i % 3) * 0.2) * k, dur: 4.6, delay: 0.35 + i * 1.35, color: i % 2 ? '#403b36' : '#4f4942', alpha: 0.88, flip: i % 2 === 1 });
+    fx.sheet('riss', { x, z, r: 2.6 * k, dur: 40, fadeIn: 0.05, fadeOut: 8, alpha: 0.85, rot: turn() }); fx.decal({ x, z, r: 2.7 * k, dur: 45, strength: 0.85 }); fx.sheet('glut', { x, z, r: 1.15 * k, dur: 9, delay: 0.4, fadeIn: 0.5, fadeOut: 5, add: 0.9, alpha: 0.75, flacker: 0.35, rot: turn() });
     C.shake(ev.main ? 1.0 : 0.75); C.flash(0.16); C.halt(0.06);
   },
   // Der Bergfried greift ein: Staub springt von den Mauern

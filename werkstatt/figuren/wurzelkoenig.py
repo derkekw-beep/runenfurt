@@ -72,8 +72,8 @@ def bau():
     augen(fig, S.glut('#6cc6ee', '#e4f8ff', 8.), .0115, tief=.64)
 
     # Gewand, Harnisch, Mantel
-    fig.teil('robe', fig.rock(.585, .035, weite=.20, falten=11, tiefe=.032, ab=.020, zipfel=.10, nu=96, nv=22), dunkel, schwung=wehen(.03))
-    fig.teil('latz', fig.rock(.585, .10, weite=.215, falten=11, tiefe=.032, ab=.046, zipfel=.09, bogen=(-30, 30), nu=30, nv=22), team, schwung=wehen(.03))
+    fig.teil('robe', fig.rock(.585, .035, weite=.20, falten=11, tiefe=.032, ab=.020, zipfel=.10, nu=96, nv=22), dunkel, schwung=schleppe(wehen(.03)))
+    fig.teil('latz', fig.rock(.585, .10, weite=.215, falten=11, tiefe=.032, ab=.046, zipfel=.09, bogen=(-30, 30), nu=30, nv=22), team, schwung=schleppe(wehen(.03)))
     fig.teil('harnisch', rippenhemd(fig, .805, .60, .024, zug=.42, loecher=.13, saat=11, dicke=.012), platte)
     fig.teil('ketten', rippenhemd(fig, .61, .50, .030, zug=0, zipfel=.03, saat=3, nv=8), S.kette('#6f665a'))
     fig.teil('gurt', fig.guertel(.585, .06, dicke=.018, ab=.050), S.leder('#2c1d16'))
@@ -82,7 +82,7 @@ def bau():
     schulterplatte(fig, platte, .122, 4, 'LR', hoch=.01)
     schienen(fig, platte, ('uarm',), .020, .10, .90)
     schienen(fig, platte, ('uschenkel',), .022, .10, .95)
-    fig.teil('mantel', fig.umhang(.845, .03, .56, 1.02, .30, 7, .050, zipfel=.22, nu=64, nv=26), team, schwung=wehen(.06))
+    fig.teil('mantel', fig.umhang(.845, .03, .56, 1.02, .30, 7, .050, zipfel=.22, nu=64, nv=26), team, schwung=schleppe(wehen(.06)))
     pelzkragen(fig, S.fell('#4e463d', '#8a8173', '#181411'), S.haar('#6a6156', '#a59b8b'))
     haare(fig, S.haar('#9a958a', '#d6d2c6'), .42, .0062, 260, bereich='kranz', krause=.22, schwer=1.)
     krone(fig, gold)

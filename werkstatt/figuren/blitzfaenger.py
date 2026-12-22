@@ -37,6 +37,10 @@ def bau():
     fig.teil('mantel', fig.huelle(rumpf, .030, .010, 7), mantel, fein=1)
     for name, bogen, saat in (('schoss_l', (16, 176), 2), ('schoss_r', (184, 344), 5)):
         fig.teil(name, fig.rock(.60, .13, weite=.20, falten=6, tiefe=.030, ab=.036, bogen=bogen, zipfel=.09, nu=60, nv=22, saat=saat, beine=.55), mantel, schwung=wehen(.055))
+    # Lederkoller über Schultern und Brust
+    koller = (fig.g('brust', 'schluessel.L', 'schluessel.R', 'oarm.L', 'oarm.R', 'hals') > .5) & (v[:, 2] < fig.G['hals'][0][2] + .02 * f) & (v[:, 2] > fig.G['oarm.L'][0][2] - .085 * f)
+    for q in 'LR': koller &= ~((fig.g('oarm.' + q) > .5) & (fig.laengs('oarm.' + q) > .26))
+    fig.teil('koller', fig.huelle(koller, .046, .012, 8), leder, fein=1)
     fig.teil('gurt', fig.guertel(.600, .060, .014, ab=.050), leder)
     trage(fig, 'huefte', [('schnalle', kasten(.075, .016, .070, .006), cu)], (0, fig.G['bauch'][0][1] - .165 * f, fig.z(.600)), f)
     # aufgestellter Kragen
@@ -61,16 +65,18 @@ def bau():
         for i, t in enumerate(np.linspace(.30, .90, 11)): ringe = ringe + ring((.0520 - .014 * t) * f, .0075 * f, 20, 6).matrix(ausrichten((0, 0, 1), ax + (.05 * (-1) ** i, 0, .04)), a + (b - a) * t)
         fig.starr('ringe' + q, ringe, 'uarm.' + q, cu)
     handschuh(fig, leder, .10, .008)
-    # Haar: lang, grau, vom Strom aufgestellt; Brauen ebenso, schmaler Kinnbart
+    # Haar: langes Grau, vom Strom nach oben und hinten gerissen, hohe Stirn; Kinnbart, gesträubte Brauen
     haar = S.haar('#8d8a88', '#cfccc8')
-    haare(fig, haar, .36, .0095, 560, 'oben', 'kopf', 3, .28, .10)
-    haare(fig, haar, .22, .0080, 200, 'wild', 'kopf', 4, .7, .05)
-    haare(fig, haar, .045, .0065, 50, 'oben', 'braue', 5, .4, .1)
-    haare(fig, haar, .12, .0065, 90, 'unten', 'bart', 6, .15, .7)
+    schopf(fig, haar, lambda q: (q[:, 2] > .42) & (q[:, 1] > -.42) & (q[:, 2] - .5 * q[:, 1] > .30), .30, .0085, 420, (0, .42, 1), -.10, .14, .30, 3, 'schopf')
+    schopf(fig, haar, lambda q: (q[:, 2] > -.35) & (q[:, 2] < .55) & (q[:, 1] > .10), .25, .0085, 330, (0, 1, .75), -.05, .16, .45, 4, 'nackenhaar')
+    schopf(fig, haar, lambda q: (np.abs(q[:, 0]) < .62) & (np.abs(q[:, 0]) > .12) & (q[:, 2] > .02) & (q[:, 2] < .13) & (q[:, 1] < -.55), .040, .0055, 60, (0, -.3, 1), 0, .3, .3, 5, 'brauen')
+    schopf(fig, haar, lambda q: (np.abs(q[:, 0]) < .22) & (q[:, 2] < -.92) & (q[:, 1] < -.55), .13, .0060, 70, (0, -.25, -1), .4, .12, .2, 6, 'kinnbart')
     # Stab
     stab, z1 = blitzstab(cu, S.holz('#4a3a2c', '#1c140e'), S.glatt('#b9b1a0', .35))
     k = 1.12
+    vorher = len(fig.teile)
     gib(fig, 'R', stab, k)
+    fallenlassen(fig, fig.teile[vorher:], 'R', (.35, .95), (-.12, 0))
     null = Haltung()
     null.boden = False
     c, M = fig.griff('R', null)
@@ -97,7 +103,7 @@ def bau():
 
     def rennen(t):
         """Weit vorgebeugt, Stab wie einen Speer waagrecht an der Hüfte."""
-        lauf = Haltung(ruhe).rumpf(16, dreh=10).kopf(-10, dreh=-8).greif('R', (.26, -.18, -.52), (.10, -1, .22), pol=(.8, 1, .0)).greif('L', (.24, -.42, -.30), (.5, -.4, .7), pol=(.8, 1, -.3))
+        lauf = Haltung(ruhe).rumpf(16, dreh=10).kopf(-10, dreh=-8).greif('R', (.26, -.18, -.52), (.08, -.80, .66), pol=(.8, 1, .0)).greif('L', (.24, -.42, -.30), (.5, -.4, .7), pol=(.8, 1, -.3))
         h = A.gehen(lauf, 40, 72, vorlage=16, dreh=12, wiegen=3, rahmen=.10, wind=.16)(t)
         h.ik['L']['ort'] = h.ik['L']['ort'] + np.array([0, .16 * np.sin(TAU * t), .05 * np.sin(TAU * t)])
         return h
@@ -110,6 +116,7 @@ def bau():
     herab.extra.update(blitz=2.2, wind=-.06)
     mitte = misch(fang, herab, .5).greif('R', (.10, -.62, .72), (.02, -.55, .85), pol=(1, .2, -.3))
     mitte.extra.update(fang=.0, blitz=1.8)
+    nur_sichtbar(fig)
     bodenhaftung(fig)
     return Einheit(fig, 2.2, satz(ruhe, rennen, (A.folge((0, ruhe), (1, fang)), A.folge((0, fang), (.18, mitte), (.40, herab), (.60, herab), (1, misch(herab, ruhe, .75)))), A.fallen(ruhe, 'hinten')), schritt=.80)
 

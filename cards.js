@@ -196,6 +196,26 @@ Object.assign(UNITS, {
   sturmbruder_r:    rune('sturmbruder', { spear: { min: 3.5, max: 5, dmg: 384, cd: 5, trail: { radius: 1, dur: 3, haste: 1, linger: 0.3, fx: 'wut' } } }),
   dornenkoloss_r:   rune('dornenkoloss', { drain: { every: 6, first: 3.5, r: 6 } }),
 });
+// Belagerung (ueberleben.js): Bauten des Lagers, Karren, Gerät und Belagerer. Gibt es (noch) kein eigenes Bild, nennt model eine vorhandene Figur.
+Object.assign(UNITS, {
+  palisade:      { building: true, hp: 2400, r: 1.0, model: 'kieselhaufen' },
+  fallgrube:     { building: true, hp: 1, r: 0.9, model: 'erdloch' },
+  feldballista:  { building: true, hp: 1000, dmg: 250, atk: 2.4, range: 8.5, r: 0.7, hitsAir: true, proj: 24, first: 0.8, model: 'kurbelbogen' },
+  feuerbecken:   { building: true, hp: 800, r: 0.6, licht: 9, model: 'kesselturm' },
+  lazarett:      { building: true, hp: 1000, r: 0.9, model: 'raeuberlager' },
+  wachtglocke:   { building: true, hp: 850, r: 0.7, model: 'wolfszwinger' },
+  karren:        { building: true, hp: 1250, r: 0.8, model: 'gewitterkarren' },
+  steinwerfer:   { hp: 950, dmg: 180, atk: 4.5, range: 14, speed: SLOW, r: 0.75, mass: 12, targets: 'buildings', proj: 9, splash: 1.2, first: 1.2, model: 'brockenwerfer' },
+  heerlager:     { building: true, hp: 4000, r: 1.2, model: 'raeuberlager' },
+  brutei:        { building: true, hp: 460, r: 0.5, model: 'glutei' },
+  b_rammer:      { hp: 5200, dmg: 420, atk: 2.0, range: 0.8, speed: SLOW, r: 0.95, mass: 20, noKnock: true, targets: 'buildings', first: 0.8, model: 'stammlaeufer' },
+  b_brut:        { hp: 4300, dmg: 150, atk: 1.2, range: 3.0, speed: SLOW, r: 0.85, mass: 18, noKnock: true, hitsAir: true, proj: 12, splash: 1.3, first: 0.7, model: 'wurzelmutter' },
+  b_reiter:      { hp: 4500, dmg: 360, atk: 1.5, range: 1.6, speed: MEDIUM, r: 0.8, mass: 16, noKnock: true, charge: { after: 2.5, speed: 1.8, dmg: 1.8 }, first: 0.5, model: 'hornbulle' },
+  b_jarl:        { hp: 4600, dmg: 330, atk: 1.4, range: 1.2, speed: MEDIUM, r: 0.8, mass: 18, noKnock: true, splash: 1.2, first: 0.5, model: 'sturmbruder' },
+  b_geschuetz:   { building: true, hp: 4200, r: 1.2, model: 'fernschleuder' },
+  b_drache:      { hp: 5000, dmg: 95, atk: 1.2, range: 3.5, speed: SLOW, r: 0.9, mass: 18, noKnock: true, air: true, hitsAir: true, targets: 'buildings', proj: 8, splash: 1.2, first: 0.8, model: 'aschenschwinge' },
+  b_letzter:     { hp: 6400, dmg: 480, atk: 1.7, range: 1.3, speed: SLOW, r: 0.95, mass: 20, noKnock: true, splash: 1.0, first: 0.6, model: 'erzritter' },
+});
 
 export const RUNES = {
   waldlaeufer:   { cycles: 2, unit: 'waldlaeufer_r',   desc: 'Ein Feld mehr Reichweite; Schüsse aus mindestens vier Feldern Abstand treffen 25 % härter.' },
@@ -544,6 +564,8 @@ export const UNIT_NAMES = {
   nachtfalter: ['Fledermaus', 'Fledermäuse', 'f'], dornwerfer: ['Speergoblin', 'Speergoblins', 'm'], aschenfunke: ['kleiner Lavadrache', 'kleine Lavadrachen', 'm'], glutei: ['Phönixei', 'Phönixeier', 'n'], glutfalke: ['Phönix', 'Phönixe', 'm'],
   kraftkloss_m: ['mittlerer Schleim', 'mittlere Schleime', 'm'], kraftkloss_k: ['kleiner Schleim', 'kleine Schleime', 'm'], buschwicht: ['Buschgoblin', 'Buschgoblins', 'm'], zwingerwolf: ['Werwolf', 'Werwölfe', 'm'], irrwisch: ['Fluchkeiler', 'Fluchkeiler', 'm'],
   speerwache: ['Grenzwache', 'Grenzwachen', 'f'], leibwaechterin: ['Leibwache', 'Leibwachen', 'f'], muellerbursche: ['Schläger', 'Schläger', 'm'], steinwerferin: ['Diebin', 'Diebinnen', 'f'],
+  palisade: ['Palisade', 'Palisaden', 'f'], fallgrube: ['Fallgrube', 'Fallgruben', 'f'], feldballista: ['Ballista', 'Ballisten', 'f'], feuerbecken: ['Feuerbecken', 'Feuerbecken', 'n'], lazarett: ['Feldlazarett', 'Feldlazarette', 'n'], wachtglocke: ['Wachtglocke', 'Wachtglocken', 'f'],
+  steinwerfer: ['Steinwerfer', 'Steinwerfer', 'm'], schildknappe: ['Skelettwache', 'Skelettwachen', 'f'], karren: ['Karren', 'Karren', 'm'], heerlager: ['Belagerungslager', 'Belagerungslager', 'n'], brutei: ['Brutei', 'Bruteier', 'n'], sturmbruder: ['Nordkrieger', 'Nordkrieger', 'm'], bundschuetzin: ['Armbrustgardistin', 'Armbrustgardistinnen', 'f'], keiler: ['Wildschwein', 'Wildschweine', 'n'], jungrochen: ['Knochendrache', 'Knochendrachen', 'm'], zitterling: ['Blitzkobold', 'Blitzkobolde', 'm'], kraehe: ['Gargoyle', 'Gargoyles', 'm'], sprengkaefer: ['Sprengskelett', 'Sprengskelette', 'n'], waldlaeufer: ['Bogenschütze', 'Bogenschützen', 'm'],
 };
 
 // <FORMS> Aufstellung der Trupps wie im Vorbild (erzeugt von tools/abgleich/geometrie.mjs eintragen): r Kreisradius, w Reihenbreite, shift Drehung in Grad,

@@ -17,5 +17,5 @@ def szene():
     extra = [(z.skaliert(1.15).matrix(M @ ausrichten((0, 0, 1), achse), M @ vorn + (.02, 0, 0)), st) for _, z, st in rakete(.24, .058, .3)]
     rg = np.random.default_rng(1)
     funken = sum((stein(rg.uniform(.006, .018), i, .3, 8).verschoben(*(M @ (vorn - achse * rg.uniform(.0, .45) + rg.normal(size=3) * .09))) for i in range(46)), Netz(np.zeros((0, 3)), []))
-    extra.append((funken, S.glut('#ff7a1a', '#fff0b0', 14.)))
+    extra.append((funken, S.glut('#ff7a1a', '#ffd080', 8.)))
     return dict(gruppe=[(e.fig, h, (.26, 0), drehung)], stimmung='sturm', el=-2, hoehe=1.62, mitte=.90, extra=extra, fuell=1.4)

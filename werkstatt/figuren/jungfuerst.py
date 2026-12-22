@@ -70,10 +70,10 @@ def bau():
     um = next(t for t in fig.teile if t.name == 'mantel').netz
     saum = um.teil(um.v[:, 2] < fig.z(.095))
     fell(fig, pelz, saum, .060, .009, 200, (0, .2, -1), None, 3, .3, .5, 'pelzsaum').schwung = wehen(.04, fig.z(.835))
-    pelzkragen(fig, pelz, .275, .165, .048, .085, 1000, .0095, 1)
+    pelzkragen(fig, pelz, .275, .165, .048, .085, 860, .0100, 1)
     # Haar, Bart, Krone
-    gekaemmt(fig, haar, .20, 420, .52, ab=.012, ziel=(0, .9, -1.4))
-    haare(fig, haar, .19, .0046, 380, 'unten', 'bart', krause=.14, schwer=.5)
+    gekaemmt(fig, haar, 240, .52, .012, ziel=(0, 1.0, -.6), schritte=7, haengen=5)
+    haare(fig, haar, .19, .0052, 290, 'unten', 'bart', krause=.14, schwer=.5)
     haare(fig, haar, .055, .0045, 110, 'unten', 'schnauz', krause=.15)
     haare(fig, haar, .018, .0035, 70, 'unten', 'braue', krause=.2)
     m, h = kopfmass(fig)

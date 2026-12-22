@@ -82,7 +82,7 @@ export const EINSAETZE = [
     deck: 'schildknappen erzritter distelritter kieselhaufen zuendler rochenbrut geroellfeld flugsamen', rules: { towerHp: [null, 1.15], kraft: [null, 0.9] },
     ziele: [['zeit', 135], ['rang', 3]], lohn: { t: 'gold', n: 3000 } },
   { id: '3-5', kap: 2, ort: 11, stufe: 9, art: 'boss', name: 'Der erste König', gegner: 'Aldric der Erste', ki: 'mittel', frei: 'ysolde',
-    text: 'Er hat die Furt gebaut, die Steine gesetzt und den Eid geschworen, sie nie zu verlassen. Niemand hat ihn je entbunden. Ysolde kennt die Worte. Du musst ihn nur lange genug auf die Knie zwingen.',
+    text: 'Der erste Runenkönig. Die Riesen schleppten ihm die Steine ans Ufer, und er schwor, sie nie zu verlassen. Niemand hat ihn je entbunden. Ysolde kennt die Worte. Du musst ihn nur lange genug auf die Knie zwingen.',
     boss: { unit: 'wurzelkoenig', leben: 16000, schaden: 1.2, x: 9, y: 8, kunst: 'erheben', alle: 10, ruf: ['schildknappe', 3] },
     deck: 'kieselbande schildknappen zuendler kieseltrio nachtfalter rochenbrut geroellfeld sprengkaefer', rules: { kraft: [null, 0.6] },
     ziele: [['turm'], ['zeit', 140]], lohn: { t: 'lucky', s: 3 } },

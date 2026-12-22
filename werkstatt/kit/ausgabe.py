@@ -7,9 +7,9 @@ RI = [0, 45, 90, 135, 180, 225, 270, 315]
 def _proj(v, w):
     """Punkte (Meter, Figur) bei Drehung w → Bildebene der Kamera (x rechts, y oben), in Metern."""
     a = math.radians(w); x = v[:, 0] * math.cos(a) - v[:, 1] * math.sin(a); y = v[:, 0] * math.sin(a) + v[:, 1] * math.cos(a); return x, v[:, 2] * math.cos(B.EL) + y * math.sin(B.EL)
-def bildfolge(name, e, ziel, proben=20, faeden=0, breite=2048, nur=None):
+def bildfolge(name, e, ziel, proben=16, faeden=0, breite=2048, nur=None):
     """(Szene vorher mit bild.neu anlegen.) Rendert alle Bewegungen einer Einheit und schreibt sie im Format der Engine nach ziel."""
-    t0 = time.time(); sc = bpy.context.scene; sc.cycles.samples = proben; fig = e.fig; k = e.groesse / fig.h; ppm = e.ppu * k; frames = {}; plan = []
+    t0 = time.time(); sc = bpy.context.scene; sc.cycles.samples = proben; sc.render.use_persistent_data = True; fig = e.fig; k = e.groesse / fig.h; ppm = e.ppu * k; frames = {}; plan = []
     for an, (n, fn) in e.anims.items():
         if nur and an not in nur: continue
         kreis = an in ('idle', 'walk', 'run'); ri = [45, 135, 225, 315] if an == 'die' else RI
@@ -27,12 +27,12 @@ def bildfolge(name, e, ziel, proben=20, faeden=0, breite=2048, nur=None):
         ym = y0 + ch / ppm / 2; cam.data.ortho_scale = W / ppm; sc.render.resolution_x = W; sc.render.resolution_y = ch; d = np.array([0, -math.cos(B.EL), math.sin(B.EL)]); up = np.array([0, math.sin(B.EL), math.cos(B.EL)]); cam.location = tuple(up * ym + d * 40)
         rgba, m = B.rendere(sc, name); s, a = B.entwickeln(rgba, getattr(e, 'belichtung', 1.) or 1.); m = np.clip(m, 0, 1); a = np.where(a < .02, 0, a)
         # feine dunkle Kontur: hebt die Figur vom Boden ab
-        from scipy.ndimage import maximum_filter, gaussian_filter
+        from scipy.ndimage import maximum_filter, gaussian_filter; from .malerei import nachziehen
         r = np.clip(gaussian_filter(maximum_filter(a, 3), .55) - a, 0, 1) * .62; al = a + r * (1 - a); s = s * (a / np.maximum(al, 1e-4))[..., None] + np.array([.035, .03, .03]) * (1 - a / np.maximum(al, 1e-4))[..., None]
         for j, w in enumerate(ri):
             q = al[:, j * cw:(j + 1) * cw]; idx = np.argwhere(q > .03)
             if not len(idx): frames[(an, w, i)] = (np.zeros((2, 2, 4), np.uint8), np.zeros((2, 2, 3), np.uint8), 0, 0); continue
-            (r0, c0), (r1, c1) = idx.min(0), idx.max(0) + 1; im = np.dstack([s[r0:r1, j * cw + c0:j * cw + c1], q[r0:r1, c0:c1]]); mm = m[r0:r1, j * cw + c0:j * cw + c1]; ox = c0 - cw / 2; oy = y0 * ppm + (ch - r1); frames[(an, w, i)] = ((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8), (mm * 255 + .5).astype(np.uint8), ox, oy)
+            (r0, c0), (r1, c1) = idx.min(0), idx.max(0) + 1; im = np.dstack([nachziehen(s[r0:r1, j * cw + c0:j * cw + c1], q[r0:r1, c0:c1]), q[r0:r1, c0:c1]]); mm = m[r0:r1, j * cw + c0:j * cw + c1]; ox = c0 - cw / 2; oy = y0 * ppm + (ch - r1); frames[(an, w, i)] = ((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8), (mm * 255 + .5).astype(np.uint8), ox, oy)
     # Reihenfolge: je Richtung alle Bewegungen, zum Schluss der Tod in vier Richtungen
     per = 0; anims = {}; reihe = []
     for an, (n, fn) in e.anims.items():
@@ -98,9 +98,9 @@ def hintergrund(art, saat=0):
         T.append((g, f))
     if art in ('glut', 'frost'): T += [(stein((.9 * k, .8 * k, 2.6 * k), i, .6, 20).verschoben(x, y, .4), S.fels('#2a2420', '#100c0a') if art == 'glut' else S.eis()) for i, (x, y, k) in enumerate(((-3.4, 6., 1.1), (3.6, 7., 1.4), (.6, 10., 1.5)))]
     return T
-def karte(name, gruppe, ziel, stimmung='burg', proben=48, faeden=0, el=6., brenn=62., hoehe=None, mitte=None, drehung=-28, team=(.13, .22, .40), extra=None, saat=0, belichtung=1.05, dunst=1., px=None, glanz=1., fuell=1., blass=.72, malen=1.):
+def karte(name, gruppe, ziel, stimmung='burg', proben=48, faeden=0, el=6., brenn=62., hoehe=None, mitte=None, drehung=-28, team=(.12, .17, .26), extra=None, saat=0, belichtung=1.05, dunst=1., px=None, glanz=1., fuell=1., blass=.72, malen=1.):
     """Kartenbild 420×546: Figuren in einer beleuchteten Szene. gruppe: [(einheit.fig, haltung, (x, y), drehung, maßstab)] – die erste ist die Hauptfigur.
-    hoehe: sichtbare Höhe in Metern (Vorgabe: Hauptfigur füllt das Bild), mitte: Blickhöhe, extra: [(Netz, Stoff)] für weitere Dinge. fuell: Licht von vorn unten aufs Gesicht, glanz: Gegenlicht, blass: Farbsättigung, malen: Stärke der Pinselstriche. px: (b, h) für Proben."""
+    hoehe: sichtbare Höhe in Metern (Vorgabe: Hauptfigur füllt das Bild), mitte: Blickhöhe, extra: [(Netz, Stoff)] für weitere Dinge. fuell: Licht von vorn unten aufs Gesicht, glanz: Gegenlicht, blass: Farbsättigung, malen: Stärke des Stichs (kit/malerei.py stich). px: (b, h) für Proben."""
     t0 = time.time(); sc = bpy.context.scene; hi, du, bo, (hl, hs), (gl, gs) = STIMMUNG[stimmung]; B.himmel(sc, du, bo, .26); B.sonne(sc, (-6, -9, 7), hs * 1.3, hl, 4); B.sonne(sc, (7, 8, 5), gs * .75 * glanz, gl, 6); B.sonne(sc, (-8, 6, 4), gs * .30 * glanz, gl, 10); lp = bpy.data.lights.new('fuell', 'AREA'); lp.energy = 85 * fuell; lp.size = 2.2; lp.color = S.hexf('#ffd9b0')[:3]; lo = bpy.data.objects.new('fuell', lp); sc.collection.objects.link(lo); H = gruppe[0][0].h * (gruppe[0][4] if len(gruppe[0]) > 4 else 1); lo.location = (1.1, -3.4, H * .55); lo.rotation_euler = (math.radians(97), 0, math.radians(17))
     for i, (g, st) in enumerate(boden(sc, stimmung, saat) + hintergrund(stimmung, saat) + list(extra or [])):
         me = bpy.data.meshes.new('k'); me.from_pydata(g.v.tolist(), [], g.f); me.validate(); a = me.attributes.new('ruhe', 'FLOAT_VECTOR', 'POINT')
@@ -118,5 +118,5 @@ def karte(name, gruppe, ziel, stimmung='burg', proben=48, faeden=0, el=6., brenn
     s, a = B.entwickeln(rgba, belichtung, 1.28, 1.02, .55); m = np.clip(m, 0, 1); lum = s / .693; t = np.array(team); s = s * (1 - m[..., :1]) + lum * t * m[..., :1]; s = s * (1 - m[..., 1:2]) + lum * t * .5 * m[..., 1:2]
     sr = lambda x: np.array([int(x[i:i + 2], 16) / 255 for i in (1, 3, 5)]); y, x = np.mgrid[0:hh, 0:b] / np.array([hh, b])[:, None, None]; from scipy.ndimage import gaussian_filter, zoom; rg = np.random.default_rng(saat + 7); wo = zoom(rg.uniform(0, 1, (7, 6)), (hh / 7, b / 6), order=3)[:hh, :b] * .6 + zoom(rg.uniform(0, 1, (15, 12)), (hh / 15, b / 12), order=3)[:hh, :b] * .4; v = np.clip(y * 1.5, 0, 1)[..., None]; hg = sr(hi) * (1 - v) + sr(du) * v; hg = hg * (.50 + .62 * wo[..., None]); schein = np.exp(-(((x - .5) / .42) ** 2 + ((y - .42) / .36) ** 2))[..., None]; hg = hg + sr(du) * schein * .50; nebel = np.clip(mi ** .8 * 1.05 * dunst, 0, .92)[..., None]; s = s * (1 - nebel) + (sr(du) * (.70 + .30 * wo[..., None]) + sr(du) * schein * .25) * nebel; r = s * a[..., None] + hg * (1 - a[..., None])
     gl_ = gaussian_filter(np.clip(r - .78, 0, 1) + m[..., 2:3] * r * .6, (8, 8, 0)); r = r + gl_ * .7; vi = 1 - .52 * np.clip(np.hypot((x - .5) * 1.25, (y - .47) * 1.05) - .33, 0, 1)[..., None] * 1.5; r = r * vi; g_ = (r @ np.array([.3, .59, .11]))[..., None]; leucht = np.clip(gaussian_filter(m[..., 2], 3) * 3, 0, 1)[..., None]; bl = blass + (1.1 - blass) * leucht; r = np.clip(g_ + (r - g_) * bl, 0, 1); r = r * np.array([1.03, 1., .95]) + np.array([.0, .004, .010]) * (1 - g_)
-    if malen: from .malerei import male; r = male(r, saat, malen)
+    if malen: from .malerei import stich; r = stich(r, saat, malen, a * (1 - nebel[..., 0]))
     Image.fromarray((np.clip(r, 0, 1) * 255).astype(np.uint8)).save(ziel, quality=88, method=6); print(f'{ziel}: {time.time() - t0:.0f} s', flush=True)

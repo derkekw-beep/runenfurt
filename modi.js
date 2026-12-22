@@ -30,7 +30,7 @@ export const EVENTS = {
   raserei:     { name: 'Raserei',         short: 'Raserei', deck: 'eigen', text: 'Über dem ganzen Feld liegt Raserei: Truppen, Gebäude und Türme sind dauerhaft schneller, und die Kraft fließt um ein Drittel schneller.', rules: () => ({ rage: true, kraft: [1.35, 1.35] }) },
   decks:       { name: 'Fertige Decks',   short: 'Fertige Decks', deck: 'fertig', even: true, text: 'Jeder bekommt ein fertiges, erprobtes Deck zugelost. Gleiche Stufe für beide.' },
   truppen:     { name: 'Truppenansturm',  short: 'Truppenansturm', deck: 'eigen', text: 'An beiden Bergfrieden erscheinen laufend Truppen des Tages – je schneller die Kraft fließt, desto mehr.', rules: (p, day) => { const u = rushUnit(p, day); return { kraftPlan: [1, 2, 2, 3, 3], passive: [{ unit: u, count: 2, every: 9 }, { unit: u, count: 2, every: 9 }] }; } },
-  ansturm:     { name: 'Überleben',       short: 'Überleben', deck: 'eigen', own: true, text: 'Wellen ohne Ende in Etappen: Elite-Gegner, Bosse, Flüche – und nach jeder Welle eine Wahl, die den Lauf prägt.' },
+  ansturm:     { name: 'Überleben',       short: 'Überleben', deck: 'eigen', own: true, text: 'Zwölf Nächte Belagerung an der Furt. Dazwischen ein Lager, in dem nie genug da ist. Was du verlierst, bleibt verloren.' },
 };
 export const EVENT_IDS = Object.keys(EVENTS);
 export const eventName = id => (EVENTS[id] ? EVENTS[id].name : id === 'rang' ? 'Rangliste' : SERIES[id] ? SERIES[id].name : P.MODES[id] ? P.MODES[id].name : 'Kampf');

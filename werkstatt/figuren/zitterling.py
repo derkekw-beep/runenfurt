@@ -67,7 +67,9 @@ def bau():
     for g in (1, -1): zinken = zinken + rohr([(0, 0, z1 - .02), (g * .115, 0, z1 + .06), (g * .150, 0, z1 + .24), (g * .095, 0, z1 + .50)], [.024, .023, .019, .003], 9, 18)
     gabel = [('schaft', R.stiel(-.46, z1, .021), S.holz('#5a4430')), ('zinken', zinken + zylinder((0, 0, z1 - .16), (0, 0, z1 + .01), .030, .026, 12, .005), cu), ('wicklung', R.wickel(z1 - .15, z1 - .03, .032, 8), cu), ('isolator', sum((drehteil([(.026, 0), (.055, .010), (.055, .020), (.026, .034)], 18).verschoben(0, 0, z1 - .24 + .045 * i) for i in range(2)), LEER), S.glatt('#a89f8c', .4)), ('heft', R.wickel(-.10, .10, .024, 10) + R.wickel(.20, .36, .024, 8), dunkel)]
     k = 1.16 * f * 1.25
+    vorher = len(fig.teile)
     gib(fig, 'R', gabel, k)
+    fallenlassen(fig, fig.teile[vorher:], 'R', (-.8, -.6), (-.05, 0))
     null = Haltung()
     null.boden = False
     c, M = fig.griff('R', null)
@@ -106,6 +108,7 @@ def bau():
     stich.greif('R', (-.12, -.66, .02), (-.10, -.80, .60), pol=(1, .5, .0)).mitgreifen('L', .32, pol=(1, .1, -.5))
     stich.extra.update(blitz=2., strahl=1.4)
     ausholen, stechen = A.folge((0, ruhe), (1, zurueck)), A.folge((0, zurueck), (.34, stich), (.62, stich), (1, misch(stich, ruhe, .75)))
+    nur_sichtbar(fig, 'oarm.L', 'oarm.R', 'uschenkel.L', 'uschenkel.R', 'fuss.L', 'fuss.R', 'zeh.L', 'zeh.R', ab_elle=0)
     bodenhaftung(fig)
     return Einheit(fig, 1.40, satz(stehen(0), trippeln, (lambda t: beben(ausholen(t), t, .6 + 1.2 * t), stechen), A.fallen(ruhe, 'vorn'), (4, 8, 4, 5, 6)) | {'idle': (4, stehen)}, schritt=.55)
 

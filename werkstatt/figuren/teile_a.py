@@ -224,13 +224,45 @@ def haarkappe(fig, st, ab=.008, stirn=.50, name='haarkappe'):
     return fig.teil(name, fig.huelle(maske, ab, .004, 3), st, fein=1)
 
 
-def gekaemmt(fig, st, laenge=.13, n=420, stirn=.50, ab=.010, saat=0, dicke=.0055, ziel=(0, 1.0, -.9)):
-    """Glatt nach hinten gestrichenes Haar. ziel: Punkt am Nacken (halbe Kopfmaße), auf den die Strähnen zulaufen."""
-    m, h = kopfmass(fig)
+def straenge(P, r):
+    """Viele dünne, dreikantige Strähnen auf einmal. P: (Anzahl, Punkte, 3), r: Halbmesser je Punkt."""
+    N, n = P.shape[:2]
+    T = norm(np.gradient(P, axis=1))
+    u = norm(np.cross(T, np.array([.31, .52, .80])))
+    w, q = np.cross(T, u), np.arange(3) * TAU / 3
+    V = P[:, :, None] + (np.cos(q)[:, None] * u[:, :, None] + np.sin(q)[:, None] * w[:, :, None]) * np.asarray(r)[None, :, None, None]
+    basis = (np.arange(N)[:, None] * n + np.arange(n - 1)).reshape(-1, 1, 1) * 3 + np.arange(3)[None, :, None]
+    i = basis[..., 0]
+    j = i - np.arange(3) + (np.arange(3) + 1) % 3
+    return Netz(V.reshape(-1, 3), np.stack([i, j, j + 3, i + 3], -1).reshape(-1, 4))
+
+
+def gekaemmt(fig, st, n=380, stirn=.50, ab=.010, dicke=.0060, ziel=(0, 1.05, -.75), schritte=9, weit=.026, haengen=0, saat=0):
+    """Glatt nach hinten gestrichenes Haar, das dem Schädel folgt. ziel: Punkt am Nacken (halbe Kopfmaße), auf den die Strähnen
+    zulaufen; haengen: Schritte, die danach frei herabfallen."""
+    from scipy.spatial import cKDTree
+    f, rg, (m, h) = fig.h / 1.8, np.random.default_rng(saat), kopfmass(fig)
     kappe = haarkappe(fig, st, ab, stirn).netz
-    aussen = np.arange(len(kappe.v)) < len(kappe.v) // 2
-    nacken = m + np.array(ziel) * h
-    fell(fig, st, kappe, laenge, dicke, n, lambda p: norm(nacken - p) * 1.6, aussen, saat, .10, .30, 'straehnen')
+    k = len(kappe.v) // 2
+    v, a = kappe.v[:k], kappe.normalen()[:k]
+    baum, nacken = cKDTree(v), m + np.array(ziel) * h + rg.normal(size=(n, 3)) * .022 * f
+    p, hoehe, weg = v[rg.choice(k, n)], rg.uniform(.001, .006, (n, 1)) * f, []
+    for i in range(schritte + haengen):
+        if i < schritte:
+            d, j = baum.query(p, 5)
+            g = 1 / np.maximum(d, 1e-4)
+            g = (g / g.sum(1, keepdims=True))[..., None]
+            nah = np.linalg.norm(nacken - p, axis=1, keepdims=True) > .03 * f
+            auf = (v[j] * g).sum(1) + norm((a[j] * g).sum(1)) * hoehe
+            p = np.where(nah | (haengen == 0), auf, p)
+        weg.append(p)
+        fallend = np.array([0, .10, -1.]) + rg.normal(size=(n, 3)) * .22
+        am_ziel = np.linalg.norm(nacken - p, axis=1, keepdims=True) < .03 * f
+        richtung = norm(nacken - p) if i < schritte and not haengen else np.where(am_ziel | (i >= schritte), fallend, norm(nacken - p))
+        p = p + richtung * weit * f * np.minimum(1, np.linalg.norm(nacken - p, axis=1, keepdims=True) / (weit * f) if i < schritte and not haengen else 1)
+    t = np.linspace(0, 1, len(weg))
+    N = straenge(np.stack(weg, 1), dicke * f * np.interp(t, [0, .1, .75, 1], [.5, 1, .9, .15]))
+    return fig.teil('straehnen', kopfgewicht(fig, N, 1.0, .20), st, kante=0)
 
 
 def fell(fig, st, quelle, laenge=.07, dicke=.0085, n=1200, richtung=(0, 0, -1), wo=None, saat=0, krause=.35, stehen=.6, name='fell'):
