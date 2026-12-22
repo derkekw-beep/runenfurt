@@ -4,7 +4,10 @@ from .teile_c import *
 
 def wurfmesser():
     """Schmales Messer ohne Parierstange, Griffpunkt im Ursprung."""
-    return [('klinge', klinge(.20, .036, .010, .5, 10, verjuengung=1.).verschoben(0, 0, .045), S.eisen('#b4b7ba', '#5e6064', rost=.15)), ('griff', zylinder((0, 0, -.065), (0, 0, .05), .010, .012, 8) + wickel(-.05, .04, .0115, 9), S.leder('#2a1b12')), ('oese', ring(.013, .004, 12, 5).gedreht('x', 90).verschoben(0, 0, -.078), S.eisen())]
+    schneide = klinge(.20, .036, .010, .5, 10, verjuengung=1.).verschoben(0, 0, .045)
+    griff = zylinder((0, 0, -.065), (0, 0, .05), .010, .012, 8) + wickel(-.05, .04, .0115, 9)
+    oese = ring(.013, .004, 12, 5).gedreht('x', 90).verschoben(0, 0, -.078)
+    return [('klinge', schneide, S.eisen('#b4b7ba', '#5e6064', rost=.15)), ('griff', griff, S.leder('#2a1b12')), ('oese', oese, S.eisen())]
 
 
 def halstuch(fig, stoff):

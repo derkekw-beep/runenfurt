@@ -139,6 +139,7 @@ def rippe(w, saat, ab=1.):
 
 
 def turm(z):
+    """Rußiger Steinturm in der Umklammerung der Rippen, oben die Feuerschale; der Schädel selbst dreht sich als Oberteil."""
     st, T = russstein(), [(dreck(1.24, 6, .06), ERDE()), (dreck(.95, 9, .03).verschoben(0, 0, .035), S.fels('#1a1613', '#0a0807', 0., 3., .3))]
     rippen = [(22, 1.), (66, 1.), (114, 1.), (158, 1.), (202, 1.), (246, 1.), (290, .52), (338, 1.)]      # Winkel, Länge
     if z == 'truemmer':
@@ -151,7 +152,7 @@ def turm(z):
         return T + [(glut_, S.glut('#ff4a0c', '#ffb04a', 3.5, 12.))] + lappen((.40, -.72, .18), .5, .5, 20, 3, .14)
     kaputt = z == 'schaden'
     nah = lambda a, m, b: abs((a - m + 180) % 360 - 180) < b
-    loch = (lambda a, q: (nah(a, 300, 24) and .55 < q < 1.15) or (nah(a, 222, 20) and q > 1.05)) if kaputt else None
+    loch = (lambda a, q: (nah(a, 312, 25) and .50 < q < 1.25) or (nah(a, 222, 20) and q > 1.05)) if kaputt else None
     T += [(rundmauer(.80, .30, .15, .36, .26, saat=1), st), (rundmauer(.72, TURM - .16, .178, .36, .24, saat=2, verj=.075, z0=.02, fehlt=loch), st), (rundmauer(.72, .16, .16, .30, .30, saat=7, z0=TURM - .16, fehlt=(lambda a, q: nah(a, 222, 20)) if kaputt else None), st)]
     T.append((drehteil([(.56, 0), (.46, TURM - .02)], 30), S.lava('#1d1512', '#ff4a0c', 6., 3.5, .08) if kaputt else S.fels('#1c1916', '#0b0908')))
     T.append((drehteil([(.70, TURM - .03), (.0, TURM - .02)], 34, deckel=False), S.fels('#26221e', '#0e0c0a')))
@@ -164,7 +165,6 @@ def turm(z):
     schale = drehteil([(.30, TURM - .02), (.44, TURM + .05), (.52, TURM + .17), (.545, TURM + SCHALE), (.515, TURM + SCHALE), (.49, TURM + .16), (.0, TURM + .12)], 34, deckel=False)
     rg = np.random.default_rng(3)
     kohlen = summe([stein((.075, .065, .055), i, .6, 9).verschoben(q * np.cos(a), q * np.sin(a), TURM + .17 + .05 * (1 - q / .46)) for i, (a, q) in enumerate(zip(rg.uniform(0, TAU, 46), .46 * np.sqrt(rg.uniform(0, 1, 46))))])
-    heiss = np.arange(46) % 3 > 0
     T += [(schale, S.schwarzstahl(rost=.8)), (summe([ring(.54, .018, 36, 7).verschoben(0, 0, TURM + SCHALE)] + [umriss([(-.05, -.02), (.05, -.02), (.035, .12), (0, .17), (-.035, .12)], .03, .008).verschoben(0, -.55, TURM + SCHALE - .02).gedreht('z', w) for w in range(0, 360, 45)]), eisen)]
     T += [(kohlen, S.glut('#ff4208', '#ffb04a', 3.6, 14.))]
     T.append((summe([stein((.07, .06, .05), i + 60, .6, 9).verschoben(q * np.cos(a), q * np.sin(a), TURM + .21) for i, (a, q) in enumerate(zip(rg.uniform(0, TAU, 18), rg.uniform(.05, .44, 18)))]), S.fels('#1d1917', '#0a0807')))
@@ -172,7 +172,9 @@ def turm(z):
     # Wirbel am Fuß, Banner zwischen den Rippen
     wirbel = summe([(kugel((.075, .085, .07), 12, 8) + summe([kasten(.04, .05, .16, .01).gedreht('y', w).verschoben(.09 * np.sin(np.radians(w)), 0, .09 * np.cos(np.radians(w))) for w in (0, 75, -75)])).gedreht('x', 12 * i).gedreht('z', 60 + 22 * i).verschoben(*o) for i, o in enumerate(((.88, -.62, .06), (.76, -.80, .06), (.60, -.94, .05)))])
     T.append((wirbel, gebein()))
-    for w, b, l in ((0, .52, .92 if not kaputt else .50), (44, .42, .76), (314, .42, .80), (92, .42, .70), (268, .42, .70), (180, .50, .80)):
+    for w, b, l in ((0, .52, .92 if not kaputt else .36), (44, .42, .76), (314, .42, .80), (92, .42, .70), (268, .42, .70), (180, .50, .80)):
+        if kaputt and w == 314:
+            continue                                             # abgebrannt: gibt den Blick auf das glühende Loch frei
         T += [(n.gedreht('z', w), s) for n, s in banner((0, -.70, 1.30), b, l, 0, saat=w % 7)]
     if kaputt:
         T += [(quaderschutt(.36, 8, 8, .08, (.34, .20, .18)).verschoben(.62, -.86, 0), st), (steine((-.72, -.72), .34, 8, (.05, .12), 4, .08), st)]

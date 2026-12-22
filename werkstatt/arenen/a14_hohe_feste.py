@@ -47,8 +47,7 @@ def altschnee():
 
 def schneeflecken():
     """Flach aufliegende Schneereste für streue."""
-    g = np.linspace(-1, 1, 11)
-    return [[(gitter(np.array([[(a, b * .8, .05 * (1 - max(abs(a), abs(b)) ** 2)) for b in g] for a in g])), altschnee())]]
+    return [[(fladen(.05, i), altschnee())] for i in range(5)]
 
 
 def viadukt(l=40., h=14., n=6, t=2.6, pfeiler=.26):

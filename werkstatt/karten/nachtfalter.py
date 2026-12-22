@@ -32,5 +32,6 @@ def szene():
         el=-6,
         hoehe=2.0,
         mitte=1.32,
-        fuell=1.4,
+        fuell=2.0,
+        belichtung=1.2,
     )

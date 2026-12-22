@@ -68,7 +68,7 @@ def kanonier():
     return fig, warten, zuenden, weg
 
 
-def kanone(schuss=lambda h: h['stoss']):
+def kanone():
     """Das Geschütz als Geraet: h = {stoss: Rücklauf 0..1, ruck: Aufbäumen des Rohrs 0..1}."""
     zurueck = lambda h: .17 * h['stoss']
     lauf = lambda h: (np.eye(3), (0, zurueck(h), .012 * h['ruck']))
@@ -121,7 +121,12 @@ def bau():
     fig, warten, zuenden, weg = kanonier()
     k = kanone()
     ruhig = {'stoss': 0., 'ruck': 0.}
-    def schuss(t): s = np.interp(t, [0, .14, .4, 1], [.3, 1., .85, .05]); return [{'stoss': s, 'ruck': np.interp(t, [0, .14, .45, 1], [.6, 1, .1, 0])}, misch(zuenden, weg, min(1, t / .25)) if t < .6 else misch(weg, warten, (t - .6) / .4)]
+
+    def schuss(t):
+        rohr_h = {'stoss': np.interp(t, [0, .14, .4, 1], [.3, 1., .85, .05]), 'ruck': np.interp(t, [0, .14, .45, 1], [.6, 1, .1, 0])}
+        mann = misch(zuenden, weg, min(1, t / .25)) if t < .6 else misch(weg, warten, (t - .6) / .4)
+        return [None, rohr_h, mann]
+
     top = Mannschaft((Geraet([schatten(.62, .80, (0, .10))]), 1, 0, (0, 0, 0)), (k, 1, 0, (0, 0, 0)), (fig, MENSCH, BLICK, STAND))
-    anims = {'idle': (1, lambda t: [None, ruhig, warten]), 'windup': (2, lambda t: [None, ruhig, misch(warten, zuenden, A.weg(min(1, t * 1.35)))]), 'strike': (4, lambda t: [None, *schuss(t)])}
+    anims = {'idle': (1, lambda t: [None, ruhig, warten]), 'windup': (2, lambda t: [None, ruhig, misch(warten, zuenden, A.weg(min(1, t * 1.35)))]), 'strike': (4, schuss)}
     return Bauwerk(stellung, 1.7, Oben(top, anims, (0, 0, HOCH), 1.), feuer=[(.6, -.6, .3), (-.3, .3, .3)])

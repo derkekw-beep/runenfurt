@@ -2,7 +2,7 @@
 from figuren.teile_arenen1 import *
 from kit.bauwerk import quaderschutt, rundmauer
 
-BELICHTUNG = 1.5
+BELICHTUNG = 1.38
 
 
 def stein_(): return marmor('#8d8c88', '#3c3c40', '#2f2d2c')
@@ -88,12 +88,12 @@ def einlagen():
 
 
 def bau(sc):
-    licht(sc, '#d3dcf2', 4.4, ('#66728f', '#2a2c36', 1.2), winkel=1.6, gegen=('#8a9ac2', .7))
+    licht(sc, '#ccd8f4', 4.4, ('#607098', '#282b38', 1.2), winkel=1.6, gegen=('#8a9ac2', .7))
     hoehe = lambda X, Y: rauh(X, Y, .45, 1) * (.03 + .10 * np.clip(draussen(X, Y), 0, 3)) + flussbett(X, Y)
     terrasse = lambda X, Y: glattstufe(-.05, .2, rauh(X, Y, .35, 8)) * glattstufe(.3, 1., draussen(X, Y))
     zonen = lambda X, Y: np.stack([np.maximum(wege(X, Y, 1.3), .85 * terrasse(X, Y)) * glattstufe(-.42, -.15, rauh(X, Y, .5, 12)), ufer(X, Y, .8), plaetze(X, Y)], -1)
     z = gelaende(sc, hoehe, zonen, [
-        lage('withered_grass', 5., '#a4a59f', .64, .40, .8),
+        lage('withered_grass', 5., '#9ba0a2', .62, .34, .8),
         lage('stone_pathway', 4.2, '#c8cad0', .98, .16, .7, rauheit=.6),
         lage('rock_ground_02', 4., '#98a0ae', .85, .20, 1.),
         lage('monastery_stone_floor', 3.6, '#cdd0d8', 1.6, .14, .5, rauheit=.5)])
@@ -164,6 +164,6 @@ def nachthimmel(r, x, y):
     return kraeftiger(tonung(r, '#0e1424', '#cddcfa', .28), 1.25, 1.05)
 
 
-GEMAELDE = dict(auge=(-7.4, -11.8, 3.0), blick=(.6, 12., -2.5), brenn=28, belichtung=1.7,
+GEMAELDE = dict(auge=(-7.4, -11.8, 3.0), blick=(.6, 12., -2.5), brenn=28, belichtung=1.45,
                 himmel=('#0f1730', '#4a5f92'), wolken=('#121a30', '#7d92c4', .40), berge=(('#2c3a5e', .06), ('#1f2a47', .035)),
                 dunst=('#55699c', 12., 70., .85), sonne=(.735, .165, .064, '#dfe8ff', 3.3), nachher=nachthimmel)

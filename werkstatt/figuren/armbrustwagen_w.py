@@ -100,6 +100,7 @@ def wagen(z):
 
 
 def stellung(z):
+    """Das Wagenwrack mit verstreuten Bolzen und Splittern."""
     T = [(dreck(1.36, 14, .05), ERDE())]
     b = speerbolzen(.98, .020)
     bolzen_stoff = (S.holz('#8a6c48', '#3a2616', achse=1), S.eisen(rost=.6), S.tuch('#8f3a2a', '#3a1610'))
@@ -125,7 +126,11 @@ def stellung(z):
 def bau():
     fig, stand, zielen, stoss = schuetze()
     k = wagenballiste()
-    def schuss(t): r = np.interp(t, [0, .12, .4, 1], [.4, 1, .5, 0]); return [None, {'zug': np.interp(t, [0, .08, .5, 1], [.4, 0, .1, .6]), 'bolzen': 0, 'stoss': r}, misch(zielen, stoss, r)]
+
+    def schuss(t):
+        r = np.interp(t, [0, .12, .4, 1], [.4, 1, .5, 0])
+        return [None, {'zug': np.interp(t, [0, .08, .5, 1], [.4, 0, .1, .6]), 'bolzen': 0, 'stoss': r}, misch(zielen, stoss, r)]
+
     voll = {'zug': 1., 'bolzen': 1, 'stoss': 0.}
     top = Mannschaft((Geraet([schatten(.50, .62, (0, .0), .02)]), 1, 0, (0, 0, 0)), (k, 1, 0, (0, -VOR, 0)), (fig, MENSCH, 0, stand - (0, VOR, 0)))
     anims = {'idle': (1, lambda t: [None, voll, zielen]), 'windup': (1, lambda t: [None, {**voll, 'zug': .75}, zielen]), 'strike': (4, schuss)}

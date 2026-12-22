@@ -350,6 +350,32 @@ def ablage(fig, h, knochen, punkt):
     return fig.punkt(knochen, punkt)
 
 
+def ueber_bein(fig, staerke=.03, luft=.022):
+    """schwung-Funktion für Röcke: weht wie wehen(), liegt aber immer außen auf Schenkeln und Schienbeinen, statt vom Knie durchstoßen zu werden."""
+    wind = wehen(staerke)
+    glieder = []
+    for q in 'LR':
+        for a, b in (('oschenkel.', 'uschenkel.'), ('uschenkel.', 'fuss.')):
+            glieder.append((a + q, b + q, [umfang(fig, a + q, t)[1] + luft * fig.h / 1.3 for t in (.25, .75)]))
+    mitte = fig.G['huefte'][0] * (1, 1, 0)
+
+    def fn(ruhe, v, h, phase):
+        w = v + wind(ruhe, v, h, phase)
+        aus = norm((ruhe - mitte) * (1, 1, 0)) @ fig.R['huefte'].T
+        for a, b, (r0, r1) in glieder:
+            A_, ax = fig.P[a], fig.P[b] - fig.P[a]
+            t = np.clip((w - A_) @ ax / (ax @ ax), 0, 1)
+            rel = w - A_ - t[:, None] * ax
+            r = r0 + (r1 - r0) * t
+            e = norm(ax)
+            u = norm(aus - (aus @ e)[:, None] * e * ((t > 0) & (t < 1))[:, None])
+            nah = (rel * u).sum(1)
+            wurzel = nah ** 2 - (rel ** 2).sum(1) + r ** 2
+            w = w + u * np.where(wurzel > 0, np.maximum(0, np.sqrt(np.maximum(wurzel, 0)) - nah), 0)[:, None]
+        return w - v
+    return fn
+
+
 def weg_wenn(marke):
     """schwung-Funktion: das Teil verschwindet, solange h.extra[marke] über .5 liegt (geworfener Speer, abgeschossene Rakete)."""
     def fn(ruhe, v, h, phase):

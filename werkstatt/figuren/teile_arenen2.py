@@ -132,6 +132,13 @@ def mit_schnee(teile, dick=.05, ab=.5):
     return teile + [(schneehaube(summe([g for g, _ in teile]), dick, ab), schnee())]
 
 
+def fladen(hoch=.05, saat=0, n=40):
+    """Runder, ausgefranster Fleck (Radius 1) für durchscheinende Auflagen. Kein Viereck: die Höhlung im Bodenstoff dunkelt unter jeder Fläche ab, auch unter durchsichtigen."""
+    a, q = np.linspace(0, TAU, n, endpoint=False), np.linspace(.02, 1, 7)
+    R_ = .86 + .22 * fraktal(np.stack([np.cos(a) * 1.4, np.sin(a) * 1.4, a * 0 + saat * 3], 1), 1., 3, saat)
+    return gitter(np.array([[(math.cos(t) * r * f, math.sin(t) * r * f, hoch * (1 - f * f)) for f in q] for t, r in zip(a, R_)]), True)
+
+
 def erstarrt(fig, h):
     """Eine Figur in einer festen Haltung → [(Netz, Stoff)] zum Aufstellen."""
     return [(Netz(v, T.netz.f), T.stoff) for T, v in zip(fig.teile, fig.punkte(h))]
@@ -510,7 +517,7 @@ def rauchsaeule(r, x, y, fuss, wind=.2, breit=(.010, .10), farbe='#2a2422', hell
     return r * (1 - d[..., None]) + (a * (1 - licht) + b * licht) * d[..., None]
 
 
-def blitz(r, x, y, von, nach, saat=0, breite=.0016, farbe=(.80, .88, 1.), aeste=5, hof=.05, kraft=1.):
+def blitz(r, x, y, von, nach, saat=0, breite=.0016, farbe=(.62, .78, 1.), aeste=5, hof=.05, kraft=1.):
     """Verästelter Blitz mit Lichthof. von, nach: (x, y) im Bild 0..1."""
     from scipy.ndimage import gaussian_filter
     rg = np.random.default_rng(saat)
@@ -545,4 +552,6 @@ def blitz(r, x, y, von, nach, saat=0, breite=.0016, farbe=(.80, .88, 1.), aeste=
     strahl(von, nach, breite, 1.)
     fein = gaussian_filter(L, .0006 * h)
     glanz = gaussian_filter(L, hof * .16 * h) * 5 + gaussian_filter(L, hof * h) * 16
-    return r + (np.clip(fein, 0, 1)[..., None] * 1.1 + np.clip(glanz, 0, 1.2)[..., None] * .42) * np.array(farbe) * kraft
+    r = r + np.clip(glanz, 0, 1.2)[..., None] * .42 * np.array(farbe) * kraft
+    f = np.clip(fein * 1.2, 0, 1)[..., None] * min(1., kraft + .3)
+    return r * (1 - f) + (.4 * np.array(farbe) + .6) * f

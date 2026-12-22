@@ -74,7 +74,7 @@ def bau():
     fig.t_haut.schwung = backen(fig)
     hose(fig, S.leder('#3f3022', boden=.12), .012, .55)
     for nm, bogen in (('schurz', (-34, 34)), ('schurz_h', (132, 228))):
-        fig.teil(nm, fig.rock(.55, .32, weite=.04, falten=5, zipfel=.10, bogen=bogen, nu=26, ab=.030), S.tuch(team='haupt'), schwung=wehen(.03))
+        fig.teil(nm, fig.rock(.55, .32, weite=.04, falten=5, zipfel=.10, bogen=bogen, nu=26, ab=.030), S.tuch(team='haupt'), schwung=ueber_bein(fig, .03))
     fig.teil('gurt', fig.guertel(.545, .04, ab=.034), S.leder('#33221a'))
     federmantel(fig, dunkel)
     zahnkette(fig, 11, .11, 4)

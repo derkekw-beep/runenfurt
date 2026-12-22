@@ -18,7 +18,7 @@ def leuchtmaske(m, wert):
 
 
 @S._merk
-def flamme(kern='#ffc870', mitte='#f2640f', rand='#8e1a04', staerke=3.4, dicht=.95):
+def flamme(kern='#ffb452', mitte='#ea520c', rand='#8a1804', staerke=3.0, dicht=.95):
     """Flammenzunge: innen heiß, zur Spitze rot und durchsichtig, von senkrechten Schlieren zerrissen."""
     b = S.Bau('flamme')
     p = b.ort()
@@ -27,10 +27,10 @@ def flamme(kern='#ffc870', mitte='#f2640f', rand='#8e1a04', staerke=3.4, dicht=.
     tief = b.math('SUBTRACT', 1., flach)
     grob = b.rausch(1., 3, .55, 1.3, b.n('ShaderNodeMapping', {0: p, 3: (2.2, 2.2, 1.9)}).outputs[0])
     fein = b.rausch(1., 4, .6, .7, b.n('ShaderNodeMapping', {0: p, 3: (9., 9., 2.4)}).outputs[0])
-    s = b.math('ADD', b.math('MULTIPLY', b.math('SUBTRACT', grob, .5), 1.7), b.math('MULTIPLY', b.math('SUBTRACT', fein, .5), 1.1))
+    s = b.math('ADD', b.math('MULTIPLY', b.math('SUBTRACT', grob, .5), 1.7), b.math('MULTIPLY', b.math('SUBTRACT', fein, .5), .75))
     hitze = b.math('ADD', b.math('SUBTRACT', b.math('MULTIPLY', tief, .90), b.math('MULTIPLY', t, .80)), b.math('ADD', s, .16))
     farbe = b.misch(b.stufe(hitze, .18, .66), rand, mitte)
-    farbe = b.misch(b.stufe(hitze, .78, 1.25), farbe, kern)
+    farbe = b.misch(b.stufe(hitze, .84, 1.35), farbe, kern)
     deckt = b.math('MULTIPLY', b.stufe(hitze, .02, .74), dicht, klemm=True)
     glanz = b.math('MULTIPLY', b.stufe(hitze, .05, 1.15, .28, 1.), staerke)
     return leuchtmaske(b.fertig('#050201', 1., glut=glanz, glutfarbe=farbe, alpha=deckt), deckt)
@@ -85,6 +85,28 @@ def brandhaut(farbe='#a5785c', narbe='#6e2f22', kohle='#17100d', ab=.35, bis=.75
     c = b.misch(b.stufe(ao, .75, .2, 0, .6), c, '#1a0d08')
     m = b.fertig(c, .62, haut=.08, relief=b.math('ADD', b.math('MULTIPLY', b.stufe(wulst, 0, .12), .8), n), relief_staerke=.35, relief_weit=.006, glut=g, glutfarbe='#ff6a1c')
     return leuchtmaske(m, b.math('MINIMUM', g, 1.))
+
+
+def bemalen(fig, flecken):
+    """Schatten, Schlamm oder Farbe auf der Gesichtshaut: flecken = [((x, y, z), (rx, ry, rz), Farbe, Stärke)] in halben Kopfgrößen um die Kopfmitte, x gilt für beide Seiten."""
+    m = fig.t_haut.stoff.copy()
+    b = object.__new__(S.Bau)
+    b.m, b.t = m, m.node_tree
+    ziel = next(k for k in b.t.nodes if k.bl_idname == 'ShaderNodeBsdfPrincipled').inputs['Base Color']
+    c = ziel.links[0].from_socket
+    mitte, halb = kopfmass(fig)
+    rechne = lambda art, x, y: b.n('ShaderNodeVectorMath', {0: x, 1: y}, operation=art).outputs['Value' if art == 'LENGTH' else 'Vector']
+    q = rechne('DIVIDE', rechne('SUBTRACT', b.ort(), tuple(mitte)), tuple(halb))
+    q = b.n('ShaderNodeVectorMath', {0: q}, operation='ABSOLUTE').outputs['Vector']      # Vorderseite: y < 0 wird mit |y| verglichen
+    z = b.n('ShaderNodeSeparateXYZ', {0: rechne('SUBTRACT', b.ort(), tuple(mitte))}).outputs[2]
+    q = b.n('ShaderNodeSeparateXYZ', {0: q})
+    q = b.n('ShaderNodeCombineXYZ', {0: q.outputs[0], 1: q.outputs[1], 2: b.math('DIVIDE', z, float(halb[2]))}).outputs[0]
+    franse = b.math('MULTIPLY', b.math('SUBTRACT', b.rausch(38, 5, .65), .5), .9)
+    for (x, y, z), r, farbe, staerke in flecken:
+        d = rechne('LENGTH', rechne('DIVIDE', rechne('SUBTRACT', q, (abs(x), abs(y), z)), r), (0, 0, 0))
+        c = b.misch(b.stufe(b.math('ADD', d, franse), 1.1, .55, 0, staerke), c, farbe)
+    b.t.links.new(c, ziel)
+    fig.t_haut.stoff = m
 
 
 def kupfer(**k): return S.eisen(**{'farbe': '#a8623a', 'dunkel': '#4e2a1a', 'rost': .12, 'rauh': .36, **k})

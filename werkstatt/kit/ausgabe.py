@@ -48,7 +48,7 @@ def bildfolge(name, e, ziel, proben=8, faeden=0, breite=2048, nur=None):
         pos[key] = (x, y); x += w + 3; zh = max(zh, h)
     H = (y + zh + 2 + 3) // 4 * 4; A = np.zeros((H, breite, 4), np.uint8); M = np.zeros((H, breite, 3), np.uint8)
     for key, (x, y) in pos.items(): im, mm, *_ = frames[key]; A[y:y + im.shape[0], x:x + im.shape[1]] = im; M[y:y + im.shape[0], x:x + im.shape[1]] = mm
-    os.makedirs(ziel, exist_ok=True); Image.fromarray(A, 'RGBA').save(f'{ziel}/{name}.webp', quality=84, method=6, alpha_quality=90); Image.fromarray(M).resize((breite // 2, H // 2), Image.BOX).save(f'{ziel}/{name}_m.webp', quality=72, method=6)
+    os.makedirs(ziel, exist_ok=True); Image.fromarray(A, 'RGBA').save(f'{ziel}/{name}.webp', quality=70, method=6, alpha_quality=70); Image.fromarray(M).resize((breite // 2, H // 2), Image.BOX).save(f'{ziel}/{name}_m.webp', quality=72, method=6)
     info = {'name': name, 'size': [breite, H], 'ppu': e.ppu, 'dirs': 8, 'per': per, 'h': round(e.groesse, 3), 'hold': e.halt, 'anims': anims, 'frames': [[pos[q][0], pos[q][1], frames[q][0].shape[1], frames[q][0].shape[0], round(frames[q][2], 1), round(frames[q][3], 1)] for q in reihe]}
     if e.flug: info['flap'] = e.flug
     else: info['stride'] = round(e.schritt * e.groesse, 3)

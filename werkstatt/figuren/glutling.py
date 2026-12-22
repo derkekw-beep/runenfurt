@@ -30,8 +30,8 @@ def bau():
     kn = russknochen()
     w, oben, unten, ort = schaedelwesen(kn, gross=.80, mitte=.50, hoehe=1.35)
     # Glut in Augen, Nase und Rachen: kleiner heißer Kern in weichem Schein, tief in den Höhlen
-    kern = S.glut('#ff7a1c', '#ffd890', 6., 14.)
-    hof = schein('#ff5a10', 2.6, .6)
+    kern = S.glut('#ff7a1c', '#ffc060', 5., 14.)
+    hof = schein('#f0480c', 2.0, .5)
     w.starr('augen', sum((kugel((.020, .015, .015), 10, 7, ort((g * .132, -.245, -.002))) for g in (1, -1)), LEER), 'kopf', kern)
     w.starr('augenschein', sum((kugel((.070, .050, .060), 14, 10, ort((g * .137, -.265, .003))) for g in (1, -1)), LEER) + kugel((.035, .030, .055), 10, 8, ort((0, -.33, -.15))), 'kopf', hof)
     w.starr('rachen', kugel((.12, .13, .10), 16, 10, ort((0, -.06, -.27))), 'kopf', schein('#e8480c', 2.4, .55))

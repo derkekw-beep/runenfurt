@@ -92,6 +92,7 @@ def felsen(orte):
 
 
 def stellung(z):
+    """Gleis, Flechtzaun, Felsbrocken, Fahne."""
     T = [(dreck(1.42, 8, .06), ERDE())]
     st = S.fels('#7d776d', '#3a372f', .25, 2.2)
     if z == 'truemmer':

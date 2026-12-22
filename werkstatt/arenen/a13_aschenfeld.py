@@ -30,7 +30,7 @@ def glutnest_stoff():
 
 
 def glutnest(sc, x, y, r, z=.03):
-    ding(sc, [(gitter(np.array([[(a, b, .02 * (1 - max(abs(a), abs(b)))) for b in np.linspace(-1, 1, 7)] for a in np.linspace(-1, 1, 7)])), glutnest_stoff())], (x, y, z), x * 40, (r, r, 1.))
+    ding(sc, [(fladen(.02, int(abs(x * 7 + y))), glutnest_stoff())], (x, y, z), x * 40, (r, r, 1.))
 
 
 def brandbruecke(sc, x, saat):
@@ -147,12 +147,12 @@ def drachengerippe():
 def bau(sc):
     tageslicht(sc, '#ffd4b0', 4.4, (-10, -7, 13), 6., ('#86868e', '#3a2c22', 1.0), ('#a8a4b4', .7))
     z = gelaende(sc, hoehe, zonen, [
-        lage('burned_ground_01', 6.5, '#a2a2a4', .74, .22, .8, .9, .8),
-        lage('mud_cracked_dry_03', 5.0, '#b2aeaa', .60, .10, .5, .9, .8),
+        lage('burned_ground_01', 6.5, '#a2a2a6', .66, .20, .8, .9, .8),
+        lage('mud_cracked_dry_03', 5.0, '#a8acb0', .60, .05, .5, .9, .8),
         lage('burned_ground_01', 4.2, '#7c7876', .46, .45, 1., .8),
         lage('volcanic_rock_tiles', 4.0, '#c8c4c0', 1.35, .2, .9)], bruch=.7)
-    wasser(sc, '#0e0c0b', '#26211d', art='sumpf')
-    wasser_matt(.4)
+    wasser(sc, '#15120f', '#2c2722', art='sumpf')
+    wasser_matt(.7)
     for i, x in enumerate((-5.5, 5.5)):
         brandbruecke(sc, x, i)
     DRACHE[:] = neu_hinzu(sc, ding, drachengerippe(), (.6, 20.9, 0), 0, .92)
@@ -217,7 +217,7 @@ def buehne(sc):
     B.sonne(sc, (-9, -10, 11), 2.0, '#d8c4bc', 14.)
     # Der Drache liegt groß hinter der feindlichen Burg, der Schädel nach vorn
     for o in DRACHE:
-        o.scale, o.location, o.rotation_euler = (2.,) * 3, (-6.5, 38, -.2), (0, 0, math.radians(-20))
+        o.scale, o.location, o.rotation_euler = (2.,) * 3, (-10., 38.5, -.2), (0, 0, math.radians(-20))
     # Der aufgebrochene Berg
     b = np.linspace(0, 1, 60)
     a = np.linspace(0, TAU, 160, endpoint=False)

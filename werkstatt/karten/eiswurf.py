@@ -58,5 +58,5 @@ def szene():
     gruppe = [(b.fig, geschleudert(b, -62, -24, (150, 95), (75, 25), -26), (.70, -.25, .42), -40, .92),
               (g.fig, geschleudert(g, -110, 20, (150, 130), (60, 35), -10), (.62, 1.45, 1.75), -30, .92),
               (b.fig, geschleudert(b, -85, 30, (120, 160), (30, 85), -10), (-.95, 1.1, .55), 70, .85)]
-    return gehoben(1.2, gruppe, [schnee, (klumpen(.60), eis_), (nadeln(.62), eis_), (splitter(), eis_), schweif, wolke], 1.18, [((-.2, -.35, .9), '#a8dcff', 18, .3)],
-                   stimmung='reif', el=5, hoehe=3.1, dunst=.4, blass=.85)
+    return gehoben(1.2, gruppe, [himmel('reif', (.35, .6)), schnee, (klumpen(.60), eis_), (nadeln(.62), eis_), (splitter(), eis_), schweif, wolke], 1.18, [((-.2, -.35, .9), '#a8dcff', 5, .3)],
+                   stimmung='reif', el=5, hoehe=3.1, dunst=.25, blass=1.05)

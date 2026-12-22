@@ -111,6 +111,7 @@ def geruest(z):
 
 
 def stellung(z):
+    """Gerüst samt Glutbecken, Vorräten und Banner."""
     st = S.fels('#6f6a61', '#322e28', .25, 2.)
     T = [(dreck(1.30, 21, .06), ERDE()), (dreck(.78, 4, .03).verschoben(.1, -.15, .045), S.fels('#15110e', '#080605', 0., 3., .3))]
     sockel = [quaderschutt(.16, 5, i, .10, (.22, .18, .14)).verschoben(x, y, 0) for i, (x, y) in enumerate(((.74, .74), (-.74, .74), (.74, -.74), (-.74, -.74)))]

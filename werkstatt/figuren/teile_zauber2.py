@@ -26,6 +26,38 @@ def gehoben(z, gruppe, extra, mitte, lichter=(), fuell=1., **rest):
     return dict(gruppe=hoch, extra=[(n.verschoben(0, 0, z), st) for n, st in extra], mitte=mitte + z, fuell=0., **rest)
 
 
+def _entwickelt(h):
+    """Linearer Farbwert, der nach der Entwicklung in ausgabe.karte ungefähr wie der Farbton h aussieht."""
+    t = np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+    t = np.clip((t - .42) / 1.28 + .42, .002, .95)
+    l = np.where(t > .04045, ((t + .055) / 1.055) ** 2.4, t / 12.92)
+    return (*(l / (1 - .55 * l) / 1.05), 1.)
+
+
+@_merk
+def himmelsstoff(oben, unten, mitte, wolken, saat):
+    b = Bau('himmel')
+    p = b.n('ShaderNodeTexCoord').outputs['Window']
+    y = b.n('ShaderNodeSeparateXYZ', {0: p}).outputs[1]
+    f = lambda skala, s_: b.n('ShaderNodeTexNoise', {'Vector': b.n('ShaderNodeMapping', {0: p, 1: (s_, s_, 0), 3: (1., 1.7, 1.)}).outputs[0], 'Scale': skala, 'Detail': 5., 'Roughness': .6, 'Distortion': .8}).outputs[0]
+    c = b.misch(b.stufe(y, 1.02, .30), _entwickelt(oben), _entwickelt(unten))
+    d = b.n('ShaderNodeVectorMath', {0: b.n('ShaderNodeVectorMath', {0: p, 1: (*mitte, 0.)}, operation='SUBTRACT').outputs[0], 1: (1.25, 1., 0.)}, operation='MULTIPLY').outputs[0]
+    schein = b.stufe(b.n('ShaderNodeVectorMath', {0: d}, operation='LENGTH').outputs['Value'], .62, .0)
+    c = b.misch(b.math('MULTIPLY', schein, .75), c, _entwickelt(unten))
+    hell = b.math('ADD', 1. - wolken, b.math('MULTIPLY', b.stufe(b.math('ADD', b.math('MULTIPLY', f(2.6, saat), .65), b.math('MULTIPLY', f(7., saat + 4.), .35)), .34, .66), 1.6 * wolken))
+    e = b.n('ShaderNodeEmission', {0: c, 1: hell})
+    m = b.n('ShaderNodeMixShader', {0: b.n('ShaderNodeLightPath').outputs['Is Camera Ray'], 1: b.n('ShaderNodeBsdfTransparent'), 2: e})
+    b.t.links.new(m.outputs[0], b.aus.inputs[0])
+    return b.m
+
+
+def himmel(stimmung, mitte=(.5, .55), wolken=.5, saat=0):
+    """Gemalter Himmel als Wand hinter der Szene, nur für die Kamera sichtbar. Nötig, sobald Dunst im Bild ist: über leerem Grund
+    bekäme er dunkle Säume. mitte: hellste Stelle im Bild (0..1, y von unten)."""
+    oben, unten = O.STIMMUNG[stimmung][:2]
+    return gitter(np.array([[(x, 17., z) for z in (-14., 40.)] for x in (-45., 45.)])), himmelsstoff(oben, unten, tuple(mitte), wolken, saat)
+
+
 # ---------------------------------------------------------------- Dunst
 @_merk
 def dunststoff(ballen, lo, mass, farbe, dichte, skala, zerfall, weich, saat, glut, glutfarbe, streckung, drall):
@@ -177,7 +209,7 @@ O.STIMMUNG.update({
     'spiegel': ('#5a5468', '#c4b8c6', '#4a4450', ('#ffe8d0', 4.2), ('#d8c8f0', 8.)),
     'beben': ('#3a2620', '#b08258', '#2c1a10', ('#ffdcb0', 4.8), ('#ffb880', 7.)),
     'glocke': ('#0e1615', '#4c665e', '#1e2420', ('#ffce90', 4.6), ('#8fd0ba', 7.)),
-    'reif': ('#16222e', '#587488', '#5a6a74', ('#eef2fc', 5.0), ('#a8d4f4', 9.)),
+    'reif': ('#0f2036', '#4f7fa6', '#5a6a74', ('#e8f0ff', 4.6), ('#8cc8ff', 9.)),
     'schlund': ('#08070f', '#2a2446', '#100d18', ('#c8c0e0', 2.4), ('#8478d8', 6.)),
 })
 

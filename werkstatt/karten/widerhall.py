@@ -65,5 +65,5 @@ def szene():
     haelt.bein('L', vor=66, knie=96, seit=18).bein('R', vor=40, knie=104, seit=18)
     staub = dunst(saum((.2, 1.1), 1.7, .34, 12, saat=5), '#a8a48c', 2.4, 2., .6, .6, 5)
     gruppe = [(k.fig, haengt, (-.86, .30, .42), -14, 1.05), (g.fig, haelt, (.98, -.25), -22, 1.)]
-    return dict(gruppe=gruppe, stimmung='glocke', el=0, hoehe=3.75, mitte=1.72, fuell=1.0, dunst=.4,
-                extra=schwebt(guss, SCHWUNG) + geister + geruest() + rad + [(seil, S.tuch('#8a7450')), (schallringe(), schleier('#ead9ac', .55, 2.)), staub])
+    return dict(gruppe=gruppe, stimmung='glocke', el=0, hoehe=3.75, mitte=1.72, fuell=1.0, dunst=.3,
+                extra=[himmel('glocke', (.6, .5), .5, 5)] + schwebt(guss, SCHWUNG) + geister + geruest() + rad + [(seil, S.tuch('#8a7450')), (schallringe(), schleier('#ead9ac', .55, 2.)), staub])

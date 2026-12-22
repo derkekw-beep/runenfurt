@@ -26,7 +26,7 @@ def szene():
     h.ik = {}
     h.arm('L', vor=58, seit=72, beuge=34).arm('R', vor=70, seit=80, beuge=26).bein('L', vor=46, seit=20, knie=58).bein('R', vor=-10, seit=22, knie=34).faust('L', .1, .1)
     h.dreh('huefte', 'x', -16)
-    kugel_ = b.dreh and rot('z', b.dreh) @ v3(0, 0, KERN) * b.k + b.ort
+    kugel_ = rot('z', b.dreh) @ v3(0, 0, KERN) * b.k + b.ort
     ort = (-.72, -.62, .34)
     treffer = np.array(ort) + (.10, -.02, .78)
     blitz = strahl(kugel_ + (-.12, -.12, .02), treffer, 4) + strahl(kugel_ + (-.10, -.10, -.06), treffer + (.12, -.05, -.34), 9, .010) + strahl(kugel_ + (.14, 0, .1), (1.25, .2, 3.15), 12, .010) + strahl(kugel_ + (.12, -.1, 0), (1.15, -.3, .12), 15, .011)

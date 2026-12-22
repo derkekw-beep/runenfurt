@@ -163,7 +163,7 @@ def lichtschacht(r, x, y):
 GEMAELDE = dict(
     auge=(-1.6, -15., 7.4), blick=(.3, 6., .2), brenn=21,
     himmel=('#0b0908', '#1c1610'), wolken=('#0b0908', '#1c1610', .1), berge=(),
-    dunst=('#4c3e2c', 24., 80., .80), belichtung=1.45, nachher=lichtschacht)
+    dunst=('#4c3e2c', 28., 90., .72), belichtung=1.45, nachher=lichtschacht)
 
 
 def gewoelbe(sc):
@@ -208,10 +208,11 @@ def buehne(sc):
         B.sonne(sc, ort, st, farbe, 30., False)
     fernland(sc, lambda X, Y: rauh(X, Y, .3, 5) * .25, lambda X, Y: np.stack([X * 0, X * 0 + 1, X * 0], -1), [lage('coast_sand_01', 6., '#b0a48c', .98, .40), lage('coast_sand_01', 6., '#b0a48c', .98, .40), lage('ganges_river_pebbles', 6., '#b09a74', .62, .30), lage('coast_sand_01', 6., '#b0a48c', .98, .40)], x=22., y=(-26., 92.))
     gewoelbe(sc)
+    ding(sc, [(kasten(16, 14, .2, 0), fensterlicht('#dcd8c8', 2.6))], (1.5, 45.5, 31.))       # Tageslicht über dem Loch
     # Schädelberg mit den Feldzeichen der Fähnlein
-    schaedelhuegel(sc, (0, 44, 0), 9.5, 9.5, 11, 2.0)
-    for i, (x, y, z, h, n) in enumerate(((.2, 43, 8.8, 7.5, 5), (-3.4, 41, 5.4, 6.4, -9), (3.8, 41.5, 5.2, 6.8, 12), (-6.2, 40.5, 2.6, 5.2, -14), (6.6, 41, 2.4, 5.4, 9))):
-        ding(sc, standarte((0, 0, 0), h, 1.9, 3.6, ['#5e2c28', '#4a4c56', '#5f5138', '#54382c', '#3e4a44'][i], i, n), (x, y, z), 6 * (i - 2))
+    schaedelhuegel(sc, (0, 44, 0), 10.5, 8.6, 11, 2.0)
+    for i, (x, y, z, h, n) in enumerate(((.4, 42, 7.6, 7.5, 5), (-4.2, 40, 4.6, 7.0, -9), (4.6, 40, 4.2, 7.4, 12), (-7.6, 39, 1.6, 6.4, -14), (8., 39.5, 1.4, 6.6, 9))):
+        ding(sc, standarte((0, 0, 0), h, 2.2, 3.8, ['#4c1c18', '#2c2e38', '#40331c', '#3c2218', '#26302a'][i], i, n), (x, y, z), 6 * (i - 2))
     spot = bpy.data.lights.new('schacht', 'SPOT')
     spot.energy, spot.color, spot.spot_size, spot.spot_blend, spot.shadow_soft_size = 110000., S.hexf('#f0dfbc')[:3], math.radians(42), .7, 1.2
     o = bpy.data.objects.new('schacht', spot)

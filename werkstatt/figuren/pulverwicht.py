@@ -48,8 +48,8 @@ def bau(rasend=False):
     fig = goblin(1.3, haut_, grob, masse, (beule('bauch', .3, (.13, .13, .11), (0, -.030, -.01)),), auge=('#d8a020', '#b89a60', 1.), saat=11, zaehne=5, hauer=.14)
     f = fig.h / 1.3
     hose(fig, S.leder('#443021', boden=.16), .016, 1.45)
-    fig.teil('schuerze', fig.rock(.70, .31, weite=.08, falten=4, tiefe=.010, bogen=(-50, 50), nu=30, ab=.028), S.leder('#5a3f28', '#20130a', boden=.2), schwung=wehen(.015))
-    fig.teil('schurz_h', fig.rock(.56, .24, weite=.06, falten=6, zipfel=.07, bogen=(62, 298), nu=54, ab=.030), S.tuch(team='haupt'), schwung=wehen(.03))
+    fig.teil('schuerze', fig.rock(.70, .31, weite=.08, falten=4, tiefe=.010, bogen=(-50, 50), nu=30, ab=.028), S.leder('#5a3f28', '#20130a', boden=.2), schwung=ueber_bein(fig, .015))
+    fig.teil('schurz_h', fig.rock(.56, .24, weite=.06, falten=6, zipfel=.07, bogen=(62, 298), nu=54, ab=.030), S.tuch(team='haupt'), schwung=ueber_bein(fig, .03))
     fig.teil('gurt', fig.guertel(.565, .06, ab=.040), S.leder('#33221a'))
     schulterplatte(fig, S.teammetall(), .098, 2, 'LR')
     for q in 'LR':

@@ -87,7 +87,7 @@ def schmelzofen():
     st = S.fels('#5e4a40', '#201612', 0., 1.3, .5)
     T = [rundmauer_(1.25, 2.9)]
     glut = [stein((.36, .18, .30), 3, .3, 14).verschoben(0, -1.16, .42), drehteil([(0, 2.72), (.62, 2.72), (.0, 2.95)], 16)]
-    return [(summe(T), st), (drehteil([(.95, 0), (.75, 2.8)], 24), S.glatt('#0a0605', .95)), (summe(glut), S.glut('#ff5a14', '#ffc060', 7.))]
+    return [(summe(T), st), (drehteil([(.95, 0), (.75, 2.8)], 24), S.glatt('#0a0605', .95)), (summe(glut), S.glut('#f2440a', '#ff9a34', 2.6))]
 
 
 def rundmauer_(r, h):

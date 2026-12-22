@@ -74,6 +74,7 @@ def steinring(z):
 
 
 def stellung(z):
+    """Runensteinring mit Schacht und Teamzeichen."""
     T = [(dreck(1.12, 33, .06), ERDE())] + steinring(z)
     if z == 'truemmer':
         T += [brandfleck((0, 0), .52, 7)]

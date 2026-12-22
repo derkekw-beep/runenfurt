@@ -62,5 +62,5 @@ def szene():
     gruppe = [(r.fig, haengt, (.20, -.18, -1.20), 6, 1.0),
               (k.fig, geschleudert(k, -115, 20, (160, 130), (70, 30)), (-.48, .85, -.10), 30, .95),
               (k.fig, geschleudert(k, -30, -20, (150, 165), (40, 70)), (.55, 1.35, .75), -20, .9)]
-    return gehoben(4., gruppe, [(feld, grund), (zaehne(), S.fels('#5a5664', '#1c1a26', 0., 1.6)), (sterne(), S.glut('#b8c0ff', '#ffffff', 9.)), (boden_, S.glut('#4038a8', '#8a90ff', 1.6)), strudel, hauch, (brocken, grund)],
+    return gehoben(4., gruppe, [himmel('schlund', (.5, .9), .4, 6), (feld, grund), (zaehne(), S.fels('#5a5664', '#1c1a26', 0., 1.6)), (sterne(), S.glut('#b8c0ff', '#ffffff', 9.)), (boden_, S.glut('#4038a8', '#8a90ff', 1.6)), strudel, hauch, (brocken, grund)],
                    .28, [((*MITTE, -1.5), '#7a78ff', 150, .5), ((*MITTE, .2), '#9a98ff', 30, .4)], stimmung='schlund', el=35, hoehe=3.0, dunst=.3, fuell=.6, glanz=1.2)

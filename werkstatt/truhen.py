@@ -27,13 +27,13 @@ if __name__ == '__main__' and sys.argv[1:2] != ['blatt']:
 
 class Truhe:
     """Sammelt die Teile einer Truhe. fest: Unterteil; deckel: klappt um die Hinterkante (angel = y, z); zu/offen: nur im jeweiligen Bild; inhalt() → Teile."""
-    def __init__(s, b, t, h, gross=1., winkel=104, schein='#ffac58', kraft=8.):
+    def __init__(s, b, t, h, gross=1., winkel=104, schein='#ffac58', kraft=11.):
         s.b, s.t, s.h, s.gross, s.winkel, s.schein, s.kraft = b, t, h, gross, winkel, schein, kraft
         s.fest, s.deckel, s.zu, s.offen, s.angel = [], [], [], [], (t / 2, h)
         s.inhalt = lambda: []
         s.schatten = [(0, 0, b, t)]          # Rechtecke (x, y, b, t), unter denen der Boden dunkel ist
         s.schatten_offen = []
-        s.lampe = (0, -.10, h + .19)
+        s.lampe = (0, -.16, h + .32)
 
 
 # ---------------------------------------------------------------- Bausteine
@@ -175,7 +175,7 @@ def riesen():
     """Schwere Truhe: aus einem ganzen Eichenstamm gehauen, fünf Eisenbänder, drei Schlösser, Zugringe an den Stirnen."""
     b, r, zc, h = 1.20, .375, .335, .43
     t = 2 * math.sqrt(r * r - (h - zc) ** 2)
-    tr = Truhe(b, t, h, 1.01, 101, kraft=9.)
+    tr = Truhe(b, t, h, 1.01, 101, kraft=13.)
     a0 = math.asin((h - zc) / r)
     unten = np.array([(math.cos(a) * r, max(.0, zc + math.sin(a) * r)) for a in np.linspace(a0, -math.pi - a0, 46)])
     oben = np.array([(math.cos(a) * r, zc + math.sin(a) * r + .006) for a in np.linspace(math.pi - a0, a0, 36)])
@@ -183,7 +183,7 @@ def riesen():
     trog = np.vstack([unten, [(-.255, h), (-.235, .15), (.235, .15), (.255, h)]])
     innen = np.array([(math.cos(a) * (r - .075), zc + math.sin(a) * (r - .075) + .006) for a in np.linspace(a0 + .30, math.pi - a0 - .30, 24)])
     haube = np.vstack([oben, [(.27, h + .006)], innen, [(-.27, h + .006)]])
-    stamm = eiche('#6e4c2d', '#21130a', .35, 0, 30., (0, .04, .30), schlamm=.16)
+    stamm = eiche('#6e4c2d', '#21130a', .35, 0, 30., (0, .04, .30), schlamm=.16, borke=(0, zc, r))
     lang, stirn = np.linspace(-x0, x0, 26), lambda s: np.array([s * x0, s * (x0 + .06), s * (b / 2 - .012), s * b / 2])
     def kappe(u, s):
         n = prisma(u, stirn(s), 1 if u is unten else 2, .011)
@@ -240,19 +240,19 @@ def steindeckel(b, t, kante, hoch, first, saat=0):
 def runen():
     """Runentruhe: Steinlade aus schwarzem Fels mit Walmdeckel, in Eisen gefasst; in den Rillen glimmt es."""
     b, t, h = .98, .58, .45
-    tr = Truhe(b, t, h, 1.0, 101, '#b9a6ea', 6.)
+    tr = Truhe(b, t, h, 1.0, 101, '#b9a6ea', 9.)
     glut = '#7d62c8'
-    bild('runen_vorn', runenzeile(b, .26, [0, 6, None, 9, 1], .58))
-    bild('runen_seite', runenzeile(t, .26, [7, 2, 3], .60))
+    bild('runen_vorn', runenzeile(b, .26, [0, 6, None, 9, 1], .58, einzug=.08))
+    bild('runen_seite', runenzeile(t, .26, [7, 2, 3], .56, einzug=.09))
     bild('runen_deckel', runenzeile(b, .20, [None, None, None, 3, 7, 0, None, None, None], .50, rand=False))
-    vorn = runenfels(glut=glut, gravur=('runen_vorn', (-b / 2, .12), (b / 2, .38), (0, 2)), staerke=2.)
-    seite = runenfels(glut=glut, gravur=('runen_seite', (-t / 2, .12), (t / 2, .38), (1, 2)), staerke=2.)
-    fels, ei = runenfels('#3a3b40'), schmiede('#6c6e73', '#2c2d31', rost=.8)
+    vorn = runenfels('#404147', glut=glut, gravur=('runen_vorn', (-b / 2, .12), (b / 2, .38), (0, 2)), staerke=2.)
+    seite = runenfels('#404147', glut=glut, gravur=('runen_seite', (-t / 2, .12), (t / 2, .38), (1, 2)), staerke=2.)
+    fels, ei = runenfels('#494a51'), schmiede('#6c6e73', '#2c2d31', rost=.8)
     platte_ = lambda l, saat: bohle(l, h - .07, .085, .016, saat, .0035, 7, 26).gedreht('x', 90)
     tr.fest += [(platte_(b, 1).verschoben(0, -t / 2 + .0425, h / 2 + .035), vorn), (platte_(b, 2).verschoben(0, t / 2 - .0425, h / 2 + .035), fels)]
     tr.fest += [(platte_(t - .17, 3 + i).gedreht('z', 90).verschoben(s * (b / 2 - .0425), 0, h / 2 + .035), seite) for i, s in enumerate((-1, 1))]
     tr.fest.append((bohle(b + .11, t + .11, .085, .018, 8, .004, 9, 26).verschoben(0, 0, .0425), fels))
-    decke = runenfels('#3a3b40', glut=glut, gravur=('runen_deckel', (-b / 2, -t / 2 - .02), (b / 2, -t / 2 + .18), (0, 1)), staerke=2.)
+    decke = runenfels('#494a51', glut=glut, gravur=('runen_deckel', (-b / 2, -t / 2 - .02), (b / 2, -t / 2 + .18), (0, 1)), staerke=2.)
     aussen, hoehlung = steindeckel(b + .09, t + .09, .075, .25, (b * .60, .13), 4)
     tr.deckel += [(aussen.verschoben(0, 0, h + .004), decke), (hoehlung.verschoben(0, 0, h + .004), fels)]
     G, N = [], []
@@ -290,8 +290,8 @@ def runen():
 def runenkiste():
     """Runenkiste: niedrige Lade aus Mooreiche, von Ketten gehalten, die ein glimmender Runenstein auf dem Deckel verschließt. Darin Runenscherben."""
     b, t, h, hoch = .98, .66, .30, .13
-    tr = Truhe(b, t, h, 1.02, 103, '#b9a6ea', 6.)
-    w = dict(farbe='#4a3b2c', dunkel='#0e0906', grau=.12, abrieb='#8e7a60')
+    tr = Truhe(b, t, h, 1.02, 103, '#b9a6ea', 9.)
+    w = dict(farbe='#403a3a', dunkel='#0b0909', grau=.10, abrieb='#8b8178', ringe=52.)
     x_, y_ = eiche(achse=0, **w), eiche(achse=1, **w)
     ei = schmiede('#55575a', rost=.8)
     v, s = rahmenwand(b, t, h - .05, 2, .055, .05, 11)
@@ -311,7 +311,7 @@ def runenkiste():
     fass_ = drehteil([(.178, 0), (.183, .014), (.152, .026), (.130, .020)], 28)
     klauen = [rohr([(.172, 0, .005), (.180, 0, .045), (.150, 0, .090), (.112, 0, .100)], [.019, .017, .013, .005], 8, 14).gedreht('z', -13 + i * 90) for i in range(4)]
     tr.deckel.append(((fass_ + summe(klauen)).verschoben(0, 0, zo), ei))
-    tr.deckel += [(z.verschoben(0, 0, zo + .040), st) for z, st in runenstein(.160, 4, 3, '#9474e4', 2.2, '#66646c', .46)]
+    tr.deckel += [(z.verschoben(0, 0, zo + .040), st) for z, st in gedreht(runenstein(.160, 4, 3, '#9474e4', 3., '#66646c', .46), 'x', 18)]
     glied = schmiede('#6a6c6f', rost=.75)
     def lauf(sx, sy):
         P = [(sx * .13, sy * .10, zo + .022), (sx * .27, sy * t * .30, zo + .012), (sx * .335, sy * (t / 2 + .035), h + .07), (sx * .345, sy * (t / 2 + .040), h - .02), (sx * .35, sy * (t / 2 + .035), .13)]
@@ -363,7 +363,7 @@ def arkade(b, h, n, gold, grund):
 def kronen():
     """Kronentruhe: königlicher Schrein in Hausform, Goldblech über Holz, Email in Blau und Ochsenblut. Im Inneren eine Krone auf Tuch."""
     b, t, z0, h, hoch = .94, .50, .085, .47, .33
-    tr = Truhe(b, t, h, 1.05, 100, kraft=8.)
+    tr = Truhe(b, t, h, 1.05, 100, kraft=11.)
     gold, hell = altgold(), altgold('#bd8f48', '#57381a', .32)
     bild('ranken_lang', rankenwerk(b, .40, 5))
     bild('ranken_dach', rankenwerk(b, .40, 6))
@@ -518,7 +518,7 @@ def los(stufe):
     b, t = .98, .62
     fuss = (0, .03, .055, .06, .11)[stufe - 1]
     h, hoch = .36 + fuss, (.22, .24, .25, .26, .27)[stufe - 1]
-    tr = Truhe(b, t, h, a['gross'], 103, kraft=(6., 7., 8., 9., 11.)[stufe - 1])
+    tr = Truhe(b, t, h, a['gross'], 103, kraft=(8., 9., 10., 12., 14.)[stufe - 1])
     x_, y_ = eiche(achse=0, **a['holz']), eiche(achse=1, **a['holz'])
     be = a['beschlag']()
     d = .045
@@ -619,7 +619,7 @@ def los(stufe):
         2: [(beutel(.125, 2), -.26, .08, .2), (gedreht(rolle(.32, .038, 2), 'z', 16), .10, .14, 0), (gedreht(runenstein(.070, 2, 1), 'x', 22), .26, -.05, .1)],
         3: [(beutel(.125, 3), -.28, .08, .2), (gedreht(rolle(.34, .040, 3), 'z', -14), .04, .16, 0), (kelch(.19), .28, .06, .1), (gedreht(runenstein(.078, 0, 2), 'x', 22), .06, -.06, .1)],
         4: [(kelch(.21), -.26, .06, .08), (gedreht(rolle(.34, .040, 4), 'z', 14), .02, .17, 0), (gedreht(runenstein(.085, 6, 3, '#9474e4', 2.), 'x', 24), .10, -.04, .1), (beutel(.12, 4, S.leder('#46304a', '#1c101e', '#80627f')), .31, .10, .2), (gedreht([(kugel((.036, .036, .026), 8, 6), edelstein('#23113c', '#7d56b4'))], 'x', 20), -.12, -.10, .1)],
-        5: [(krone(.125, .135), .03, .06, .12), (kelch(.23), -.30, .08, .06), (gedreht(runenstein(.085, 9, 4), 'x', 26), -.13, -.08, .1), (gedreht(rolle(.30, .038, 5), 'z', -20), .28, .16, 0), (gedreht(runenstein(.078, 4, 5), 'x', 26), .24, -.06, .1), ([(kugel((.036, .036, .028), 8, 6), raute)], .12, -.13, .1), ([(kugel((.030, .030, .024), 8, 6), edelstein('#0b1628', '#2c4d78'))], -.24, -.15, .1)],
+        5: [(gedreht(krone(.130, .145), 'x', 8), .03, .06, .02), (kelch(.23), -.31, .10, .06), (gedreht(runenstein(.085, 9, 4), 'x', 26), -.13, -.08, .1), (gedreht(rolle(.30, .038, 5), 'z', -20), .28, .16, 0), (gedreht(runenstein(.078, 4, 5), 'x', 26), .24, -.06, .1), ([(kugel((.036, .036, .028), 8, 6), raute)], .12, -.13, .1), ([(kugel((.030, .030, .024), 8, 6), edelstein('#0b1628', '#2c4d78'))], -.24, -.15, .1)],
     }[stufe]
     tr.inhalt = lambda: geldlager(tr, (.03, .06, .08, .10, .13)[stufe - 1], (35, 95, 150, 190, 240)[stufe - 1], dinge, .05, (.13, .10, .085, .075, .06)[stufe - 1], saat=stufe * 10)
     tr.schatten_offen = [(0, .36, b, .08)]
@@ -638,7 +638,7 @@ def goldkiste():
     leisten = [bohle(h - .01, .026, .085, .008, 70 + i, kerben=3).gedreht('y', -90).verschoben(sx * (b / 2 - .06), sy * (t / 2 + .012), h / 2) for i, (sx, sy) in enumerate(((-1, -1), (1, -1)))]
     seitl = [bohle(h - .01, .085, .026, .008, 75 + i, kerben=3).gedreht('y', -90).verschoben(b / 2 + .012, sy * (t / 2 - .06), h / 2) for i, sy in enumerate((-1, 1))]
     tr.fest.append((summe(leisten + seitl), z_))
-    ei, gold = schmiede(rost=.8), altgold(insel=.6, dreck=.85, rauh=.32)
+    ei, gold = schmiede(rost=.8), altgold('#c4934a', '#634116', insel=.55, dreck=.75, rauh=.36)
     B_ = [band([(x, -t / 2 - .026, .02), (x, -t / 2 - .026, h + .037), (x, t / 2 + .02, h + .037)], .050, .009, (1, 0, 0), (x, 0, .2), i) for i, x in enumerate((-.17, .17))]
     N = naegel([(sx * (b / 2 - .06) + k * .02, -t / 2 - .026, z) for sx in (-1, 1) for z in (.07, .17, .28) for k in (-1, 1)], r=.011) + naegel([(b / 2 + .026, sy * (t / 2 - .06), z) for sy in (-1, 1) for z in (.07, .17, .28)], (1, 0, 0), .011)
     tr.fest.append((summe(B_) + N, ei))
@@ -647,12 +647,16 @@ def goldkiste():
     tr.fest.append(((marke + nach_aussen(kr[0])).verschoben(0, -t / 2 - .028, .185), altgold('#bd8d43', '#5a3a14', .32)))
     zd = h + .036
     H = Schuettung(b - .02, t - .02, zd, 0., 3)
-    huegel = np.exp(-(((H.X + .235) / .15) ** 2 + ((H.Y + .10) / .10) ** 2)) * .085
+    lauf = (H.X + .20) * .75 + (H.Y + .03) * .66             # Zunge aus Münzen, die nach links vorn aus dem Beutel läuft
+    quer = -(H.X + .20) * .66 + (H.Y + .03) * .75
+    huegel = np.exp(-((lauf / .125) ** 2 + (quer / .075) ** 2)) * .085
     H.H = np.maximum(H.H * 0 + zd, zd + huegel)
-    tr.fest.append((H.muenzen(75, fleck=(-.22, -.09, .085)), gold))
+    H.grund_ = zd + huegel - .006
+    kern = H.grund()
+    tr.fest += [(kern.teil(kern.v[:, 2] > zd), altgold('#4a3216', '#160d05')), (H.muenzen(95, fleck=(-.215, -.045, .075)), gold)]
     H.H[:] = zd
-    tr.fest += H.lege(gedreht(beutel(.150, 2), 'z', 30), .17, .06, .03)
-    tr.fest += [(n.gedreht('y', -62).gedreht('z', 42).verschoben(-.13, .08, zd + .105), st) for n, st in beutel(.125, 7, S.leder('#6b4a2c', '#2e1c0e', '#a07a50'), offen=True)]
+    tr.fest += H.lege(gedreht(beutel(.150, 2), 'z', 30), .19, .05, .03)
+    tr.fest += [(n.gedreht('y', -78).gedreht('z', 41).verschoben(-.055, .095, zd + .112), st) for n, st in beutel(.128, 7, S.leder('#6b4a2c', '#2e1c0e', '#a07a50'), offen=True)]
     boden = Schuettung(.70, .26, 0., 0., 9, (-.10, -t / 2 - .17))
     boden.H[:] = 0.
     tr.fest.append((boden.muenzen(15, bereich=(.95, .8)), gold))
@@ -724,7 +728,7 @@ def rechne(name, offen, fein=1, proben=24):
     bo.visible_camera = False
     if offen:
         l = bpy.data.lights.new('schein', 'POINT')
-        l.energy, l.color, l.shadow_soft_size = tr.kraft, S.hexf(tr.schein)[:3], .10
+        l.energy, l.color, l.shadow_soft_size = tr.kraft, S.hexf(tr.schein)[:3], .16
         o = bpy.data.objects.new('schein', l)
         o.location = wurzel @ Matrix.Translation(tr.lampe).to_translation()
         sc.collection.objects.link(o)

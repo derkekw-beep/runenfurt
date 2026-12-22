@@ -59,4 +59,4 @@ def szene():
     h.boden = False
     staub = dunst(saum((ORT[0], ORT[1] + .5), 1.25, .42, 9, 0, 180, saat=3) + [(1.1, .5, .15, .35), (-1.1, .5, .15, .35)], '#c8a878', 3., 1.7, .55, .6, 3)
     gruppe = [(e.fig, h, (.05, .38, .30), -8, 1.14), (k.fig, geschleudert(k, -78, 24, (140, 165), (75, 40)), (-.82, -.75, .30), 48, .85)]
-    return dict(gruppe=gruppe, stimmung='sonne', el=4, hoehe=3.0, mitte=1.32, extra=fassrest() + [(spaene(), S.holz('#9a7850')), staub], fuell=1.3, dunst=.4)
+    return dict(gruppe=gruppe, stimmung='sonne', el=4, hoehe=3.0, mitte=1.32, extra=[himmel('sonne', (.6, .55), .5, 7)] + fassrest() + [(spaene(), S.holz('#9a7850')), staub], fuell=1.3, dunst=.3)

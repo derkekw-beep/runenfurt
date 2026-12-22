@@ -125,13 +125,13 @@ def feuerberg():
     Z = 34 * V_ - 3.2 * grat * np.sin(np.pi * V_) - 3.4 * glattstufe(.93, 1., V_) * (1 + .6 * np.cos(A_ * 3))
     g = gitter(np.stack([np.cos(A_) * R, np.sin(A_) * R, Z], -1), True, False, True)
     stroeme = []
-    for w, bis, d in ((-97, .34, .62), (-88, .08, .50), (-109, .50, .42), (-74, .55, .40), (-118, .70, .34), (-92, .62, .45), (-80, .74, .36)):
+    for i_, (w, bis, d) in enumerate(((-97, .34, .62), (-86, .08, .50), (-112, .50, .42), (-74, .55, .40), (-118, .70, .34), (-92, .62, .45), (-80, .54, .36))):
         i = (np.radians(w) % TAU) / TAU * 200
         P = []
-        for t in np.linspace(.985, bis, 26):
+        for t in np.linspace(.985 if i_ < 3 else .90 - .03 * i_, bis, 26):
             j, k = int(i + 5 * np.sin(t * 9 + w) + 3 * np.sin(t * 23 + w * 3)) % 200, int(t * 59)
             P.append((np.cos(a[j]) * (R[j, k] + .1), np.sin(a[j]) * (R[j, k] + .1), Z[j, k] + .1))
-        stroeme.append(rohr(P, [d * 1.1, d, d * .75, d * .3], 6, 60))
+        stroeme.append(rohr(P, [d * .55, d, d * .75, d * .25], 6, 60))
     return [(g, S.fels('#3a3230', '#151110', 0., .12, .3)), (summe(stroeme), S.glut('#f03a08', '#ff8a30', 3.2, .5))]
 
 
@@ -152,8 +152,8 @@ def lavafall():
 
 def buehne(sc):
     """Fürs Gemälde: der Feuerberg über dem Kessel, Lavafälle, das Gerippe am anderen Ufer."""
-    licht_neu(sc, (5, 28, 12), '#ff9a58', 3.4, ('#76727c', '#4a2214', 1.15), 6., ((-8, -10, 8), '#a09cab', 1.6))
-    ding(sc, feuerberg(), (52., 112., -3.), 0, 1.3)
+    licht_neu(sc, (7, 26, 13), '#ffae80', 2.2, ('#6d6f80', '#3a1c14', 1.2), 6., ((-8, -10, 8), '#9a9cb4', 1.3))
+    ding(sc, feuerberg(), (50., 112., -3.), 0, 1.12)
     ding(sc, [(kasten(260, 150, .2), S.fels('#3a322f', '#171312', 0., .2))], (0, 99, -.4))
     st = basalt()
     n1 = lambda x, y, s: float(rauh(np.array([x]), np.array([y]), .16, s)[0])
@@ -161,22 +161,21 @@ def buehne(sc):
     rechts = lambda x, y: x > 12.6 + 1.4 * n1(0, y, 7) + max(0, y - 14) * .30 and n1(x, y, 8) > -.55
     ding(sc, [(basaltsaeulen(links, lambda x, y: 1.6 + 1.05 * np.floor(max(0, -7.0 - x) * 1.5) + 2.6 * n1(x, y, 9), .46, 3, (-14, -3, 13, 40), -.4, .28), st)])
     ding(sc, [(basaltsaeulen(rechts, lambda x, y: 1.4 + 1.1 * np.floor(max(0, x - 12.6) * 1.1) + 2.4 * n1(x, y, 12), .46, 4, (11, 24, 3, 44), -.4, .28), st)])
-    ding(sc, [(basaltsaeulen(lambda x, y: np.hypot(x + 8.3, (y + 4.8) * .8) < 1.05, lambda x, y: 2.2 + 1.5 * n1(x * 3, y * 3, 2) + 1.2 * (-7.4 - x), .28, 5, (-10, -6.6, -8, -3), -.4, .12), st)])
     # Lavafall zwischen den Säulen rechts
     ding(sc, lavafall(), (12.2, 19.4, 0), 22)
     ding(sc, [(rippen(8.5, 2.5, 9, 3), S.knochen('#9a8c7a', '#4a3c2c', '#1c120a', .3))], (6.2, 5.4, -.9), 24)
     lampe(sc, (11.4, 16.0, 2.), '#ff5a1c', 800, .8)
     for x_ in (-12, -2, 1, 9):
-        lampe(sc, (x_, 0, .5), '#ff5a18', 160, .6)
+        lampe(sc, (x_, 0, .6), '#ff4e14', 420, .6)
 
 
 def asche(r, x, y):
     r = ohne_naht(r)
-    r = rauchsaeule(r, x, y, (.700, .092), '#4a3c39', .16, .040, -.42, .95, 3, '#e8501a')
+    r = rauchsaeule(r, x, y, (.684, .138), '#3d3435', .30, .030, -.40, .95, 3, '#ff6a24')
     r = nebelband(r, x, y, .345, .030, '#a4532c', .45, 2)
-    return kraeftiger(tonung(r, '#15151c', '#eab08a', .30), 1.15, 1.12)
+    return kraeftiger(tonung(r, '#14161f', '#e6b496', .30), 1.2, 1.16)
 
 
 GEMAELDE = dict(auge=(-7.3, -12., 3.0), blick=(.6, 12., -2.5), brenn=28, belichtung=1.55,
                 himmel=('#231d22', '#b04e28'), wolken=('#18141a', '#a8603c', .62), berge=(('#4c332c', .05),),
-                dunst=('#7c4630', 16., 170., .90), sonne=(.66, .10, .13, '#ff7a34', .9), nachher=asche)
+                dunst=('#7c4630', 16., 170., .90), sonne=(.68, .138, .10, '#ff6a28', 1.0), nachher=asche)

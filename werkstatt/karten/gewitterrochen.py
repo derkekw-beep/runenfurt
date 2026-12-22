@@ -28,4 +28,4 @@ def szene():
     )
     schwinge(h, 26, 12, 12, 10)
     h.extra.update(sturm=1.0, feuer=0.8)
-    return dict(gruppe=[(e.fig, h, (-0.14, 0, 0.55), 34, 1.4)], stimmung='sturm', el=-4, hoehe=2.65, mitte=1.62, fuell=1.3)
+    return dict(gruppe=[(e.fig, h, (-0.14, 0, 0.55), 34, 1.4)], stimmung='sturm', el=-4, hoehe=2.25, mitte=1.70, fuell=2.2, glanz=1.7, belichtung=1.3)

@@ -54,5 +54,5 @@ def szene():
               (k.fig, geschleudert(k, -140, -20, (120, 160), (40, 80)), (.85, 1.0, 1.95), -40, .95),
               (g.fig, geschleudert(g, 60, -20, (150, 150), (20, 60)), (-.60, 1.2, 2.75), 150, .9),
               (k.fig, geschleudert(k, -95, 30, (100, 170), (75, 30)), (.55, .55, .35), 30, .95)]
-    return dict(gruppe=gruppe, stimmung='orkan', el=1, hoehe=4.3, mitte=1.95, fuell=.6, dunst=.35, glanz=1.1,
-                extra=[schlauch, decke, fuss, (faeden(70, .035, 3), schleier('#c2b68e', .6)), (faeden(40, .05, 4, .95), schleier('#2c2a24', .7))] + treibgut())
+    return dict(gruppe=gruppe, stimmung='orkan', el=1, hoehe=4.3, mitte=1.95, fuell=.6, dunst=.25, glanz=1.1,
+                extra=[himmel('orkan', (.5, .30), .6, 2), schlauch, decke, fuss, (faeden(70, .035, 3), schleier('#c2b68e', .6)), (faeden(40, .05, 4, .95), schleier('#2c2a24', .7))] + treibgut())

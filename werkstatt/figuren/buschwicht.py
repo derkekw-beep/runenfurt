@@ -49,7 +49,7 @@ def bau():
     f = fig.h / 1.3
     hose(fig, S.leder('#33291c', boden=.12), .014, 1.25)
     hemd(fig, S.tuch('#4a4430', '#1f1c12', boden=.1), .012, .9, .50)
-    fig.teil('rock', fig.rock(.60, .33, weite=.10, falten=8, zipfel=.13, ab=.030, nu=70), S.tuch(team='haupt'), schwung=wehen(.03))
+    fig.teil('rock', fig.rock(.60, .33, weite=.10, falten=8, zipfel=.13, ab=.030, nu=70), S.tuch(team='haupt'), schwung=ueber_bein(fig, .03))
     fig.teil('gurt', fig.guertel(.575, .05, ab=.036), S.leder('#2a1c12'))
     halstuch(fig, tief=.11, spitze=.12, ab=.026)
     gugel(fig, S.tuch(team='haupt'))
@@ -71,4 +71,4 @@ def bau():
         nach.greif(q, (.62, -.50, -.34), (.9, .1, .5), pol=(1, .4, .2))
     schleichen = Haltung(ruhe).rumpf(56).kopf(-50)
     gang = A.gehen(schleichen, 38, 64, vorlage=2, wiegen=6, beuge=66, dreh=12, seit=14, rahmen=.14)
-    return Einheit(fig, 1.40, satz(ruhe, gang, (A.folge((0, ruhe), (1, hoch)), A.folge((0, hoch), (.36, tief), (.48, tief), (.70, nach), (1, misch(nach, ruhe, .7)))), tod(fig, ruhe, 'vorn', 0), (4, 6, 4, 6, 6)), schritt=.60)
+    return Einheit(fig, 1.40, satz(ruhe, gang, (A.folge((0, ruhe), (1, hoch)), A.folge((0, hoch), (.36, tief), (.48, tief), (.70, nach), (1, misch(nach, ruhe, .7)))), tod(fig, ruhe, 'vorn', 72), (4, 6, 4, 6, 6)), schritt=.60)

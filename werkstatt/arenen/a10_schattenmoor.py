@@ -2,7 +2,7 @@
 from kit.arena import _netz, _ob
 from figuren.teile_arenen2 import *
 
-BELICHTUNG = 1.32
+BELICHTUNG = 1.48
 RINDE = ('#5a5348', '#26211b')
 
 
@@ -87,7 +87,7 @@ def bau(sc):
     tageslicht(sc, '#e2e6c4', 3.4, (-9, -7, 15), 9., ('#8d9c90', '#3c3d2c', 1.1), ('#a8c4b0', .7))
     z = gelaende(sc, hoehe, zonen, [
         lage('aerial_grass_rock', 8., '#9a9470', .86, .45, .8, .9),
-        lage('brown_mud_03', 4., '#b39c80', 1.25, .7, 1., .5),
+        lage('brown_mud_03', 4., '#aa9c86', 1.30, .42, 1., .5),
         lage('mud_forest', 3.6, '#9c9478', 1.5, .5, 1., .45),
         lage('mossy_rock', 4., '#a5a48e', .95, .35, .9)], bruch=.75, bruchskala=1.5)
     wasser(sc, '#090c09', '#1b2014', art='sumpf', halb=26., hoehe=-.24)
@@ -173,10 +173,10 @@ def buehne(sc):
     P = [(x, y, -.1) for x, y in zip(rg.uniform(-26, 26, 46), rg.uniform(27, 74, 46)) if abs(x - 1) > 3.5 + (y - 27) * .10]
     streue(sc, baeume, P, (.8, 1.7), 6, 4)
     # Die große Eiche mit den Käfigen, riesig, hinter dem Bergfried
-    eiche = gestellt(flechtenbaum(23, 21., 1.45, .72, 6, 900), (2.2, 31, -.2), 1., 70)
+    eiche = gestellt(flechtenbaum(23, 20., 1.5, .85, 6, 900), (2.2, 31, -.2), 1., 70)
     ding(sc, eiche)
     v = eiche[0][0].v
-    for i, (x, tief) in enumerate(((-3.4, 3.6), (6.6, 2.6), (8.8, 4.4))):
+    for i, (x, tief) in enumerate(((-2.8, 3.2), (5.8, 2.6), (3.6, 4.4))):
         nah = v[(np.abs(v[:, 0] - x) < .5) & (v[:, 2] > 8) & (v[:, 1] < 33)]
         a = nah[np.argmin(nah[:, 2])] if len(nah) else np.array([x, 31, 12.])
         ding(sc, gestellt(kaefig(i), (0, 0, 0), 1.7), (a[0], a[1], a[2] - tief - 1.8))

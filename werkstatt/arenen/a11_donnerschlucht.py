@@ -149,7 +149,7 @@ SPITZE = (4.2, 43., 23.2)       # Hier schlägt der Blitz ein
 def gewitter(r, x, y):
     ziel = bildort(GEMAELDE, SPITZE)
     r = tonung(himmelskante(r), '#0a1430', '#a4c0f0', .50)
-    r = blitz(r, x, y, (.33, -.02), ziel, 5, .0014, aeste=7, hof=.045)
+    r = blitz(r, x, y, (.33, -.02), ziel, 5, .0011, aeste=7, hof=.045)
     return blitz(r, x, y, (.80, -.02), (.87, .16), 8, .0006, aeste=3, hof=.03, kraft=.5)
 
 

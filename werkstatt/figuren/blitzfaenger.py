@@ -19,9 +19,10 @@ def blitzstab(cu, holz, porzellan):
 
 
 def bau():
-    zuege = Gesicht().wangen(1.15, .9).braue(.7, .7).nase(.35, -.15, .30).kinn(.4, -.1, .5).mund(-.2, 0, .8)
+    zuege = Gesicht().wangen(1.15, .9).braue(.7, .7).nase(.35, -.15, .30).kinn(.4, -.1, .5).mund(-.2, -.2, 1.6)
     fig = Mensch('mann', hoehe=1.88, haut=S.haut('#a98a78', '#85584c', '#4f3a34', .4, .5, falten=.55), formen=zuege, masse={'kopf': (1.18, 1.10), 'hals': (1.1, .9), 'hand': 1.38, 'oarm': (1.05, .98), 'uarm': (1.06, 1.), 'brust': (1., .98), 'bauch': (1., .92), 'schluessel': (1.02, 1.), 'oschenkel': (.98, .95), 'uschenkel': (.98, 1.), 'fuss': 1.18})
     f = fig.h / 1.8
+    bemalen(fig, [((.36, -.90, -.12), (.32, .5, .20), '#2c1c1a', .8), ((.68, -.6, -.60), (.24, .5, .34), '#4a302a', .5)])
     fig.teil('augen', fig.augen, S.auge('#b8c8ff', '#c8c4c0', 1.6))
     cu = kupfer()
     leder = S.leder('#3a2c24', '#17100c')

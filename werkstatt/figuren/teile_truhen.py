@@ -24,9 +24,10 @@ def _abrieb(b, r, skala, von=.42, bis=.62):
 
 
 @S._merk
-def eiche(farbe='#6f4d30', dunkel='#2b1a0e', grau=.25, achse=0, ringe=34., mitte=None, abrieb='#a98960', dreck=.85, schlamm=.10, glanz=0.):
+def eiche(farbe='#6f4d30', dunkel='#2b1a0e', grau=.25, achse=0, ringe=34., mitte=None, abrieb='#a98960', dreck=.85, schlamm=.10, glanz=0., borke=None):
     """Altes Holz als räumliche Maserung: Jahresringe um die Faserachse, Fasern, Trockenrisse, Flecken, Dreck.
-    Jedes Brett (Insel des Netzes) bekommt einen eigenen Ausschnitt und Ton. mitte: Lage des Marks für ganze Stämme."""
+    Jedes Brett (Insel des Netzes) bekommt einen eigenen Ausschnitt und Ton. mitte: Lage des Marks für ganze Stämme;
+    borke = (y, z, Radius): außerhalb davon sitzen noch Rindenreste (nur Faser in x)."""
     b = S.Bau('eiche')
     wurf = b.n('ShaderNodeTexWhiteNoise', {'W': b.n('ShaderNodeNewGeometry').outputs['Random Per Island']}, noise_dimensions='1D')
     if mitte is None:
@@ -48,6 +49,10 @@ def eiche(farbe='#6f4d30', dunkel='#2b1a0e', grau=.25, achse=0, ringe=34., mitte
     streck[achse] = 1.5
     spalt = b.rausch(1., 2, .5, .4, b.n('ShaderNodeMapping', {0: p, 3: tuple(streck)}).outputs[0])
     riss = b.math('MULTIPLY', b.stufe(b.math('ABSOLUTE', b.math('SUBTRACT', spalt, .5)), .022, .004), b.stufe(b.rausch(3.3, 3), .50, .60))
+    if mitte is not None:   # Trockenrisse, die vom Mark nach außen laufen
+        kluft = b.rausch(1., 2, .5, 0., b.n('ShaderNodeCombineXYZ', {0: b.math('MULTIPLY', b.math('ARCTAN2', u, v), 3.1), 1: b.math('MULTIPLY', xyz[achse], .9)}).outputs[0])
+        spalt_ = b.math('MULTIPLY', b.stufe(b.math('ABSOLUTE', b.math('SUBTRACT', kluft, .5)), .030, .010), b.stufe(radius, .06, .20))
+        riss = b.math('MAXIMUM', riss, spalt_)
     c = b.misch(b.math('MULTIPLY', spaet, .62), farbe, dunkel)
     c = b.misch(b.math('MULTIPLY', b.stufe(faser, .44, .72), .50), c, dunkel)
     c = b.misch(b.math('MULTIPLY', wurf.outputs['Value'], .42), c, dunkel)
@@ -55,8 +60,15 @@ def eiche(farbe='#6f4d30', dunkel='#2b1a0e', grau=.25, achse=0, ringe=34., mitte
     c = b.misch(b.stufe(b.rausch(3.1, 6, .7), .54, .74, 0., .60), c, '#170e08')
     c = b.misch(b.math('MULTIPLY', _abrieb(b, .014, 13.), .80), c, abrieb)
     c = b.misch(riss, c, '#080503')
-    c = S._schmutz(b, c, '#0e0805', dreck, .07, schlamm)
     hoehe = b.math('SUBTRACT', b.math('ADD', faser, b.math('MULTIPLY', spaet, .55)), b.math('MULTIPLY', riss, 2.2))
+    if borke:
+        ax = _achsen(b, _vektor(b, 'SUBTRACT', b.ort(), (0, borke[0], borke[1])))
+        weit = b.math('SQRT', b.math('ADD', b.math('MULTIPLY', ax[1], ax[1]), b.math('MULTIPLY', ax[2], ax[2])))
+        rinde = b.math('MULTIPLY', b.stufe(weit, borke[2] - .012, borke[2] - .004), b.stufe(b.rausch(2.7, 7, .66), .49, .53))
+        grat = b.stufe(b.zellen(1., 'DISTANCE_TO_EDGE', 0, b.n('ShaderNodeMapping', {0: q, 3: (7., 21., 21.)}).outputs[0]), .0, .22)
+        c = b.misch(rinde, c, b.misch(grat, '#120d09', b.misch(b.rausch(30, 5), '#3a2d22', '#6e6353')))
+        hoehe = b.math('ADD', hoehe, b.math('MULTIPLY', rinde, b.math('ADD', .8, b.math('MULTIPLY', grat, 2.6))))
+    c = S._schmutz(b, c, '#0e0805', dreck, .07, schlamm)
     return b.fertig(c, b.math('SUBTRACT', .84, b.math('MULTIPLY', spaet, .12)), relief=hoehe, relief_staerke=.55, relief_weit=.007, glanz=glanz or None)
 
 
@@ -225,8 +237,8 @@ RUNEN = [   # Striche im Kästchen 0…1 (x nach rechts, y nach oben)
 ]
 
 
-def runenzeile(b, h, folge, hoch=.56, dichte=640, rand=True, strich=.030):
-    """Tiefenbild einer Tafel b × h mit einer Zeile eingemeißelter Runen (None = Lücke) zwischen zwei Rillen."""
+def runenzeile(b, h, folge, hoch=.56, dichte=640, rand=True, strich=.030, einzug=0.):
+    """Tiefenbild einer Tafel b × h mit einer Zeile eingemeißelter Runen (None = Lücke) zwischen zwei Rillen. einzug: freier Rand links und rechts."""
     im = Image.new('L', (int(b * dichte), int(h * dichte)))
     z = ImageDraw.Draw(im)
     breit = max(3, int(strich * h * dichte * 1.6))
@@ -234,12 +246,12 @@ def runenzeile(b, h, folge, hoch=.56, dichte=640, rand=True, strich=.030):
     if rand:
         for y in (.10, .90):
             z.line([(0, H * y), (W, H * y)], 255, max(2, breit * 2 // 3))
-    zelle = W / len(folge)
+    zelle = (W - 2 * einzug * dichte) / len(folge)
     gh = hoch * H
     for i, r in enumerate(folge):
         if r is None:
             continue
-        x0 = (i + .5) * zelle - gh * .31
+        x0 = einzug * dichte + (i + .5) * zelle - gh * .31
         for x, y, u, v in RUNEN[r]:
             a, e = (x0 + x * gh * .62, H / 2 + gh * (.5 - y)), (x0 + u * gh * .62, H / 2 + gh * (.5 - v))
             z.line([a, e], 255, breit)
@@ -442,7 +454,7 @@ def seil(punkte, r=.016, gang=46., laengs=None, saat=0):
     ring_ = N.v[:15 * m].reshape(15, m, 3)
     a = np.arange(15)[:, None] / 15 * TAU
     lauf = np.linspace(0, s, m)[None, :]
-    k = 1 + .26 * np.cos(3 * (a - lauf * gang)) + .05 * np.cos(9 * (a - lauf * gang))
+    k = 1 + .17 * np.cos(3 * (a - lauf * gang)) + .05 * np.cos(9 * (a - lauf * gang))
     N.v[:15 * m] = (Q[None] + (ring_ - Q[None]) * k[..., None]).reshape(-1, 3)
     return N
 
@@ -551,7 +563,8 @@ class Schuettung:
         s.y = np.linspace(-t / 2, t / 2, int(t / res))
         s.X, s.Y = np.meshgrid(s.x, s.y, indexing='ij')
         p = np.stack([s.X, s.Y, s.X * 0], -1).reshape(-1, 3)
-        huegel = (1 - np.abs(s.X * 2 / b) ** 3) * (1 - np.abs(s.Y * 2 / t) ** 3)
+        rand = np.minimum(b / 2 - np.abs(s.X), t / 2 - np.abs(s.Y))    # flache Böschung, sonst rutscht dort alles ab
+        huegel = np.clip(rand / max(.10, hoch * 1.5), 0, 1) ** .85
         s.H = z + hoch * huegel + fraktal(p, 5., 3, saat).reshape(s.X.shape) * .02
         s.grund_ = s.H.copy()
         s.frei = np.ones(s.H.shape, bool)    # wo Münzen liegen bleiben (nicht auf Beuteln und Rollen)
@@ -592,10 +605,11 @@ class Schuettung:
                 continue
             A = np.c_[s.X[m] - x, s.Y[m] - y, np.ones(m.sum())]
             q = np.linalg.lstsq(A, s.H[m], rcond=None)[0]
-            if np.hypot(q[0], q[1]) > steil:
+            hang = np.hypot(q[0], q[1])
+            if hang > steil:
                 continue
-            q[:2] += s.rg.normal(size=2) * .10
-            q[2] += (s.H[m] - A @ q).max() * .75
+            q[:2] = q[:2] * min(1, .55 / max(hang, 1e-6)) + s.rg.normal(size=2) * .09
+            q[2] += np.percentile(s.H[m] - A @ q, 72)
             s.H[m] = np.maximum(s.H[m], A @ q + d * .9)
             nn = norm(np.array([-q[0], -q[1], 1.]))
             c = muenze(r * s.rg.uniform(.86, 1.08), d, s.saat * 1000 + k).gedreht('z', s.rg.uniform(0, 360))

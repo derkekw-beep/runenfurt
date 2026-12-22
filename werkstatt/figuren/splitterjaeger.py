@@ -8,7 +8,8 @@ def trichterbuechse():
     lauf = drehteil([(0, .06), (.034, .06), (.034, .20), (.029, .24), (.027, .44), (.034, .54), (.055, .61), (.082, .645), (.086, .655), (.076, .655), (.050, .60), (.026, .52), (0, .50)], 20, deckel=False).verschoben(0, -.034, 0)
     ringe = sum((ring(r, .006, 20, 6, 1.6).verschoben(0, -.034, z) for z, r in ((.215, .035), (.455, .029), (.555, .040), (.60, .053))), LEER)
     schaft = rohr([(0, .075, -.40), (0, .055, -.26), (0, .010, -.09), (0, 0, .06), (0, -.002, .22), (0, -.006, .40)], [.050, .046, .031, .031, .031, .022], 10, 24, quer=.82, auf=(0, 1, 0)) + kasten(.056, .135, .06, .016).verschoben(0, .078, -.40)
-    schloss = kasten(.012, .05, .15, .004).verschoben(.032, -.004, .08) + rohr([(.040, .0, .04), (.044, -.050, .01), (.040, -.085, .045), (.040, -.082, .075)], [.009, .008, .007, .006], 6, 12) + kasten(.022, .035, .030, .005).verschoben(.038, -.035, .115) + kasten(.018, .008, .045, .002).gedreht('x', -20).verschoben(.038, -.070, .115)
+    hahn = rohr([(.040, .0, .04), (.044, -.050, .01), (.040, -.085, .045), (.040, -.082, .075)], [.009, .008, .007, .006], 6, 12)
+    schloss = hahn + kasten(.012, .05, .15, .004).verschoben(.032, -.004, .08) + kasten(.022, .035, .030, .005).verschoben(.038, -.035, .115) + kasten(.018, .008, .045, .002).gedreht('x', -20).verschoben(.038, -.070, .115)
     abzug = rohr([(0, .034, .07), (0, .070, .03), (0, .060, -.05)], .007, 6, 10)
     schnur = sum((ring(.034, .006, 16, 6).skaliert(.95, 1.35, 1).verschoben(0, -.014, .30 + .012 * i) for i in range(4)), LEER)
     return [('lauf', lauf, messing), ('ringe', ringe + schloss + abzug, eisen), ('schaft', schaft, holz), ('schnur', schnur, S.leder('#2a1c12')), ('muendung', kugel((.066, .066, .004), 16, 6, (0, -.034, .630)), S.glatt('#060504', .95))]
@@ -36,7 +37,7 @@ def fellmuetze(fig, fell):
     n = (rand + klappen + kappe).skaliert(*h).verschoben(*m)
     n.w = fig.w_starr(len(n.v), 'kopf')
     fig.teil('muetze', n, fell)
-    pelz(fig, n, fell, .055, 560, (0, .5, -.5), .0115, stehen=.9, name='muetze_haar')
+    pelz(fig, n, fell, .055, 430, (0, .5, -.5), .0128, stehen=.9, name='muetze_haar')
 
 
 def bau():
@@ -46,7 +47,7 @@ def bau():
     nur_haut(fig, *KOPF, *HAENDE)
     fig.teil('augen', fig.augen, S.auge('#6f8790', '#bfb3a0'))
     grau = S.haar('#8d8880', '#cfcabc')
-    haare(fig, grau, .30, .0125, 480, 'unten', 'bart', krause=.30, schwer=.65)
+    haare(fig, grau, .30, .0132, 400, 'unten', 'bart', krause=.30, schwer=.65)
     haare(fig, grau, .12, .0100, 120, 'unten', 'schnauz', krause=.25, schwer=.9)
     brauen(fig, grau, .10, .05, .0060, 150, .036, .05)
     fell = S.fell('#4b3a2a', '#947a58', '#1b120b')
@@ -58,7 +59,7 @@ def bau():
         k = 'uschenkel.' + q
         n = fig.huelle((fig.g(k) > .4) & (fig.laengs(k) > .22) & (fig.laengs(k) < .78), .036, .010, 8)
         fig.teil('gamasche.' + q, n, fell)
-        pelz(fig, n, fell, .042, 200, (0, .1, -1), .0095, name='gamasche_haar.' + q)
+        pelz(fig, n, fell, .042, 140, (0, .1, -1), .0108, name='gamasche_haar.' + q)
     wadenwickel(fig, S.leder('#2e1f14'), .26, .80, 4, .050)
 
     # Schwerer Mantel in Teamfarbe mit Pelzkragen, Pelzsaum und Pelzstulpen
@@ -68,14 +69,14 @@ def bau():
     fig.teil('schoss', schoss, mantel, schwung=wehen(.02))
     saum = schoss.teil(schoss.v[:, 2] < fig.z(.315)).aufgeblasen(.010)
     fig.teil('saum', saum, fell, schwung=None)
-    pelz(fig, saum, fell, .050, 320, (0, 0, -1), .0110, name='saum_haar')
+    pelz(fig, saum, fell, .050, 240, (0, 0, -1), .0124, name='saum_haar')
     for q in 'LR':
         k = 'uarm.' + q
         n = fig.huelle((fig.g(k) > .4) & (fig.laengs(k) > .62) & (fig.laengs(k) < .98), .046, .012, 6)
         fig.teil('stulpe.' + q, n, fell)
-        pelz(fig, n, fell, .040, 170, richt(*fig.G[k]), .0090, name='stulpe_haar.' + q)
+        pelz(fig, n, fell, .040, 115, richt(*fig.G[k]), .0104, name='stulpe_haar.' + q)
     kragen = schulterkragen(fig, fell, .87, .715, .055, .058, 6, 0, 0, .8, 'pelzkragen', .016, nu=72)
-    pelz(fig, kragen.netz, fell, .095, 800, (0, .15, -1), .0130, stehen=.75, name='kragen_haar')
+    pelz(fig, kragen.netz, fell, .095, 560, (0, .15, -1), .0148, stehen=.75, name='kragen_haar')
     fellmuetze(fig, fell)
     fig.teil('gurt', fig.guertel(.595, .070, ab=.070), S.leder('#2c1d13'))
     trage(fig, 'huefte', [('schnalle', kasten(.10, .020, .085, .010), S.bronze())], koerperpunkt(fig, 0, .595, .088))
@@ -86,9 +87,11 @@ def bau():
         n = balg(.15 * k, .46 * k).matrix(rot('z', w) @ rot('x', -10), koerperpunkt(fig, w, .59, .105))
         n.w = fig._rockgewicht(n.v, fig.z(.59), fig.z(.30), .7)
         fig.teil(f'balg{w}', n, st)
-        pelz(fig, n, st, .038, 200, (0, 0, -1), .0085, name=f'balg_haar{w}')
+        pelz(fig, n, st, .038, 130, (0, 0, -1), .0098, name=f'balg_haar{w}')
     riemen(fig, (.085, .81), (-.10, .61), S.leder('#5a3c26'), .052, .012, .072)
-    trage(fig, 'brust', [('fangeisen', fangeisen(.155), S.eisen('#6e6c6a', '#2e2a28', rost=1.)), ('eisenkette', sum((ring(.020, .005, 10, 5).skaliert(.8, 1.3, 1).gedreht('x', 90).gedreht('z', 90 * (i % 2)).verschoben(.02 * np.sin(i), .0, -.19 - .040 * i) for i in range(7)), LEER), S.eisen(rost=1.))], v3(0, .245, .735 * fig.h), 1.15, rot('z', 180) @ rot('y', 25) @ rot('x', 10))
+    glied = ring(.020, .005, 10, 5).skaliert(.8, 1.3, 1).gedreht('x', 90)
+    kette = sum((glied.gedreht('z', 90 * (i % 2)).verschoben(.02 * np.sin(i), 0, -.19 - .040 * i) for i in range(7)), LEER)
+    trage(fig, 'brust', [('fangeisen', fangeisen(.155), S.eisen('#6e6c6a', '#2e2a28', rost=1.)), ('eisenkette', kette, S.eisen(rost=1.))], v3(0, .245, .735 * fig.h), 1.15, rot('z', 180) @ rot('y', 25) @ rot('x', 10))
     horn = rohr([(0, 0, 0), (.03, -.01, -.09), (.10, -.01, -.16), (.20, 0, -.15)], [.042, .036, .024, .008], 12, 18)
     trage(fig, 'huefte', [('horn', horn, S.knochen('#9c8a66', '#4a3820')), ('hornring', ring(.042, .007, 18, 6), S.bronze())], koerperpunkt(fig, -58, .63, .105), 1.2, rot('z', 230))
     fuehre(fig, 'R', trichterbuechse(), 1.62)

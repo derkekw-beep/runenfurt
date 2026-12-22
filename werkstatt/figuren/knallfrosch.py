@@ -1,4 +1,4 @@
-"""Raketengoblin: rußig, Lederkappe mit hochgeklapptem Schutzblech, eisenbeschlagenes Abschussrohr auf der Schulter, Raketenbündel im Tragkorb."""
+"""Raketengoblin: rußig, Lederkappe mit Stirneisen und Nackenleder, eisenbeschlagenes Abschussrohr auf der Schulter, Raketenbündel im Tragkorb."""
 from kit import *
 from figuren.teile_f import *
 
@@ -13,18 +13,17 @@ def rakete(l=.30, r=.042, stab=.50):
 
 
 def schutzkappe(fig):
-    """Lederkappe mit Ohrlöchern und hochgeklapptem Blechvisier."""
+    """Versengte Lederkappe mit genietetem Stirneisen und Nackenleder gegen den Feuerstrahl."""
     m, h = kopfmass(fig)
-    schale = drehteil([(1.06, -.12), (1.08, .05), (1.02, .40), (.84, .72), (.50, .96), (.02, 1.08)], 30, deckel=False).verdickt(.06)
-    naht = sum((rohr(np.array([(1.08 * np.sin(p) * np.cos(a), 1.08 * np.sin(p) * np.sin(a), 1.10 * np.cos(p)) for p in np.linspace(0, 1.55, 14)]), .035, 5) for a in np.radians((0, 90, 180, 270))), LEER)
-    b = np.linspace(-1, 1, 15)
-    visier = gitter(np.array([[(1.02 * np.sin(x * 1.05), -1.12 * np.cos(x * 1.05), z) for z in (-.42, -.15, .12, .40)] for x in b])).verdickt(.06)
-    schlitz = kasten(1.0, .12, .10, .02).verschoben(0, -1.10, .02)
-    niete = sum((kugel(.045, 7, 5, (1.05 * np.sin(x * 1.05), -1.15 * np.cos(x * 1.05), z)) for x in np.linspace(-.92, .92, 7) for z in (-.33, .31)), LEER)
-    hoch = lambda n: n.verschoben(0, 0, .30).gedreht('x', -48).verschoben(0, -.05, .28)
-    seil = ring(1.08, .055, 34, 6, 1.6).verschoben(0, 0, -.06)
-    for n, z, st in (('kappe', schale, S.leder('#4a3120', '#1f130b')), ('naht', naht + seil, S.leder('#2a1c12')), ('visier', hoch(visier), S.eisen(rost=.9, dunkel='#2c2a28')), ('schlitz', hoch(schlitz), S.glatt('#080706', .9)), ('visierniete', hoch(niete), S.eisen(rost=.5))):
-        fig.starr(n, z.gedreht('x', -15).verschoben(0, .03, .07).skaliert(*(h * (1.10, 1.08, 1.02))).verschoben(*m), 'kopf', st)
+    kappe(fig, S.leder('#4a3120', '#1f130b'), S.leder('#2a1c12'), 1.08, -15)
+    w = np.linspace(-62, 62, 25)
+    eisen_ = gitter(np.array([[(1.13 * np.sin(np.radians(x)), -1.13 * np.cos(np.radians(x)), z) for z in (-.10, .04, .17 + .16 * np.cos(np.radians(x * 1.45)) ** 2)] for x in w])).verdickt(.05)
+    niete = sum((kugel(.045, 7, 5, (1.18 * np.sin(np.radians(x)), -1.18 * np.cos(np.radians(x)), .05)) for x in np.linspace(-54, 54, 7)), LEER)
+    a, t = np.linspace(112, 248, 30), np.linspace(0, 1, 9)
+    falte = lambda x, u: 1.10 + .34 * u + .05 * u * np.sin(np.radians(x) * 11)
+    nacken = gitter(np.array([[(falte(x, u) * np.sin(np.radians(x)), -falte(x, u) * np.cos(np.radians(x)), -.05 - (1.02 + .10 * np.sin(x * .9)) * u) for u in t] for x in a])).verdickt(.045)
+    for n, z, st in (('stirneisen', eisen_.gedreht('x', -15), S.eisen(rost=.9, dunkel='#2c2a28')), ('stirnniete', niete.gedreht('x', -15), S.eisen(rost=.4)), ('nackenleder', nacken, S.leder('#54402a', '#1a100a'))):
+        fig.starr(n, z.skaliert(*(h * 1.08)).verschoben(*m), 'kopf', st)
 
 
 def bau():
@@ -35,7 +34,7 @@ def bau():
     hose(fig, S.leder('#3f2e20', boden=.14), .016, 1.55)
     hemd(fig, S.leder('#54402a', '#221509'), .014, .55, .52)
     for nm, bogen, tief in (('schurz', (-52, 52), .31), ('schurz_h', (128, 232), .30)):
-        fig.teil(nm, fig.rock(.60, tief, weite=.09, falten=5, zipfel=.05, bogen=bogen, nu=34, ab=.034), S.tuch(team='haupt'), schwung=wehen(.025))
+        fig.teil(nm, fig.rock(.60, tief, weite=.09, falten=5, zipfel=.05, bogen=bogen, nu=34, ab=.034), S.tuch(team='haupt'), schwung=ueber_bein(fig, .025))
     fig.teil('gurt', fig.guertel(.585, .055, ab=.040), S.leder('#33221a'))
     lederriemen(fig, 'L', breite=.05, ab=.034)
     for q in 'LR':

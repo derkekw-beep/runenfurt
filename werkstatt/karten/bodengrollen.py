@@ -38,5 +38,5 @@ def szene():
     gruppe = [(r.fig, wankt, (.92, .15, .0), -26, .92),
               (k.fig, geschleudert(k, -40, 20, (165, 130), (60, 20)), (-.30, -.25, -.12), 30, .92),
               (k.fig, geduckt(k, 'L'), (-1.12, .55, .0), 34, .92)]
-    return gehoben(3., gruppe, [(feld, erde), (quader, S.fels('#8a7a68', '#45382c')), staub, tief] + turm(), 1.02, [((-.1, .8, -1.6), '#ff8a48', 40, .4)],
-                   stimmung='beben', el=22, hoehe=4.5, dunst=.4)
+    return gehoben(3., gruppe, [himmel('beben', (.6, .8), .5, 4), (feld, erde), (quader, S.fels('#8a7a68', '#45382c')), staub, tief] + turm(), 1.02, [((-.1, .8, -1.6), '#ff8a48', 40, .4)],
+                   stimmung='beben', el=22, hoehe=4.5, dunst=.25)

@@ -48,7 +48,7 @@ def bau():
 
     # Eiserner Halsring mit abgerissener Kette
     a, b = fig.G['hals']
-    ax, mitte = richt(a, b), a + (b - a) * .10
+    mitte = a + (b - a) * .10
     hals = np.percentile(np.hypot(*(fig.koerper.v[(fig.g('hals') > .6)] - mitte)[:, :2].T), 70)
     halsring = ring(hals * 1.22, .021, 44, 10, 1.7).skaliert(1.02, 1.10, 1) + kasten(.055, .050, .060, .010).verschoben(0, -hals * 1.36, 0) + sum((ring(.024, .0075, 12, 6).skaliert(.8, 1.35, 1).gedreht('x', 90).gedreht('z', 90 * (i % 2)).verschoben(0, -hals * 1.42 - .012, -.045 - .048 * i) for i in range(5)), LEER)
     fig.starr('halsring', halsring.gedreht('x', 12).verschoben(*mitte), {'hals': .5, 'brust': .5}, S.eisen('#8a8782', '#3f3b38', rost=.7))

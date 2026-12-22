@@ -32,9 +32,9 @@ def bau():
     fig.teil('gurt', fig.guertel(.598, .070, .018, ab=.046), dunkel)
     # Kopf: weiße Büschel, die der Strom in alle Richtungen treibt
     haar = S.haar('#a9a498', '#dcd8cc')
-    schopf(fig, haar, lambda q: (q[:, 2] > -.50) & (q[:, 2] < .38) & (q[:, 1] > .05), .20, .0050, 620, (0, .6, .5), .05, .45, 1.1, 1, 'haarkranz', 46)
+    schopf(fig, haar, lambda q: (q[:, 2] > -.50) & (q[:, 2] < .38) & (q[:, 1] > .05), .15, .0042, 620, (0, .8, .25), .25, .18, .55, 1, 'haarkranz', 30)
     schopf(fig, haar, BRAUEN, .075, .0045, 130, (0, -.3, 1), .05, .4, .5, 2, 'brauen', 12)
-    schopf(fig, haar, lambda q: (np.abs(q[:, 0]) < .55) & (q[:, 2] < -.88) & (q[:, 1] < -.35), .11, .0045, 200, (0, -.3, -1), .3, .5, .5, 4, 'kinnhaar', 16)
+    schopf(fig, haar, lambda q: (np.abs(q[:, 0]) < .55) & (q[:, 2] < -.88) & (q[:, 1] < -.35), .12, .0042, 200, (0, -.3, -1), .4, .22, .4, 4, 'kinnhaar', 9)
     # Rückengestell: Rahmen, zwei Spulen mit Kugeln, Sammelkasten; alles starr an der Brust
     b0 = fig.G['brust'][0] + (0, .235 * f, -.06 * f)
     teile = []

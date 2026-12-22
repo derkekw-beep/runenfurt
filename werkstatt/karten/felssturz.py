@@ -15,4 +15,4 @@ def szene():
     gruppe = [(r.fig, geduckt(r), (-.66, -.35), 26, .86),
               (k.fig, geschleudert(k, -70), (.95, .10, .75), -30, .95),
               (k.fig, geschleudert(k, -100, -30, (100, 160), (20, 80)), (-1.0, .9, 1.55), 50, .9)]
-    return dict(gruppe=gruppe, stimmung='fels', el=1, hoehe=3.8, mitte=1.62, extra=[(fels, st), (brocken, st), (aufwurf, erde), staub, bahn], fuell=1.1, dunst=.35)
+    return dict(gruppe=gruppe, stimmung='fels', el=1, hoehe=3.8, mitte=1.62, extra=[himmel('fels', (.75, .75), .55, 1), (fels, st), (brocken, st), (aufwurf, erde), staub, bahn], fuell=1.1, dunst=.25)

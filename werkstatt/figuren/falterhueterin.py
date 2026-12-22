@@ -6,7 +6,7 @@ from figuren.teile_e import *
 
 def rapier(eis, griff_):
     """Langer Stoßdegen mit Glocke und geschwungenen Bügeln."""
-    klinge_ = klinge(1.02, .050, .014, .10, 16, verjuengung=.55).verschoben(0, 0, .06)
+    klinge_ = klinge(1.02, .052, .024, .10, 16, verjuengung=.55).verschoben(0, 0, .06)
     glocke = drehteil([(.018, .070), (.050, .062), (.066, .044), (.070, .030)], 24, deckel=False).verdickt(.004)
     buegel = LEER
     for a in (0, 90):
@@ -18,9 +18,10 @@ def rapier(eis, griff_):
 
 
 def bau():
-    zuege = Gesicht().wangen(.85, .95).braue(.2, .75).nase(.12, -.25, .15).kinn(.15, -.35, .15).mund(.05, 0, .35)
+    zuege = Gesicht().wangen(.85, .95).braue(.2, .75).nase(.12, -.25, .15).kinn(.15, -.35, .15).mund(.05, -.3, 1.5)
     fig = Mensch('frau', hoehe=1.80, haut=S.haut('#c9bfb6', '#a08a90', '#6d6068', .22, .30, falten=.05, adern=.35), formen=zuege, masse={'kopf': (1.12, 1.10), 'hals': (1.10, .92), 'hand': (1.35, 1.12), 'oarm': (1., .95), 'uarm': (1., .95), 'brust': (1., .98), 'bauch': (1.03, .90), 'fuss': 1.05})
     f = fig.h / 1.8
+    bemalen(fig, [((.36, -.90, -.12), (.32, .5, .22), '#3a2630', .85), ((.70, -.55, -.62), (.26, .5, .34), '#6a5560', .55), ((0, -1., -.74), (.24, .4, .065), '#3c0c10', .95), ((.24, -.95, -.80), (.06, .4, .07), '#2a0a10', .7)])
     fig.teil('augen', fig.augen, S.auge('#c02a18', '#c0b0a8', 1.8))
     samt = S.tuch('#1f1a20', '#0b090c', dreck=.3, faden=900.)
     wein = S.tuch('#3a1218', '#16060a', dreck=.4, faden=900.)

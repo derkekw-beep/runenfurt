@@ -45,7 +45,7 @@ def speergoblin(hoehe=1.3, fein=1, saat=0, haut=None, im_korb=False):
         nasenknochen(fig)
         hose(fig, S.leder('#4a3626', boden=.12), .012, .75)
         for nm, bogen in (('schurz', (-50, 50)), ('schurz_h', (132, 228))):
-            fig.teil(nm, fig.rock(.56, .31, weite=.05, falten=5, zipfel=.10, bogen=bogen, nu=30, ab=.030), S.tuch(team='haupt'), schwung=wehen(.03))
+            fig.teil(nm, fig.rock(.56, .31, weite=.05, falten=5, zipfel=.10, bogen=bogen, nu=30, ab=.030), S.tuch(team='haupt'), schwung=ueber_bein(fig, .03))
         for q in 'LR':
             binden(fig, 'uarm.' + q, S.tuch('#5a4c3c', '#2a221a'), .35, .92, 6, saat=saat)
             binden(fig, 'uschenkel.' + q, S.tuch('#5a4c3c', '#2a221a'), .45, .95, 6, saat=saat + 1)

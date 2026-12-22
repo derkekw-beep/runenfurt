@@ -99,7 +99,7 @@ def kurbler(g):
     return fig, stand, blick, haltung
 
 
-def bock(kaputt=False):
+def bock():
     """Feststehender Kreuzbock mit Drehzapfen."""
     H = [kasten(.20, 1.5, .17, .02).gedreht('z', w).verschoben(0, 0, .12) for w in (45, 135)] + [kasten(.26, .26, .42, .02).verschoben(0, 0, .26)]
     H += [balken(np.r_[.55 * np.array([np.cos(a), np.sin(a)]), .20], np.r_[.12 * np.array([np.cos(a), np.sin(a)]), .42], .10) for a in np.radians((45, 135, 225, 315))]
@@ -108,10 +108,11 @@ def bock(kaputt=False):
 
 
 def brustwehr(kaputt=False):
+    """Stämme zwischen Pfahlpaaren im Bogen vor dem Geschütz, daran Rundschilde."""
     """Zwei Lagen Stämme im Bogen, von Pflöcken gehalten, davor drei Rundschilde."""
     T, r = [], 1.12
     ecken = [(np.cos(np.radians(w)) * r, np.sin(np.radians(w)) * r) for w in (192, 228, 252, 288, 312, 348)]
-    for i, (a, b) in enumerate(zip(ecken[::1], ecken[1:])):
+    for i, (a, b) in enumerate(zip(ecken, ecken[1:])):
         for j in range(3):
             if kaputt and (i, j) in ((3, 1), (3, 2), (1, 2), (4, 2)):
                 continue
@@ -129,6 +130,7 @@ def brustwehr(kaputt=False):
 
 
 def stellung(z):
+    """Bettung, Bock, Brustwehr, Bolzenkiste, Fass."""
     T = [(dreck(1.42, 11, .06), ERDE())]
     if z == 'truemmer':
         T += bock() + bruchholz(.95, 17, 9, .20, (.4, 1.15), (.07, .12), .35)
@@ -143,7 +145,7 @@ def stellung(z):
         return T + lappen((-.10, .52, .30), .6, .55, 15, 8, .16)
     kaputt = z == 'schaden'
     T += [(rundbohlen(.86, .07, .19, .05, 4, (0, 6, 7) if kaputt else (), 90), S.holz('#4a3726', '#1a110a', achse=0, alt=.35))]
-    T += bock(kaputt) + brustwehr(kaputt)
+    T += bock() + brustwehr(kaputt)
     # Kiste mit Bolzen, Fass
     b = speerbolzen(1.0, .019)
     kiste = [kasten(.05, .62, .24, .008).verschoben(g * .16, 0, .16) for g in (1, -1)] + [kasten(.36, .05, .24, .008).verschoben(0, y, .16) for y in (-.30, .30)] + [kasten(.32, .60, .04, .006).verschoben(0, 0, .06)]
@@ -158,7 +160,10 @@ def stellung(z):
 def bau():
     L, R_ = kurbler(1), kurbler(-1)
     k = balliste()
-    def bild(zug, w, b=1): return [None, {'zug': zug, 'kurbel': w, 'bolzen': b}, L[3](w), R_[3](w)]
+
+    def bild(zug, w, bolzen=1):
+        return [None, {'zug': zug, 'kurbel': w, 'bolzen': bolzen}, L[3](w), R_[3](w)]
+
     top = Mannschaft((Geraet([schatten(.95, .95, (0, .05))]), 1, 0, (0, 0, .09 - BOCK)), (k, 1, 0, (0, 0, -BOCK)), *((f, MENSCH, b, s - (0, 0, BOCK)) for f, s, b, _ in (L, R_)))
     anims = {'idle': (1, lambda t: bild(1., 45)), 'windup': (2, lambda t: bild(.45 + .55 * min(1, t * 1.25), 45 + 90 * t, 1)), 'strike': (3, lambda t: bild(np.interp(t, [0, .16, .5, 1], [.35, 0, .05, .45]), 45 - 60 * t, 0))}
     return Bauwerk(stellung, 1.9, Oben(top, anims, (0, 0, BOCK), 1.), feuer=[(.6, -.8, .3), (-.5, .4, .4)])

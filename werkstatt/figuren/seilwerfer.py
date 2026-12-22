@@ -64,7 +64,7 @@ def bau():
                  masse={'kopf': 1.08, 'hals': (.70, 1.45), 'hand': 1.45, 'oarm': (.98, 1.42), 'uarm': (.98, 1.42), 'brust': (1., 1.26, 1.34), 'bauch': (1.05, 1.42, 1.85), 'huefte': (1.02, 1.28, 1.30), 'schluessel': (1.24, 1.2), 'oschenkel': (.84, 1.36), 'uschenkel': (.86, 1.38), 'fuss': 1.32})
     nur_haut(fig, 'kopf', 'uarm.L', 'uarm.R', 'oarm.L', 'oarm.R', *HAENDE)
     fig.teil('augen', fig.augen, S.auge('#5a4a3a', '#c8b49a'))
-    eisen, leder = S.eisen(rost=.7), S.leder('#4a3120', '#1f130b')
+    eisen = S.eisen(rost=.7)
     ledermaske(fig, S.leder('#3a261a', '#170e08', '#7a5a3e'), eisen)
 
     # Beine: speckige Lederhose, Stiefel mit Eisenkappen

@@ -50,7 +50,7 @@ def bau(sc):
         lage('rocky_terrain_02', 5., '#c6c2ae', 1.05, .55, .8, rauheit=.6),
         lage('brown_mud_03', 4., '#b4aea6', .92, .35, .8, rauheit=.32),
         lage('aerial_rocks_02', 4.5, '#a2a8aa', .66, .28, 1.1, rauheit=.5),
-        lage('monastery_stone_floor', 3.6, '#b9c4ca', 1.45, .12, .8, rauheit=.42)])
+        lage('stone_pathway', 4., '#aab6bd', .74, .10, 1., rauheit=.45)])
     wasser(sc, '#0c1417', '#36474a', welle=1.5)
     meer(sc)
     for i, x in enumerate((-5.5, 5.5)):

@@ -72,9 +72,9 @@ def oger():
     fig.starr('nasenring', ring(.17 * h[0], .035 * h[0], 20, 8).gedreht('x', 78).verschoben(*(nase(fig) + h * (0, .10, -.20))), 'kopf', S.eisen(rost=.8))
     # Kleidung: Fellschurz, Tuch in Teamfarbe, breiter Gurt mit Schädeln
     hose(fig, S.fell('#4a3a2a', '#7a6448', '#1a120b'), .016, .62)
-    fig.teil('fellrock', fig.rock(.60, .33, weite=.05, falten=9, zipfel=.10, ab=.022, nu=80), S.fell('#54422f', '#86704f', '#1d140c'), schwung=wehen(.03))
+    fig.teil('fellrock', fig.rock(.60, .33, weite=.05, falten=9, zipfel=.10, ab=.022, nu=80), S.fell('#54422f', '#86704f', '#1d140c'), schwung=ueber_bein(fig, .03))
     for nm, bogen, tief in (('schurz', (-36, 36), .20), ('schurz_h', (140, 220), .26)):
-        fig.teil(nm, fig.rock(.61, tief, weite=.07, falten=5, zipfel=.08, bogen=bogen, nu=30, ab=.040), S.tuch(team='haupt'), schwung=wehen(.05))
+        fig.teil(nm, fig.rock(.61, tief, weite=.07, falten=5, zipfel=.08, bogen=bogen, nu=30, ab=.040), S.tuch(team='haupt'), schwung=ueber_bein(fig, .05, .045))
     fig.teil('gurt', fig.guertel(.605, .075, ab=.050, dicke=.018), S.leder('#33221a'))
     vorn = fig.koerper.v[(fig.g('huefte', 'bauch') > .5) & (np.abs(fig.koerper.v[:, 2] - fig.z(.60)) < .06)][:, 1].min()
     trage(fig, 'huefte', [('gurtschaedel', totenschaedel(.012), S.knochen())], (0, vorn - .13, fig.z(.605)), 1.15)
