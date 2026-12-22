@@ -3,7 +3,7 @@ Leuchtmaske zugleich – im Spiel glühen sie in der Farbe dessen, der den Stein
 from figuren.teile_tuerme import *
 
 TIEFE = .040                                             # Tiefe der Rillen
-LAGE = lambda n: n.gedreht('x', -10).gedreht('y', 7).gedreht('z', -4).verschoben(.02, .06, .22)     # so schief steht der Stein
+LAGE = lambda n: n.gedreht('x', -10).gedreht('y', 9).gedreht('z', -4).verschoben(.02, .06, .22)     # so schief steht der Stein
 
 
 @S._merk
@@ -21,7 +21,9 @@ def striche():
     w = np.radians(np.linspace(0, 360, 25))
     T += [((.305 * np.sin(a), 1.02 + .315 * np.cos(a)), (.305 * np.sin(b), 1.02 + .315 * np.cos(b)), .019) for a, b in zip(w, w[1:])]
     # Drei Runen darunter, jede aus geraden Kerben
-    runen = [[((0, 0), (0, .26)), ((0, .26), (.10, .17)), ((.10, .17), (0, .10))], [((-.06, 0), (-.06, .26)), ((.07, 0), (.07, .26)), ((-.06, .18), (.07, .09))], [((0, 0), (0, .26)), ((-.09, .22), (0, .12)), ((.09, .22), (0, .12))]]
+    runen = [[((0, 0), (0, .10)), ((0, .26), (.085, .18)), ((.085, .18), (0, .10)), ((0, .10), (-.085, .18)), ((-.085, .18), (0, .26))],
+             [((-.075, 0), (-.075, .24)), ((.075, 0), (.075, .24)), ((-.075, .24), (.075, 0)), ((.075, .24), (-.075, 0))],
+             [((0, 0), (0, .26)), ((-.08, .05), (.08, .10)), ((-.08, .16), (.08, .21))]]
     for (x, z), r in zip(((-.235, .335), (.0, .30), (.235, .345)), runen):
         T += [((a[0] + x, a[1] + z), (b[0] + x, b[1] + z), .023) for a, b in r]
     return T
@@ -122,7 +124,7 @@ def opfergaben():
 
 def heil():
     stein_, licht = runenstein()
-    alt = S.fels('#7d786c', '#3a372f', .22, 1.5, .35, '#4a5228')
+    alt = S.fels('#7d786c', '#3a372f', .36, 1.5, .35, '#4a5228')
     T = [(LAGE(stein_), alt), (LAGE(licht), runenlicht())] + sockel()
     # Opferkette, zweimal um den Fuß des Steins gelegt, mit einem Amulett
     um = lambda z0, w0: lambda t: v3(.515 * np.cos(w0 + t * TAU), .335 * np.sin(w0 + t * TAU), z0 + .035 * np.sin(t * TAU * 2 + w0) - .05 * np.cos(w0 + t * TAU + 1.6))
@@ -131,7 +133,6 @@ def heil():
     T.append((kette(lambda t: v3(-.40 - .22 * t, -.24 - .22 * t, .37 - .20 * t - .06 * np.sin(np.pi * t)), 9), eisen))
     T += opfergaben() + schilf(((-.64, .16, 34), (.66, .20, 40), (-.50, .52, 30), (.42, .60, 26), (-.72, -.14, 14)), 3)
     # Seerosenblätter im stillen Wasser vor dem Fels
-    rg = np.random.default_rng(1)
     blatt = lambda r: Netz(*(lambda a: (np.vstack([[0, 0, .012], np.stack([np.cos(a) * r, np.sin(a) * r, .006 + .006 * np.cos(a * 3)], 1)]), [(0, i, i + 1) for i in range(1, len(a))]))(np.linspace(.25, TAU - .25, 18)))
     T.append((summe([blatt(r).gedreht('z', w).verschoben(x, y, 0) for x, y, r, w in ((-.70, -.42, .075, 20), (-.80, -.30, .060, 140), (.66, -.44, .070, 200), (.78, -.34, .055, 60))]), S.fels('#48542a', '#252c14', 0., 6., .1)))
     return T

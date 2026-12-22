@@ -26,7 +26,7 @@ def bau():
             s.ding(f'rippe{q}{i}', rohr(P + rg.normal(size=3) * .008, [.021, .024, .022, .017, .009 if l > .6 else .015], 7), 'rippen.' + q, knochen, liegt=48)
     wirbel = summe(block(.075, .070, .075, i, .05, .25, 5).verschoben(0, y, .30 + .05 * np.sin(i)) + kasten(.022, .045, .11, .008).gedreht('x', -25).verschoben(0, y + .03, .37 + .05 * np.sin(i)) for i, y in enumerate(np.linspace(.02, .60, 8)))
     s.ding('wirbel', wirbel, 'huefte', knochen, liegt=12)
-    n, fig = gerippeteil(Haltung().rumpf(10).kopf(-6, neig=-16, dreh=-10), lambda q: q.g('kopf', 'kiefer') > .5, 1.35)
+    n, _ = gerippeteil(Haltung().rumpf(10).kopf(-6, neig=-16, dreh=-10), lambda q: q.g('kopf', 'kiefer') > .5, 1.35)
     s.ding('schaedel', n.verschoben(*(-n.v.mean(0))).gedreht('x', -14).verschoben(.02, -.455, .285), 'kopf', knochen, liegt=30)
     # Schild und Stofffetzen in Teamfarbe, Axt
     s.dinge([(a, z.matrix(rot('z', -38) @ rot('x', -32), (-.34, -.20, .33)), st) for a, z, st, *_ in R.rundschild(.27, .065, True, rost)], 'huefte', liegt=45)

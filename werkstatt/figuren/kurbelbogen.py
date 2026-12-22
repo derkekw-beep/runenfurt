@@ -86,7 +86,7 @@ def balliste(schilde=(1, -1)):
 
 def kurbler(g):
     """Knecht an der Winde (g = 1 rechts vom Betrachter, -1 links). → (Figur, Stand, Blick, Haltung(kurbelwinkel))"""
-    fig = knecht('kessel' if g < 0 else 'bund', ('#7d6b50', '#3f3222') if g < 0 else ('#6a5a48', '#33281c'))
+    fig = knecht('kessel' if g < 0 else 'bund', ('#7d6b50', '#3f3222') if g < 0 else ('#85765a', '#43382a'))
     stand, blick = v3(g * .66, .90, .07), -g * 78
     def haltung(w):
         k = w % 90 - 45                                          # die Griffstangen folgen einander alle 90 Grad
@@ -153,7 +153,7 @@ def stellung(z):
     T += [(summe([n.gedreht('y', 40 * i).gedreht('x', 7 + i).verschoben(-.10 + .05 * i, .42, .16 + .02 * (i % 2)) for i in range(5)]).gedreht('z', 24).verschoben(-1.08, .52, 0), s) for n, s in zip(b, (S.holz('#8a6c48', '#3a2616', achse=1), S.eisen(rost=.5), S.tuch('#8f3a2a', '#3a1610')))]
     T += versetzt([(n, s) for _, n, s in R.fass(.55, .20)], (1.12, .38, .19), 0, .68)
     if kaputt:
-        T += [brandfleck((.62, -.95), .45, 6)] + versetzt(bruchholz(.42, 8, 12, .06, (.25, .6), (.05, .09)), (.72, -.92, 0))
+        T += [brandfleck((.52, -.78), .42, 6)] + versetzt(bruchholz(.42, 8, 12, .06, (.25, .6), (.05, .09)), (.72, -.92, 0))
     return T
 
 

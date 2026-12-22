@@ -26,6 +26,7 @@ def szene():
     licht(spitze + (0, -.35, .15), 80, '#a8c6ff', .12)
     licht(brust + (0, .6, .3), 110, '#7faaff', .2)
     licht((0, .6, .4), 24, '#8fb4ff', .3)
+    licht((-.9, -2.2, 2.3), 120, '#cfe0ff', nach=(.1, 0, 1.2), breit=.5)
     q = Raum((-1.6, -.6, -.05), (1.6, 1.9, 2.6), .045)
     n = q.verzerrt(q.rauschen(.6, 5, 2, .58, ballig=True), .5, .10, 4)
     fahne = np.exp(-((q.X - .05 + .25 * np.sin(q.Z * 2.)) ** 2 + (q.Y - .55) ** 2) / (.34 + .30 * q.Z) ** 2) * glattstufe(2.6, .9, q.Z) + .9 * np.exp(-(q.Z / .30) ** 2)

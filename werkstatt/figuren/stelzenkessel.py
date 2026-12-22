@@ -230,7 +230,7 @@ def bau():
         """Die Beine knicken ein, der Kessel schlägt auf und rollt zur Seite."""
         a, b = A.weg(min(1, t / .5)), A.weg(np.clip((t - .3) / .7, 0, 1))
         h = geruest(5 + 45 * a, 10 * a, 12 * a, (30 * a, 25 * a), (35 * a, 10 * a), 30 * a, 60 * a)
-        h.dreh('kessel', 'y', 72 * b).dreh('ob.L', 'y', 24 * b).dreh('ob.R', 'y', -46 * b).dreh('un.R', 'x', 25 * b)
+        h.dreh('kessel', 'y', 72 * b).dreh('ob.L', 'y', 24 * b).dreh('ob.R', 'y', -46 * b).dreh('un.R', 'x', 25 * b).dreh('ga1', 'y', 40 * b)
         h.boden = False
         lage = {T.name: v for T, v in zip(w.teile, w.punkte(h))}
         unten = min(lage[n][:, 2].min() for n in ('leib', 'fuss.L', 'fuss.R', 'strebe_mf.L', 'strebe_mf.R', 'gelenk_un.L', 'gelenk_un.R'))

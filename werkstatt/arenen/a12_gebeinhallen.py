@@ -67,7 +67,7 @@ def pfeiler(sc, x, y, h=6.4, saat=0):
 
 
 def grablege(sc, ort, dreh=0., saat=0):
-    """Steinsarg mit verschobenem Deckel, darauf ein Gerippe mit Schwert und Schild."""
+    """Steinsarg mit verschobenem Deckel, darauf ein Gerippe mit Schwert."""
     st = S.fels(**{**STEIN, 'farbe': '#7d715f'})
     T = [kasten(1.15, 2.5, .62, .05).genarbt(.012, 2., saat).verschoben(0, 0, .31), kasten(1.35, 2.7, .16, .04).genarbt(.012, 2., saat + 1).gedreht('z', 5).verschoben(.08, .02, .71)]
     fig = Mensch('skelett', hoehe=1.75, haut=S.knochen(), fein=0, masse={'kopf': 1.15, 'kiefer': 1.15, 'uarm': (1., 1.3), 'oarm': (1., 1.3), 'oschenkel': (1., 1.3), 'uschenkel': (1., 1.3)})
@@ -199,6 +199,17 @@ def gewoelbe(sc):
     ding(sc, [(mauer((-20, 92), (20, 92), 27, .9, 1.8, .8, 5), dunkel)])
 
 
+def riesenschaedel():
+    """Haupt eines erschlagenen Riesen (Höhe etwa 10): schief eingesunken, die Schläfe eingeschlagen, innen schwarz."""
+    k = 35 * 1.35
+    kopf = totenkoepfe(35.)[0][0][0].genarbt(.16, .8, 4)
+    hieb = kopf.v[np.argmax(kopf.v @ np.array([.50, -.36, 1.]))]
+    kopf = kopf.teil(np.linalg.norm(kopf.v - hieb, axis=1) + fraktal(kopf.v, .9, 4, 3) * .9 > 1.3)
+    t = np.linspace(-1, 1, 21)
+    kern = drehteil(np.stack([.058 * k * np.sqrt(1 - t ** 2) + .001, .055 * k * t], 1), 32).verschoben(0, .030 * k, .055 * k)
+    return [(g.gedreht('x', 10).gedreht('y', 15), st) for g, st in ((kopf, S.knochen('#ab9a74', '#3c2c18')), (kern, S.fels('#0d0906', '#060403', 0., .4)))]
+
+
 def buehne(sc):
     for o in PFEILER:
         o.hide_render = True
@@ -209,9 +220,10 @@ def buehne(sc):
     fernland(sc, lambda X, Y: rauh(X, Y, .3, 5) * .25, lambda X, Y: np.stack([X * 0, X * 0 + 1, X * 0], -1), [lage('coast_sand_01', 6., '#b0a48c', .98, .40), lage('coast_sand_01', 6., '#b0a48c', .98, .40), lage('ganges_river_pebbles', 6., '#b09a74', .62, .30), lage('coast_sand_01', 6., '#b0a48c', .98, .40)], x=22., y=(-26., 92.))
     gewoelbe(sc)
     ding(sc, [(kasten(16, 14, .2, 0), fensterlicht('#dcd8c8', 2.6))], (1.5, 45.5, 31.))       # Tageslicht über dem Loch
-    # Schädelberg mit den Feldzeichen der Fähnlein
-    schaedelhuegel(sc, (0, 44, 0), 10.5, 8.6, 11, 2.0)
-    for i, (x, y, z, h, n) in enumerate(((.4, 42, 7.6, 7.5, 5), (-4.2, 40, 4.6, 7.0, -9), (4.6, 40, 4.2, 7.4, 12), (-7.6, 39, 1.6, 6.4, -14), (8., 39.5, 1.4, 6.6, 9))):
+    # Schädelberg mit dem Haupt eines Riesen, dahinter die Feldzeichen der Fähnlein
+    schaedelhuegel(sc, (0, 44, 0), 11.5, 5.2, 11, 2.6)
+    ding(sc, riesenschaedel(), (.3, 42.6, 5.6), 10)
+    for i, (x, y, z, h, n) in enumerate(((-1.8, 45, 5., 12.5, -4), (-6.2, 42, 2.6, 9.0, -9), (6.4, 42, 2.6, 9.4, 12), (-9.4, 40, .8, 7.2, -14), (9.6, 40.5, .8, 7.4, 9))):
         ding(sc, standarte((0, 0, 0), h, 2.2, 3.8, ['#4c1c18', '#2c2e38', '#40331c', '#3c2218', '#26302a'][i], i, n), (x, y, z), 6 * (i - 2))
     spot = bpy.data.lights.new('schacht', 'SPOT')
     spot.energy, spot.color, spot.spot_size, spot.spot_blend, spot.shadow_soft_size = 110000., S.hexf('#f0dfbc')[:3], math.radians(42), .7, 1.2

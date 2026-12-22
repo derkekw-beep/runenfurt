@@ -20,7 +20,7 @@ GLUTBETT = lambda: S.lava('#1a1210', '#ff5a14', 9., 7., .16)
 
 
 @S._merk
-def flammenstoff(unten='#ffc060', mitte='#f0660e', oben='#7c1a06', staerke=2.6):
+def flammenstoff(unten='#ffae52', mitte='#e4590c', oben='#6e1706', staerke=2.1):
     """Feuerzunge: am Fuß hell, nach oben rot und durchscheinend, am Rand ausgefranst (Ruhehöhe des Netzes 0..1)."""
     b = S.Bau('flamme')
     z = b.n('ShaderNodeSeparateXYZ', {0: b.ort()}).outputs[2]

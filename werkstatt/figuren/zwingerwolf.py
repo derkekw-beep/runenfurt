@@ -50,14 +50,20 @@ def bau():
     tuch = S.tuch(team='haupt')
     v = k.v
     hose_ = (fig.g('huefte') > .5) & (v[:, 2] < fig.z(.61))
-    for q, bis in (('L', 1.30), ('R', .92)):
+    for q, bis in (('L', 1.24), ('R', .88)):
         l = fig.laengs('oschenkel.' + q)
-        l = np.where(fig.g('uschenkel.' + q) > .5, 1 + fig.laengs('uschenkel.' + q), l) + .22 * fraktal(v, 13., 3, 3)
+        l = np.where(fig.g('uschenkel.' + q) > .5, 1 + fig.laengs('uschenkel.' + q), l) + .42 * fraktal(v, 15., 3, 3)
         hose_ |= ((fig.g('oschenkel.' + q) > .3) | (fig.g('uschenkel.' + q) > .4)) & (l < bis)
-    beinkleid = zerrissen(fig, 'hose', hose_, tuch, .030, 11, -.52)   # weiter Stoff mit Querfalten
+    beinkleid = zerrissen(fig, 'hose', hose_, tuch, .024, 11, -.38)   # weiter Stoff mit Querfalten
     beinkleid.netz.v += beinkleid.netz.normalen() * (.016 * fraktal(beinkleid.netz.v * (1, 1, 2.4), 8., 3, 9))[:, None]
     for i, (x, y, w_) in enumerate(((.17, -.02, 78), (-.17, .02, -84), (.09, .13, 160), (-.10, .13, 200))):
         R.fetzen(fig, 'huefte', tuch, (x, y, .575 * fig.h), .17, .34, 4, 20 + i, w_)
+    for g, k_, oben in ((1, 'oschenkel.L', .06), (-1, 'oschenkel.R', .24)):   # ausgefranste Hosenbeine
+        a, b = fig.G[k_]
+        p = b + (a - b) * oben
+        for i, w_ in enumerate((0, 85, 190)):
+            aus = v3(np.sin(np.radians(w_)) * g, -np.cos(np.radians(w_)), 0) * .094
+            R.fetzen(fig, k_, tuch, tuple(p + aus), .11, .17, 3, 30 + i, g * w_)
     hemd_ = (fig.g('brust', 'bauch', 'schluessel.L', 'schluessel.R', 'oarm.L') > .5) & (v[:, 2] > fig.z(.60)) & (v[:, 2] < fig.G['hals'][0][2] - .01 * h) & ((fig.g('oarm.L') < .5) | (fig.laengs('oarm.L') < .55 + .2 * fraktal(v, 14., 3, 8)))
     zerrissen(fig, 'hemd', hemd_ & ((v[:, 0] > -.05 + .10 * fraktal(v, 9., 3, 6)) | (v[:, 2] < fig.z(.70))), tuch, .024, 17, -.20, 6.)
     fig.teil('strick', strick(beinkleid.netz, .580 * h), S.leder('#5a4630'))

@@ -34,20 +34,20 @@ def quaderbruecke(sc, x, saat):
 
 
 @S._merk
-def altschnee():
+def altschnee(hell='#a3afbb', tief='#7a8794'):
     """Angetauter Schnee: zum Rand hin löchrig und dünn."""
     b = S.Bau('altschnee')
     r = b.n('ShaderNodeVectorMath', {0: b.n('ShaderNodeMapping', {0: b.ort(), 3: (1, 1, 0)}).outputs[0]}, operation='LENGTH').outputs['Value']
     w = b.n('ShaderNodeNewGeometry').outputs['Position']
     n, f = b.rausch(1.1, 6, .62, .3, w), b.rausch(7, 4, .6, 0, w)
     d = b.math('ADD', r, b.math('MULTIPLY', b.math('SUBTRACT', b.math('ADD', b.math('MULTIPLY', n, .8), b.math('MULTIPLY', f, .2)), .5), 2.1))
-    c = b.misch(b.stufe(d, .2, .8), '#a3afbb', '#7a8794')
-    return b.fertig(b.misch(b.stufe(f, .45, .7, 0, .4), c, '#7c8894'), .75, relief=b.math('ADD', n, b.math('MULTIPLY', f, .3)), relief_staerke=.5, relief_weit=.05, alpha=b.stufe(d, .86, .50))
+    c = b.misch(b.stufe(d, .2, .8), hell, tief)
+    return b.fertig(b.misch(b.stufe(f, .45, .7, 0, .4), c, tief), .75, relief=b.math('ADD', n, b.math('MULTIPLY', f, .3)), relief_staerke=.5, relief_weit=.05, alpha=b.stufe(d, .86, .50))
 
 
-def schneeflecken():
+def schneeflecken(*farben):
     """Flach aufliegende Schneereste für streue."""
-    return [[(fladen(.05, i), altschnee())] for i in range(5)]
+    return [[(fladen(.05, i), altschnee(*farben))] for i in range(5)]
 
 
 def viadukt(l=40., h=14., n=6, t=2.6, pfeiler=.26):
@@ -91,7 +91,7 @@ def bau(sc):
         ding(sc, tuchbahn((0, 0, 0), .8, 2.3, 0, '#46566e', i, True, .3), (x, 17.62, 4.1))
     # Schneereste im Schatten der Mauern und auf den Felsen
     flecken = schneeflecken()
-    streue(sc, flecken, [(x, y, .03) for x, y in ((-8.7, 14.6), (-8.9, 5.0), (-8.9, -6.4), (-8.4, -14.6), (8.8, 12.4), (8.8, -13.8), (-3.4, 15.9), (4.6, -16.2))], (1.2, 2.2), 0, 1)
+    streue(sc, schneeflecken('#828c94', '#69737c'), [(x, y, .03) for x, y in ((-8.7, 14.6), (-8.9, 5.0), (-8.9, -6.4), (-8.4, -14.6), (8.8, 12.4), (8.8, -13.8), (-3.4, 15.9), (4.6, -16.2))], (.7, 1.4), 0, 1)      # im Feld grau und klein, damit es ruhig bleibt
     streue(sc, flecken, orte(90, z, lambda X, Y: (draussen(X, Y) > 1.) * (hoehe(X, Y) < -.3), 4, 1.2) + (0, 0, .10), (1.6, 3.6), 10, 2)
     block = felsen(5, S.fels('#83868b', '#44474c', 0., .8), .8, .8)
     streue(sc, [mit_schnee(v, .08, .62) for v in block[:3]] + block, orte(150, z, lambda X, Y: (draussen(X, Y) > 1.2) * (Y < 18) * ((np.abs(X) > 6) | (Y < 0)), 5, .8), (.25, 1.1), 14)
@@ -121,7 +121,8 @@ def buehne(sc):
     schnee_ = bergstoff('#566172', '#2a323e', '#d9e2ea', '#86a0c0', .56, 6., .20)
     # Der Burgfels
     ding(sc, [(felssockel(17, 9.5, 18.6, 6), fels_)], (1.6, 50, -13.6))
-    streue(sc, felsen(5, fels_, .9, .8), [(x, 41.4 + abs(x) * .06 + (i % 3) * .5, 4.2) for i, x in enumerate(np.linspace(-14, 17, 26))], (.7, 1.9), 20, 3)
+    kante = lambda x: 50 - 9.5 * (1 - abs((x - 1.6) / 17) ** 2.6) ** (1 / 2.6)
+    streue(sc, felsen(5, fels_, .9, .8), [(x, kante(x) + 1.6 + (i % 3) * .5, 4.6) for i, x in enumerate(np.linspace(-12, 15, 24))], (.7, 1.5), 20, 3)
     # Schildmauer mit Batterietürmen, dahinter Palas und der ungeheure Bergfried; nur zwei Türme tragen Helme
     plan = [('mauer', -17, 45, 18, 45, 8.5), ('rund', -16.4, 45.6, 3.2, 11.5, 0), ('rund', -5.4, 44.8, 2.4, 11, 0), ('tor', -1.2, 43.6, 5, 10), ('rund', 3.0, 44.8, 2.4, 11, 0), ('rund', 17.0, 46, 3.6, 13, 0),
             ('eck', -9.6, 53, 9, 7, 15.5, 4.5), ('rund', -14.4, 53.5, 2.0, 18, 5.5), ('eck', 4.6, 55, 11, 9, 25, 0), ('eck', 0.2, 51.2, 2.8, 2.8, 27.5, 0), ('eck', 9.0, 51.2, 2.8, 2.8, 27.5, 0), ('eck', 7.4, 56, 4.4, 4.4, 30.5, 4), ('eck', 14.6, 54.6, 7, 6.5, 17, 4.5)]

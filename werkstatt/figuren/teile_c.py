@@ -470,6 +470,44 @@ def langhaar(fig, stoff, laenge=.55, n=520, dicke=.0075, bis=68, vorn=-.86, well
     return haar_
 
 
+def ueber_beine(fig, wehend, ab=.026, weich=.016):
+    """Nachschwingen für Röcke: schiebt danach alle Punkte vor die Oberschenkel, die im Schritt sonst durch den Stoff stoßen. ab: Abstand von der Haut (Anteil bei 1,7 m)."""
+    f, stufen, bein_ = fig.h / 1.7, np.linspace(0, 1.2, 13), {}
+    for q in 'LR':
+        k = 'oschenkel.' + q
+        a, b = fig.G[k]
+        ax, L = richt(a, b), np.linalg.norm(b - a)
+        d = fig.koerper.v[fig.g(k, 'uschenkel.' + q) > .5] - a
+        t = d @ ax / L
+        r = np.linalg.norm(d - np.outer(t * L, ax), axis=1)
+        bein_[k] = a, ax, L, np.array([np.percentile(r[np.abs(t - s) < .06], 80) for s in stufen])
+
+    def fn(ruhe, v, h, phase):
+        p = v + wehend(ruhe, v, h, phase)
+        for k, (a, ax, L, radius) in bein_.items():
+            A_, ax_ = fig.punkt(k, a), fig.R[k] @ ax
+            d = p - A_
+            t = d @ ax_ / L
+            quer = d - np.outer(t * L, ax_)
+            r = np.linalg.norm(quer, axis=1)
+            n0 = ruhe - a
+            n0 = norm(n0 - np.outer(n0 @ ax, ax)) @ fig.R[k].T      # wohin der Punkt in Ruhe vom Bein aus zeigt
+            fehlt = r - np.interp(t, stufen, radius) - ab * f
+            m = weich * f
+            neu = np.where(fehlt < m, m * np.exp(np.minimum(fehlt / m, 1) - 1), fehlt)      # Reihenfolge der Stofflagen bleibt erhalten
+            zone = glattstufe(0, .25, t) * glattstufe(1.2, 1.0, t)
+            p = p + norm(quer / np.maximum(r, 1e-6)[:, None] + n0) * ((neu - fehlt) * zone)[:, None]
+        return p - v
+    return fn
+
+
+def haaransatz(fig, stoff, hoehe=.36):
+    """Glatt anliegendes Haar über der Stirn, wo die Kapuze den Schädel nicht bedeckt; in der Mitte ein Scheitel."""
+    m, h = kopfmass(fig)
+    q = (fig.koerper.v - m) / h
+    fig.teil('stirnhaar', fig.huelle((fig.g('kopf') > .6) & (q[:, 2] > hoehe + .16 * np.exp(-(q[:, 0] / .30) ** 2)), .012, .006, 4), stoff)
+
+
 def brauen(fig, stoff, hoehe=.13, schraeg=.10, dicke=.0032, n=150, laenge=.020, dicht=.035, saat=6):
     """Augenbrauen als kurze, nach außen gestrichene Haare. hoehe: über der Kopfmitte (halbe Kopfhöhen), schraeg: wie weit sie innen tiefer sitzen als außen."""
     m, h = kopfmass(fig)

@@ -208,8 +208,8 @@ def ohne(f, *namen):
     return f
 
 
-def bereift(f, menge=.55, farbe='#dfe8ec', schatten='#8fb0c0'):
-    """Alles an einer Figur mit Raureif überziehen: dick auf dem, was nach oben zeigt, fleckig an den Seiten; die Teamfarbe verschwindet darunter."""
+def bereift(f, menge=.55, farbe='#dbe8ee', schatten='#7fb0c8'):
+    """Alles an einer Figur mit Raureif überziehen: dick auf dem, was nach oben zeigt, dünner Schleier an den Seiten; die Teamfarbe verschwindet darunter."""
     for t in f.teile:
         m = t.stoff.copy()
         b = S.Bau.__new__(S.Bau)
@@ -217,11 +217,11 @@ def bereift(f, menge=.55, farbe='#dfe8ec', schatten='#8fb0c0'):
         p = next(n for n in b.t.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled')
         aus = next(n for n in b.t.nodes if n.bl_idname == 'ShaderNodeOutputAOV')
         oben = b.n('ShaderNodeSeparateXYZ', {0: b.n('ShaderNodeNewGeometry').outputs['Normal']}).outputs[2]
-        wo = b.math('ADD', b.math('MULTIPLY', oben, .55), b.math('ADD', b.math('MULTIPLY', b.math('SUBTRACT', b.rausch(7, 6, .66), .5), 1.9), b.math('MULTIPLY', b.math('SUBTRACT', b.rausch(48, 4, .7), .5), .9)))
-        reif = b.math('MULTIPLY', b.stufe(wo, .55 - menge, .85 - menge), .92)
+        wo = b.math('ADD', b.math('MULTIPLY', oben, .45), b.math('MULTIPLY', b.math('SUBTRACT', b.rausch(3.5, 3, .5), .5), .7))
+        reif = b.math('MULTIPLY', b.stufe(wo, .10 - menge, .75 - menge), .90)
         alt = p.inputs['Base Color']
         farbe_alt = alt.links[0].from_socket if alt.is_linked else tuple(alt.default_value)
-        b.setz(p, 'Base Color', b.misch(reif, farbe_alt, b.misch(b.stufe(b.rausch(20, 4), .35, .7), farbe, schatten)))
+        b.setz(p, 'Base Color', b.misch(reif, farbe_alt, b.misch(b.stufe(oben, .35, -.55), farbe, schatten)))
         b.setz(p, 'Metallic', b.math('MULTIPLY', b.math('SUBTRACT', 1., reif), p.inputs['Metallic'].default_value if not p.inputs['Metallic'].is_linked else p.inputs['Metallic'].links[0].from_socket))
         if not aus.inputs[0].is_linked:
             b.setz(aus, 0, b.misch(reif, tuple(aus.inputs[0].default_value), (0., 0., 0., 1.)))

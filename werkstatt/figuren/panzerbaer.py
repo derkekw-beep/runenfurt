@@ -11,11 +11,12 @@ def stierkopf(fig, M, ort, mass, fell, haut_):
     q.zug('kopf', [(0, .15, .015), (0, .26, -.010), (0, .345, -.022)], [.104, .092, .088], .04)
     q.kugel('kopf', (0, .360, -.024), (.104, .055, .070), .03)
     q.kugel('kopf', (.058, .380, .008), (.036, .040, .034), .02, paar=True)
-    q.zug('kopf', [(.092, .08, .056), (.082, .175, .046)], [.034, .026], .02, paar=True)
+    q.zug('kopf', [(.112, .100, .070), (.084, .134, .096), (.042, .172, .102)], [.026, .026, .017], .012, paar=True)   # zornige Brauenwülste
+    q.zug('kopf', [(.030, .20, .092), (.034, .30, .072)], [.014, .012], .02, paar=True)
     q.kugel('kopf', (.080, .16, -.050), (.040, .085, .055), .03, paar=True)
     q.zug('kopf', [(.105, .00, .085), (.150, .00, .092)], [.052, .046], .03, paar=True)
     q.schnitt('kopf', (.056, .416, .010), (.018, .022, .014), .008, ('z', -30), paar=True)
-    q.schnitt('kopf', (.100, .150, .022), (.018, .026, .015), .008, paar=True)
+    q.schnitt('kopf', (.092, .168, .074), (.026, .022, .021), .008, paar=True)
     q.schnitt('kopf', (0, .33, -.092), (.085, .10, .011), .006)
     ku = Muskeln(M, ort, mass)
     ku.zug('kiefer', [(.062, .10, -.105), (.052, .23, -.116), (.036, .330, -.106)], [.046, .038, .034], .03, paar=True)
@@ -27,7 +28,7 @@ def stierkopf(fig, M, ort, mass, fell, haut_):
     fig.starr('stierkiefer', ku.netz(.0095 * mass, 1), 'kiefer', fell)
     fig.starr('flotzmaul', kugel((.078, .024, .042), 16, 10).matrix(M * mass, pt(0, .401, -.024)), 'kopf', haut_)
     fig.starr('nuestern', sum((kugel((.015, .014, .011), 8, 6).matrix(M * mass, pt(g * .050, .421, -.002)) for g in (1, -1)), LEER), 'kopf', S.glatt('#060403', .8))
-    fig.starr('augen', sum((kugel(.0165 * mass, 10, 8, pt(g * .094, .150, .024)) for g in (1, -1)), LEER), 'kopf', S.auge('#a03a14', '#5a2018', 1.1))
+    fig.starr('augen', sum((kugel(.0145 * mass, 10, 8, pt(g * .0785, .158, .0565)) for g in (1, -1)), LEER), 'kopf', S.auge('#a8441a', '#5a2416', 1.5))
     zaehne = sum((kasten(.014, .010, .020, .003).matrix(M * mass, pt(.0155 * i, .362 - .003 * i * i, -.094)) for i in range(-3, 4)), LEER)
     fig.starr('stierzaehne', zaehne, 'kiefer', S.knochen())
     eisen = S.eisen(rost=.9, farbe='#7d7973')
@@ -61,7 +62,7 @@ def labrys():
 
 
 def bau():
-    fell = S.fell('#33261c', '#5e4a38', '#130d09', 1.5)
+    fell = S.fell('#43342a', '#776350', '#1a120d', 1.5)
     haut_ = S.haut('#6a4c3a', '#5a3a2c', '#2c1c14', .7, .7, falten=.9)
     fig = Mensch('mann', hoehe=1.90, haut=haut_, fein=1,
                  masse={'kopf': 1., 'hals': (.60, 2.0), 'hand': 1.50, 'oarm': (1.06, 1.68), 'uarm': (1.08, 1.60), 'brust': (1.06, 1.58, 1.50), 'schluessel': (1.42, 1.45), 'bauch': (.98, 1.36, 1.34), 'huefte': (1., 1.25),
@@ -94,9 +95,9 @@ def bau():
     ruecken = nh('brust', 'schluessel.L', 'schluessel.R', 'hals') * (.10 + 1. * (k.v[:, 1] > .0)) * glattstufe(.70 * h, .84 * h, k.v[:, 2])
     fig.teil('nackenfell', zotteln(k, lambda v: .10 + .10 * glattstufe(.76 * h, .84 * h, v[:, 2]), .015, 620, (0, .7, -1), lambda v: ruecken, 3, .25, .35, 3), hell, kante=0)
     p = lambda v: (v - ort) @ M / mass
-    locke = lambda v: 1. * (p(v)[:, 2] > .075) * (p(v)[:, 1] < .10) + .35 * (p(v)[:, 1] < .02)
+    locke = lambda v: 1. * (p(v)[:, 2] > .080) * (p(v)[:, 1] < .07) * (np.abs(p(v)[:, 0]) < .075) + .35 * (p(v)[:, 1] < .0)
     vorn = M @ v3(0, .8, -.4)
-    fig.teil('stirnlocke', zotteln(kopf, .13, .013, 170, vorn, locke, 4, .4, .35, 4), hell, kante=0)
+    fig.teil('stirnlocke', zotteln(kopf, .095, .012, 170, vorn, locke, 4, .4, .35, 4), hell, kante=0)
     unterarm = nh('uarm.L', 'uarm.R') * (.2 + (k.v[:, 1] > -.03))
     fig.teil('armfell', zotteln(k, .075, .011, 380, lambda v: np.stack([np.sign(v[:, 0]) * .45, 0 * v[:, 0] + .45, 0 * v[:, 0] - .9], 1), lambda v: unterarm, 5, .25, .28, 3), dunkel, kante=0)
     kinn = ort + mass * M @ v3(0, .36, -.13)
@@ -121,7 +122,7 @@ def bau():
     quer = np.abs(v[:, 0] * .62 + (v[:, 2] - .755 * h)) < .032 * f * 1.3
     fig.teil('brustriemen', fig.huelle(quer & (nh('brust', 'bauch', 'schluessel.L', 'schluessel.R') > .5), .020, .012, 4), le)
     # Halseisen, Armschellen, gerissene Ketten
-    hm = fig.G['hals'][0] + v3(0, -.01, .02)
+    hm = fig.G['hals'][0] + v3(0, -.01, -.015)
     fig.starr('halseisen', ring(.232, .024, 34, 8, 2.2).skaliert(1, .95, 1).gedreht('x', 26).verschoben(*hm), {'hals': .35, 'brust': .65}, ei)
     glied = ring(.034, .0100, 10, 6).skaliert(.75, 1.28, 1).gedreht('x', 90)
     for q, g in (('L', 1), ('R', -1)):

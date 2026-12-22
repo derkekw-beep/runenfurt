@@ -1,4 +1,4 @@
-"""Barbarenfass: das rollende Fass ist zerborsten, der Barbar steigt brüllend aus den Dauben, die Axt schon über dem Kopf."""
+"""Barbarenfass: das rollende Fass ist zerborsten, der Barbar steigt brüllend aus den Dauben, das Schwert schon über dem Kopf."""
 from karten import *
 from figuren.teile_zauber2 import *
 
@@ -22,7 +22,7 @@ def fassrest():
     rg = np.random.default_rng(2)
     holz_, frei = [], []
     for i in np.arange(0, 360, 15):
-        offen = 10 < i < 140
+        offen = i < 140 or i > 340
         if not offen:
             holz_.append(daube(i))
             continue
@@ -52,11 +52,11 @@ def spaene():
 
 
 def szene():
-    e, k = fig('klingentaenzerin'), fig('kiesel')
-    h = Haltung(e.anims['windup'][1](1)).rumpf(12, dreh=-14).kopf(-14, dreh=8).dreh('kiefer', 'x', 24)
-    h.greif('R', (.42, -.02, .88), (.25, .35, .9)).greif('L', (.45, -.55, -.10), (.3, -.5, .8))
-    h.bein('L', vor=78, knie=74, seit=14).bein('R', vor=-8, knie=20, seit=10)
+    e, k = fig('raeuber'), fig('kiesel')
+    h = Haltung(e.anims['idle'][1](0)).rumpf(28, dreh=-18, neig=-6).kopf(-30, dreh=14, neig=6).dreh('kiefer', 'x', 26)
+    h.greif('R', (.42, -.12, .80), (-.80, .30, .45)).greif('L', (.62, -.52, .02), (.2, -.5, .8))
+    h.bein('L', vor=70, knie=50, seit=16).bein('R', vor=-6, knie=16, seit=12)
     h.boden = False
     staub = dunst(saum((ORT[0], ORT[1] + .5), 1.25, .42, 9, 0, 180, saat=3) + [(1.1, .5, .15, .35), (-1.1, .5, .15, .35)], '#c8a878', 3., 1.7, .55, .6, 3)
-    gruppe = [(e.fig, h, (.05, .38, .30), -8, 1.14), (k.fig, geschleudert(k, -78, 24, (140, 165), (75, 40)), (-.82, -.75, .30), 48, .85)]
-    return dict(gruppe=gruppe, stimmung='sonne', el=4, hoehe=3.0, mitte=1.32, extra=[himmel('sonne', (.6, .55), .5, 7)] + fassrest() + [(spaene(), S.holz('#9a7850')), staub], fuell=1.3, dunst=.3)
+    gruppe = [(e.fig, h, (.05, .34, .10), -8, 1.16), (k.fig, geschleudert(k, -78, 24, (140, 165), (75, 40)), (-.64, -.80, .26), 48, .85)]
+    return dict(gruppe=gruppe, stimmung='sonne', el=4, hoehe=2.85, mitte=1.30, extra=[himmel('sonne', (.6, .55), .5, 7)] + fassrest() + [(spaene(), S.holz('#9a7850')), staub], fuell=1.3, dunst=.25, blass=1.)

@@ -77,5 +77,5 @@ def bau():
     aus = Haltung(wurf).rumpf(24, dreh=38).kopf(-24, dreh=-26).greif('R', (-.22, -.90, -.18), (.7, .1, .7), pol=(.9, .3, .2)).greif('L', (.52, .20, -.30), (.6, .6, .3))
     aus.extra.update(ball=.0, wind=-.05)
     nur_sichtbar(fig, 'oarm.L', 'oarm.R', ab_elle=0)
-    bodenhaftung(fig)
+    bodenhaftung(fig, schlaff=('robe', 'bahn'), dick=.32)
     return Einheit(fig, 2.3, satz(ruhe, A.gehen(ruhe, 27, 34, vorlage=7, dreh=9, wiegen=4, wind=.09), (A.folge((0, ruhe), (1, an)), A.folge((0, an), (.28, wurf), (.45, aus), (.62, aus), (1, misch(aus, an, .8)))), A.fallen(ruhe, 'vorn')), halt='windup', schritt=.52)

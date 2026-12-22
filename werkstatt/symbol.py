@@ -166,13 +166,13 @@ def main():
     ziel = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HIER, '..', 'icons')
     px, proben, faeden = (int(os.environ.get(k, v)) for k, v in (('KANTE', 1024), ('PROBEN', 40), ('FAEDEN', 0)))
     r = entwickeln(*rechnen(px, proben, faeden))
-    voll = Image.fromarray((r * 255 + .5).astype(np.uint8)).convert('RGBA')
+    voll = Image.fromarray((r * 255 + .5).astype(np.uint8))
     b = round(voll.width / RAND)
     o = (voll.width - b) // 2
     symbol = voll.crop((o, o, o + b, o + b))
     os.makedirs(ziel, exist_ok=True)
     for name, bild, k in (('icon-512', symbol, 512), ('icon-192', symbol, 192), ('apple-touch-icon', symbol, 180), ('icon-maskable-512', voll, 512)):
-        bild.resize((k, k), Image.LANCZOS).save(f'{ziel}/{name}.png', optimize=True)
+        bild.resize((k, k), Image.LANCZOS).quantize(256).save(f'{ziel}/{name}.png', optimize=True)
     print(ziel, voll.size, flush=True)
 
 

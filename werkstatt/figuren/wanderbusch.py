@@ -71,18 +71,27 @@ def busch(fig, ku, knochen='huefte'):
     w = np.linspace(0, TAU, 90, endpoint=False)
     r = ku.breit * (.86 + .06 * np.sin(w * 7))
     saum = np.array([[(np.sin(a) * (q + .03 * t), -np.cos(a) * (q + .03 * t) + .03, ku.unten + .06 - (.13 + .05 * np.sin(a * 11) + .03 * np.sin(a * 23)) * t) for t in np.linspace(0, 1, 6)] for a, q in zip(w, r)])
-    fig.starr('saum', gitter(saum, True).verdickt(.006), knochen, S.tuch(team='haupt'), schwung=wehen(.02))
+    fig.starr('saum', gitter(saum, True).verdickt(.006), knochen, S.tuch(team='haupt'))
 
 
 def rascheln(fig, ku, st=.010):
-    """Alles Laub zittert ein wenig, außen stärker."""
+    """Alles Laub zittert ein wenig, außen stärker. h.extra['platt']: das Gestrüpp sackt zum Boden zusammen."""
     def fn(ruhe, v, h, phase):
         k = st * (1 + 2.5 * h.extra.get('beben', 0.))
         r = np.linalg.norm(ruhe - fig.G['huefte'][0], axis=1)[:, None]
-        return k * r / ku.breit * np.stack([np.sin(TAU * phase + ruhe[:, 2] * 21), np.cos(TAU * phase + ruhe[:, 0] * 17), .6 * np.sin(TAU * phase + ruhe[:, 1] * 19)], 1)
+        zittern = k * r / ku.breit * np.stack([np.sin(TAU * phase + ruhe[:, 2] * 21), np.cos(TAU * phase + ruhe[:, 0] * 17), .6 * np.sin(TAU * phase + ruhe[:, 1] * 19)], 1)
+        return zittern + sacken(ruhe, v, h, phase)
+
+    def sacken(ruhe, v, h, phase):
+        return -h.extra.get('platt', 0.) * np.maximum(v[:, 2:], 0) * (0, 0, 1)
     for T in fig.teile:
         if T.name in ('laub', 'laub2', 'ranken', 'dornen'):
             T.schwung = fn
+        elif T.name in ('kern', 'lumpen'):
+            T.schwung = sacken
+        elif T.name == 'saum':
+            wind = wehen(.02)
+            T.schwung = lambda *a: wind(*a) + sacken(*a)
 
 
 def _beben(h, k):
@@ -104,6 +113,7 @@ def zusammenfallen(fig, ruhe):
         R_, t_ = fig.stell(k)
         unten = min(np.percentile(F.haut(T.netz.v[::5], T.netz.w[::5], R_, t_)[:, 2], 4 if T.name == 'kern' else 0) for T in fig.teile if T.name in ('haut', 'kern'))
         k.wurzel(0, 0, -unten * 1.8 / fig.h)
+        k.extra['platt'] = .45 * b
         return _beben(k, .4 * (1 - b))
     return fn
 

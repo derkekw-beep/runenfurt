@@ -100,7 +100,7 @@ def bau():
     w = Wesen(kn)
     w.h = 1.3
     eiche, eis = S.holz('#4a3322', '#1a100a', achse=1, alt=.55), S.eisen(rost=1.2, dunkel='#3c3632')
-    team, seelen = S.tuch(team='haupt'), S.glut('#1d5a4a', '#5fb89c', .9, 4.)
+    team, seelen = S.tuch(team='haupt'), S.glut('#16352d', '#47796a', .6, 4.)
 
     # Wanne mit Beschlag, Seelenlicht im Inneren
     w.starr('wanne', wanne().verschoben(*M), 'sarg', eiche)
@@ -136,7 +136,7 @@ def bau():
     w.starr('arm2', arm.skaliert(.92).gedreht('y', 30).verschoben(*(M + v3(.05, .10, .02))), 'arm2', bein, schwung=heben(w))
     w.starr('schaedel', toten.skaliert(1.35).verschoben(*(M + (0, -.50, .0))), 'schaedel', bein, schwung=heben(w))
     w.starr('gerippe', brustkorb().verschoben(*(M + v3(0, -.36, .0))), 'sarg', bein)
-    w.starr('blick', sum((kugel(.014, 8, 6, M + v3(g * .042, -.530, .051)) for g in (1, -1)), LEER()), 'schaedel', S.glut('#ff5a14', '#ffc060', 5.), schwung=heben(w))
+    w.starr('blick', sum((kugel(.014, 8, 6, M + v3(g * .042, -.530, .051)) for g in (1, -1)), LEER()), 'schaedel', S.glut('#e8480e', '#ff9440', 2.6), schwung=heben(w))
 
     # Fledermäuse, Ketten, Seelenrauch
     geist = S.geist('#a8d8cc', .8, .75)

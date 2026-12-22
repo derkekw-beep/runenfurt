@@ -17,5 +17,6 @@ def szene():
     held = lauf(.9).dreh('huefte', 'x', -13).dreh('hals', 'x', 15).dreh('kopf', 'y', -7)
     held.dreh('vl1.L', 'x', -40).dreh('vl2.L', 'x', 64).dreh('vl1.R', 'x', -62).dreh('vl2.R', 'x', 34)
     rotte = [((-.80, 1.15), -12, .15, .96), ((.92, 1.25), -32, .85, .98), ((.10, 2.3), -20, .40, .95), ((-1.35, 2.7), -16, .65, .95), ((1.55, 2.9), -30, .05, .95)]
-    gruppe = [(e.fig, held, (.16, .1), -26)] + [(e.fig, lauf(t, 6 * (i % 2)), ort, d, k) for i, (ort, d, t, k) in enumerate(rotte)]
+    m = .80     # Maßstab: die Szene ist für einen Keiler von knapp einem Meter gebaut
+    gruppe = [(e.fig, held, (.16, .1), -26, m)] + [(e.fig, lauf(t, 6 * (i % 2)), ort, d, k * m) for i, (ort, d, t, k) in enumerate(rotte)]
     return dict(gruppe=gruppe, stimmung='sturm', el=1, hoehe=1.60, mitte=.66, extra=zaun(), fuell=1.5)

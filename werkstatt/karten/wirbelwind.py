@@ -16,7 +16,7 @@ def faeden(n, dick, saat, aussen=1.):
     rg = np.random.default_rng(saat)
     l = []
     for i in range(n):
-        z0, hub, dreh = rg.uniform(-.05, 3.9), rg.uniform(.25, .8), rg.uniform(2.2, 5.)
+        z0, hub, dreh = rg.uniform(-.05, 3.9), rg.uniform(.5, 1.5), rg.uniform(2., 4.2)
         t = np.linspace(0, 1, 30)
         w = rg.uniform(0, TAU) + t * dreh
         k = rg.uniform(.92, 1.12) * aussen
@@ -47,12 +47,12 @@ def treibgut():
 def szene():
     g, k = fig('wicht'), fig('kiesel')
     drall = (.2, 1.7, 2.2)
-    schlauch = dunst([(*achse(z), weite(z) * 1.05) for z in np.linspace(.05, 4.7, 12)], '#5a574a', 8., 2.6, .34, .45, 5, streckung=(1., 1., .45), drall=drall)
+    schlauch = dunst([(*achse(z), weite(z) * 1.05) for z in np.linspace(.05, 4.7, 12)], '#6a6654', 10., 2.6, .34, .45, 5, streckung=(1., 1., .45), drall=drall)
     decke = dunst([(-1.5, 2.6, 4.7, .9), (-.5, 2.3, 4.6, .9), (.6, 2.2, 4.8, 1.0), (1.7, 2.6, 4.7, .9)], '#4a4a44', 5., .9, .6, .6, 8)
     fuss = dunst(saum(achse(0), .58, .40, 9, saat=6), '#93835e', 5., 1.8, .55, .6, 6)
-    gruppe = [(g.fig, geschleudert(g, -70, 24, (150, 110), (80, 20)), (-.62, .75, 1.35), 70, 1.05),
-              (k.fig, geschleudert(k, -140, -20, (120, 160), (40, 80)), (.85, 1.0, 1.95), -40, .95),
-              (g.fig, geschleudert(g, 60, -20, (150, 150), (20, 60)), (-.60, 1.2, 2.75), 150, .9),
-              (k.fig, geschleudert(k, -95, 30, (100, 170), (75, 30)), (.55, .55, .35), 30, .95)]
-    return dict(gruppe=gruppe, stimmung='orkan', el=1, hoehe=4.3, mitte=1.95, fuell=.6, dunst=.25, glanz=1.1,
-                extra=[himmel('orkan', (.5, .30), .6, 2), schlauch, decke, fuss, (faeden(70, .035, 3), schleier('#c2b68e', .6)), (faeden(40, .05, 4, .95), schleier('#2c2a24', .7))] + treibgut())
+    gruppe = [(g.fig, geschleudert(g, -70, 24, (150, 110), (80, 20)), (-.60, .35, 1.42), 70, 1.22),
+              (k.fig, geschleudert(k, -140, -20, (120, 160), (40, 80)), (.80, .75, 2.15), -40, 1.12),
+              (g.fig, geschleudert(g, 60, -20, (150, 150), (20, 60)), (-.62, 1.2, 2.95), 150, .95),
+              (g.fig, geschleudert(g, -110, 30, (100, 160), (75, 30)), (.86, .75, .72), -20, 1.05)]
+    return dict(gruppe=gruppe, stimmung='orkan', el=1, hoehe=4.15, mitte=2.08, fuell=1.5, dunst=.2, glanz=1.1, blass=1.05,
+                extra=[himmel('orkan', (.5, .30), .6, 2), schlauch, decke, fuss, (faeden(46, .026, 3), schleier('#9a9070', .42)), (faeden(34, .05, 4, .95), schleier('#2c2a24', .6))] + treibgut())

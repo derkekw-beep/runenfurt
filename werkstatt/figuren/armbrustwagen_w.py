@@ -69,7 +69,7 @@ def wagen(z):
     """Der Kasten hängt nach links vorn; rechts steht das heile Rad."""
     kaputt = z == 'schaden'
     schief = lambda n: n.gedreht('y', -9).gedreht('x', 3).verschoben(0, 0, BODEN)
-    boden_ = [kasten(1.44 / 8 * .94, 1.62, .06, .012).verschoben(-.72 + (i + .5) * .18, .02 * ((i * 7) % 3 - 1), -.03) for i in range(8) if not (kaputt and i in (0, 6))]
+    boden_ = [kasten(1.44 / 8 * .94, 1.62, .06, .012).verschoben(-.72 + (i + .5) * .18, .02 * ((i * 7) % 3 - 1), -.03) for i in range(8) if not (kaputt and i in (0, 5, 6))]
     rahmen = [kasten(.11, 2.0, .13, .014).verschoben(g * .52, -.06, -.12) for g in (1, -1)] + [kasten(1.50, .12, .13, .014).verschoben(0, y, -.12) for y in (-.66, .66)]
     wand = []
     for g in (1, -1):
@@ -82,10 +82,14 @@ def wagen(z):
     beschlag = [kasten(.075, .09, .05, .004).verschoben(g * .78, y, z_) for g in (1, -1) for y in (-.62, .0, .66) for z_ in (.02, .27)] + [kasten(.13, .07, .15, .005).verschoben(g * .52, y, -.12) for g in (1, -1) for y in (-.92, .80)]
     beschlag.append(drehteil([(.25, 0), (.25, .015), (.12, .02)], 22))
     T.append((schief(summe(beschlag)), S.eisen(rost=.95)))
-    # Plane in Teamfarbe über der rechten und vorderen Bordwand
+    # Plane in Teamfarbe über der rechten und vorderen Bordwand; im Schadenszustand halb verbrannt
     u = np.linspace(0, 1, 26)
     plane = np.array([[(.73 + .07 * np.sin(np.pi * min(1, t * 1.4)) + .015 * np.sin(x * 22 + t * 3), -.70 + 1.30 * x, .33 - (.52 + .10 * np.sin(x * 9)) * max(0, t - .22)) if t > .22 else (.73 - .16 * (.22 - t) / .22, -.70 + 1.30 * x, .33 - .20 * (.22 - t)) for t in np.linspace(0, 1, 12)] for x in u])
     vorn_ = np.array([[(-.62 + 1.16 * x, -.82 - .035 - .018 * np.sin(x * 20 + t * 3), .18 - (.40 + .10 * np.sin(x * 11 + 1)) * t) for t in np.linspace(0, 1, 10)] for x in u])
+    if kaputt:
+        plane, vorn_ = plane[11:], vorn_[:14]
+        plane[0] += np.random.default_rng(2).normal(size=(12, 3)) * (.01, .05, .01)
+        vorn_[-1] += np.random.default_rng(3).normal(size=(10, 3)) * (.05, .01, .01)
     T.append((schief(gitter(plane).verdickt(.012)), S.tuch(team='haupt')))
     T.append((schief(gitter(vorn_).verdickt(.012)), S.tuch(team='haupt')))
     # gebrochene Achse, stehendes und zersplittertes Rad, geknickte Deichsel
@@ -118,8 +122,10 @@ def stellung(z):
     for i, (x, y, w) in enumerate(((-.52, -1.14, 62), (-.95, .82, 120), (-.70, -1.02, 84))):
         T += [(n.gedreht('x', 4).gedreht('z', w).verschoben(x, y, .09 + .02 * i), s) for n, s in zip(b, bolzen_stoff)]
     if z == 'schaden':
-        T += [brandfleck((-.55, -.80), .50, 8)] + versetzt(bruchholz(.45, 9, 14, .07, (.25, .6), (.05, .09)), (-.55, -.85, 0))
-        T.append((summe([kasten(.16, .62, .065, .012).gedreht('y', -9).verschoben(-.45 + .36 * i, -.40 + .55 * i, BODEN + .012 + .04 * i) for i in range(2)]), S.holz(*KOHLE, achse=1, alt=.15)))
+        T += [brandfleck((-.48, -.74), .42, 8)] + versetzt(bruchholz(.45, 9, 14, .07, (.25, .6), (.05, .09)), (-.55, -.85, 0))
+        verkohlt = [kasten(.165, .30 + .16 * (i % 3), .068, .012).gedreht('y', -9).verschoben(-.45 + .18 * i, -.62 + .03 * i, BODEN - .067 + .028 * i) for i in (0, 1, 2, 3, 6)]
+        verkohlt += [kasten(.13, .60, .05, .01).gedreht('y', 24).gedreht('z', 18).verschoben(.30, .28, BODEN - .05), kasten(1.02, .055, .15, .012).verschoben(.24, -.81, BODEN + .10)]
+        T.append((summe(verkohlt), S.holz(*KOHLE, achse=1, alt=.1)))
     return T
 
 

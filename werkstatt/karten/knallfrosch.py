@@ -1,21 +1,16 @@
-"""Raketengoblin: die Rakete verlässt eben das Rohr."""
+"""Raketengoblin kniet im Anschlag: das Rohr mit der geladenen Rakete zeigt fast auf den Betrachter, die Lunte sprüht schon."""
 from karten import *
-from figuren.knallfrosch import rakete
 
 
 def szene():
     e = fig('knallfrosch')
-    h = Haltung(e.anims['strike'][1](.24)).rumpf(0, dreh=0).kopf(-4, neig=10, dreh=-8)
-    drehung = -16
-    # Rakete auf der Achse des Rohrs, dahinter Funkenschweif
+    h = Haltung(e.anims['windup'][1](1)).kopf(4, neig=2, dreh=4)
+    drehung = -26
+    # Funken sprühen hinten aus dem Rohr und ziehen über die Schulter
     e.fig.stell(h)
-    v = next(T for T in e.fig.teile if T.name == 'feuer').netz.v
-    p = np.array([e.fig.punkt('brust', x) for x in v])
-    achse = norm(e.fig.R['brust'] @ rot('x', -14) @ v3(0, -1, 0))
-    vorn = p[np.argmax(p @ achse)] + achse * .05
-    M = rot('z', drehung)
-    extra = [(z.skaliert(1.15).matrix(M @ ausrichten((0, 0, 1), achse), M @ vorn + (.02, 0, 0)), st) for _, z, st in rakete(.24, .058, .3)]
+    v = next(T for T in e.fig.teile if T.name == 'rohr').netz.v
+    p = np.array([e.fig.punkt('brust', x) for x in v]) @ rot('z', drehung).T
+    hinten = p[np.argmax(p[:, 1])]
     rg = np.random.default_rng(1)
-    funken = sum((stein(rg.uniform(.006, .018), i, .3, 8).verschoben(*(M @ (vorn - achse * rg.uniform(.0, .45) + rg.normal(size=3) * .09))) for i in range(46)), Netz(np.zeros((0, 3)), []))
-    extra.append((funken, S.glut('#ff7a1a', '#ffd080', 8.)))
-    return dict(gruppe=[(e.fig, h, (.34, 0), drehung)], stimmung='sturm', el=-2, hoehe=1.74, mitte=.96, extra=extra, fuell=1.4)
+    funken = summe([stein(rg.uniform(.005, .015), i, .3, 8).verschoben(*(hinten + (rg.normal() * .22 - .05, rg.uniform(-.1, .2), abs(rg.normal()) * .28))) for i in range(60)])
+    return dict(gruppe=[(e.fig, h, (.12, 0), drehung)], stimmung='sturm', el=2, hoehe=1.30, mitte=.74, extra=[(funken, S.glut('#ff7a1a', '#ffd080', 8.))], fuell=1.5)

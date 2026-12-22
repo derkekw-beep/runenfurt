@@ -87,8 +87,9 @@ def brandhaut(farbe='#a5785c', narbe='#6e2f22', kohle='#17100d', ab=.35, bis=.75
     return leuchtmaske(m, b.math('MINIMUM', g, 1.))
 
 
-def ernst(zuege, k=1.):
-    """Mundwinkel herab, Oberlippe schmal, Brauen zur Nasenwurzel gezogen. Orte am Grundkörper gemessen: Augen z = .06, Mundspalt z = -.54."""
+def ernst(zuege, k=1., lider=1.):
+    """Mundwinkel herab, Oberlippe schmal, Brauen zur Nasenwurzel gezogen, Oberlider gesenkt. Orte am Grundkörper gemessen: Augen z = .06, Mundspalt z = -.54."""
+    zuege.zug((.47, -.92, .15), (.26, .3, .075), (0, -.035 * lider, -.075 * lider))
     zuege.zug((.24, -1.0, -.55), (.16, .35, .12), (0, 0, -.09 * k)).zug((0, -1.12, -.46), (.20, .3, .08), (0, .05 * k, -.02 * k))
     return zuege.zug((.20, -1.0, .20), (.16, .3, .10), (0, -.05 * k, -.09 * k))
 
@@ -429,6 +430,20 @@ def haarkappe(fig, stoff, ansatz=.50):
     return fig.teil('haarkappe', fig.huelle(wo, .014, .010, 3), stoff, fein=1)
 
 
+def zum_knoten(fig, stoff, ziel=(0, .80, .66), zahl=90, ansatz=.46, dicke=.0050, saat=0):
+    """Vom Haaransatz straff über den Schädel zum Knoten gekämmte Strähnen. ziel, ansatz: in halben Kopfgrößen."""
+    rg = np.random.default_rng(saat)
+    m, h = kopfmass(fig)
+    T = np.linspace(0, 1, 12)[:, None]
+    netz = LEER
+    for w in np.radians(np.linspace(-135, 135, zahl) + rg.normal(size=zahl) * 1.2):
+        a = v3(np.sin(w), -np.cos(w), ansatz + .10 * np.exp(-((abs(w) - .3) / .16) ** 2) - .30 * abs(w) / 2)
+        P = norm(norm(a) * (1 - T) + norm(np.asarray(ziel, float)) * T)
+        P = m + P * h * (1.10 + .012 * rg.uniform(-1, 1)) + (0, .035 * h[1], 0)
+        netz = netz + rohr(P, dicke * fig.h / 1.8 * np.interp(T[:, 0], [0, .1, 1], [.4, 1, .8]) * rg.uniform(.8, 1.3), 5, deckel=False)
+    return fig.starr('gekaemmt', netz, 'kopf', stoff, kante=0)
+
+
 def langhaar(fig, stoff, zahl=260, tief=.55, dicke=.009, scheitel=38, saat=0, straehnig=.5, name='langhaar', vorn=.30):
     """Langes, schwer fallendes Haar: vom Scheitel eng am Schädel herab, hinten über den Rücken, seitlich vor die Schultern. Das Gesicht bleibt frei.
     tief: Höhe der Spitzen (Anteil der Körpergröße), scheitel: Grad links und rechts der Nase, die frei bleiben, vorn: Anteil der Strähnen vor den Schultern."""
@@ -638,14 +653,44 @@ def fallenlassen(fig, waffe, q, richtung, weg=(0, 0), ab=.10, bis=.62):
     for T in waffe: T.schwung = los(T.schwung)
 
 
-def bodenhaftung(fig, saum=.02, schlaff=()):
-    """Ganz am Ende aufrufen: nichts taucht in den Boden. Säume liegen auf, ein fallengelassener Stab liegt flach. schlaff: Teile (Namensanfang), die über einem auf dem Rücken Liegenden in sich zusammenfallen."""
+def ueber_den_schenkeln(fig, **abstand):
+    """Röcke legen sich über gehobene Schenkel, statt sich durchstechen zu lassen. abstand: Namensanfang der Teile = Luft über der Hose (Meter)."""
+    f = fig.h / 1.8
+
+    def gehoben(alt, luft):
+        def schwung(ruhe, v, h, phase):
+            weg = alt(ruhe, v, h, phase) if alt else np.zeros_like(v)
+            for k in ('oschenkel.L', 'oschenkel.R'):
+                a, b = (fig.punkt(k, p) for p in fig.G[k])
+                achse = b - a
+                P = v + weg
+                t = np.clip((P - a) @ achse / (achse @ achse), 0, 1)
+                c = a + t[:, None] * achse
+                r = (np.interp(t, [0, .4, 1], [.130, .112, .086]) + luft) * f
+                d = np.linalg.norm(P - c, axis=1)
+                innen = (d < r) & (t > .08) & (t < 1)
+                e = norm(achse)
+                hoch = v3(0, 0, 1) + e * -e[2]       # die obere Seite des Schenkels
+                u = norm((P - c)[innen] / np.maximum(d[innen], 1e-4)[:, None] + 1.6 * hoch)
+                weg[innen] += c[innen] + u * r[innen, None] - P[innen]
+            return weg
+        return schwung
+    for T in fig.teile:
+        for name, luft in abstand.items():
+            if T.name.startswith(name): T.schwung = gehoben(T.schwung, luft)
+    return fig
+
+
+def bodenhaftung(fig, saum=.02, schlaff=(), dick=.16):
+    """Ganz am Ende aufrufen: nichts taucht in den Boden. Säume liegen auf, ein fallengelassener Stab liegt flach. schlaff: Teile (Namensanfang), die
+    über dem Liegenden in sich zusammenfallen, dick: Höhe der Füße dabei (Rückenlage .16, Bauchlage mit angewinkelten Knien .32).
+    """
     def fest(alt, sinkt):
         def schwung(ruhe, v, h, phase):
             weg = alt(ruhe, v, h, phase) if alt else np.zeros_like(v)
             z = (v + weg)[:, 2]
             if sinkt and h.extra.get('fall', 0.) > .4:
-                hoch = np.interp(ruhe[:, 2] / fig.h, [0, .6, .85], [.16, .36, .65]) * fig.h / 1.8
+                hoch = np.interp(ruhe[:, 2] / fig.h, [0, .6, .85], [dick, dick + .12, .65]) * fig.h / 1.8
                 weg[:, 2] -= np.maximum(z - hoch, 0) * .75 * glattstufe(.4, 1., h.extra['fall'])
                 z = (v + weg)[:, 2]
             unten = z < saum

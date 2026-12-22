@@ -12,6 +12,19 @@ def rakete(l=.30, r=.042, stab=.50):
             ('stab', zylinder((r * 1.1, 0, -stab), (r * 1.1, 0, l * .8), .008, .008, 6), S.holz('#6a4c30')), ('lunte', rohr([(0, 0, .01), (.004, .01, -.03), (-.01, .02, -.07)], .005, 5, 6), S.tuch('#8a7a5a'))]
 
 
+def stichflamme(n, laenge, saat):
+    """Bündel spitzer Feuerzungen, die entlang z aus dem Rohr schießen."""
+    rg = np.random.default_rng(saat)
+    N = LEER
+    for i in range(n):
+        w, weit = i * 2.4, .62 * np.sqrt(i / n)
+        d = norm(v3(np.cos(w) * weit, np.sin(w) * weit, 1))
+        l = laenge * rg.uniform(.65, 1.1) * (1 - .55 * weit)
+        quer = rg.normal(size=3) * .05 * l / .4
+        N = N + rohr([d * .0, d * l * .3 + quer, d * l * .65 - quer, d * l], [.045, .040, .022, .001], 7, 10)
+    return N
+
+
 def schutzkappe(fig):
     """Versengte Lederkappe mit genietetem Stirneisen und Nackenleder gegen den Feuerstrahl."""
     m, h = kopfmass(fig)
@@ -54,9 +67,8 @@ def bau():
     trage(fig, 'brust', teile, mitte, f, vorn)
     trage(fig, 'brust', fluechtig([(n, z.verschoben(0, 0, .23), st) for n, z, st in rakete(.24, .058, .3)], 'leer'), mitte, f, vorn)
     # Mündungsfeuer vorn, Rückstrahl hinten
-    feuer = flamme(1.9, 3).verschoben(0, 0, .50) + flamme(1.3, 5).gedreht('x', 22).verschoben(0, .02, .52) + flamme(1.3, 7).gedreht('y', -24).verschoben(0, 0, .52)
-    strahl = (flamme(1.5, 4) + flamme(1.1, 6).gedreht('y', 20)).gedreht('x', 180).verschoben(0, 0, -.42)
-    trage(fig, 'brust', [('feuer', feuer + strahl, S.glut('#e04808', '#ffa040', 2.2), dict(schwung=nur_wenn('schuss')))], mitte, f, vorn)
+    feuer = stichflamme(16, .42, 2).verschoben(0, 0, .46) + stichflamme(9, .26, 4).gedreht('x', 180).verschoben(0, 0, -.42)
+    trage(fig, 'brust', [('feuer', feuer, S.glut('#e04808', '#ffa040', 2.2), dict(schwung=nur_wenn('schuss')))], mitte, f, vorn)
     # Tragkorb mit Raketen
     ruecken = fig.koerper.v[fig.g('brust') > .5][:, 1].max()
     ort, neigung = np.array([.045 * f, ruecken + .085 * f, S0[2] - .17 * f]), rot('y', 10) @ rot('x', 8)

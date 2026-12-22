@@ -18,11 +18,11 @@ def rapier(eis, griff_):
 
 
 def bau():
-    zuege = ernst(Gesicht().wangen(.6, .9).nase(.10, -.30, .10).zug((.62, -.45, -.62), (.40, .7, .34), (-.15, 0, 0)).zug((.20, -.95, -.86), (.2, .3, .2), (-.07, 0, -.05)))
+    zuege = ernst(Gesicht().wangen(.6, .9).nase(.10, -.30, .10).zug((.62, -.45, -.62), (.40, .7, .34), (-.15, 0, 0)).zug((.20, -.95, -.86), (.2, .3, .2), (-.07, 0, -.05)), .55, .55)
     fig = Mensch('frau', hoehe=1.80, haut=S.haut('#c9bfb6', '#a08a90', '#6d6068', .22, .30, falten=.05, adern=.35), formen=zuege, masse={'kopf': (1.12, 1.10), 'hals': (1.10, .92), 'hand': (1.35, 1.12), 'oarm': (1., .95), 'uarm': (1., .95), 'brust': (1., .98), 'bauch': (1.03, .90), 'fuss': 1.05})
     f = fig.h / 1.8
-    bemalen(fig, [((.46, -.90, .07), (.27, .5, .17), '#38222c', .85), ((.70, -.55, -.42), (.24, .5, .34), '#6a5560', .55), ((0, -1.1, -.54), (.21, .4, .085), '#4a0c12', .95), ((.24, -1., -.60), (.05, .4, .07), '#2a0a10', .7)])
-    fig.teil('augen', fig.augen, S.auge('#c02a18', '#c0b0a8', 1.8))
+    bemalen(fig, [((.30, -.95, .22), (.16, .4, .045), '#1c1214', .95), ((.52, -.85, .28), (.20, .4, .045), '#1c1214', .95), ((.46, -.90, .07), (.27, .5, .17), '#38222c', .85), ((.70, -.55, -.42), (.24, .5, .34), '#6a5560', .55), ((0, -1.1, -.54), (.21, .4, .085), '#4a0c12', .95), ((.24, -1., -.60), (.05, .4, .07), '#2a0a10', .7)])
+    fig.teil('augen', fig.augen, S.auge('#d02a14', '#c0b0a8', 3.))
     samt = S.tuch('#1f1a20', '#0b090c', dreck=.3, faden=900.)
     wein = S.tuch('#3a1218', '#16060a', dreck=.4, faden=900.)
     silber = S.eisen(farbe='#a8a49c', dunkel='#5a554e', rost=.15, rauh=.32)
@@ -42,10 +42,10 @@ def bau():
     hose(fig, samt, .012, 1.9)
     stiefel(fig, S.leder('#1a1415'), .5, .012)
     # Reifrock: schwarz, darüber zwei Bahnen in Teamfarbe
-    fig.teil('rock', fig.rock(.615, .008, weite=.215, falten=11, tiefe=.032, ab=.020, nv=24, nu=100, saat=3, beine=.95), samt, schwung=wehen(.03))
+    fig.teil('rock', fig.rock(.615, .008, weite=.215, falten=11, tiefe=.032, ab=.034, nv=24, nu=100, saat=3, beine=.95), samt, schwung=wehen(.03))
     tuch = S.tuch(team='haupt', faden=900., dreck=.4)
-    fig.teil('bahn', fig.rock(.615, .03, weite=.215, falten=11, tiefe=.032, ab=.034, bogen=(-42, 42), nu=44, nv=24, saat=3, beine=.95), tuch, schwung=wehen(.035))
-    fig.teil('gurt', fig.guertel(.612, .036, .010, ab=.040), silber)
+    fig.teil('bahn', fig.rock(.615, .03, weite=.215, falten=11, tiefe=.032, ab=.048, bogen=(-42, 42), nu=44, nv=24, saat=3, beine=.95), tuch, schwung=wehen(.035))
+    fig.teil('gurt', fig.guertel(.612, .036, .010, ab=.054), silber)
     # Mantel: fällt von den Schultern, umschließt Rücken und Seiten, vorn offen
     n, m_ = 72, 26
     P = np.zeros((n, m_, 3))
@@ -60,7 +60,7 @@ def bau():
     mantel.f = [q[::-1] for q in mantel.f]
     t = np.tile(np.linspace(0, 1, m_), n)
     mantel.w = np.zeros((len(mantel.v), len(NAMEN)), np.float32)
-    bein_ = glattstufe(.35, 1., t) * .75
+    bein_ = glattstufe(.28, .85, t) * .95
     tiefer = glattstufe(.15, .60, t)
     links = glattstufe(-.12 * f, .12 * f, mantel.v[:, 0])
     mantel.w[:, IX['brust']] = (1 - bein_) * (1 - tiefer)
@@ -86,6 +86,7 @@ def bau():
     # Haar: oben streng zum Knoten gesteckt, zu beiden Seiten glatt über die Brust fallend
     haar = S.haar('#1a1112', '#4a2a26')
     haarkappe(fig, haar, .46)
+    zum_knoten(fig, haar)
     langhaar(fig, haar, 170, .655, .0062, 52, 4, .12, vorn=1.)
     m, h = kopfmass(fig)
     knoten = LEER
@@ -113,9 +114,10 @@ def bau():
     hut = Haltung(ruhe).rumpf(-6, dreh=-44).kopf(4, dreh=42).bein('L', vor=16, knie=26, seit=6, ein=4).bein('R', vor=-16, knie=34, seit=9, ein=-50)
     hut.greif('R', (.30, .10, .30), (.42, -.90, .06), pol=(.8, .9, .5)).greif('L', (.18, -.72, .02), (-.3, -.2, 1), pol=(.8, .4, -.8)).faust('L', .15, .1)
     hut.extra.update(wind=-.03, schwarm=.75)
-    stoss = Haltung(ruhe).rumpf(24, dreh=34).kopf(-16, dreh=-28).bein('L', vor=62, knie=62, seit=5).bein('R', vor=-46, knie=6, seit=8, ein=-40)
+    stoss = Haltung(ruhe).rumpf(24, dreh=34).kopf(-16, dreh=-28).bein('L', vor=54, knie=58, seit=5).bein('R', vor=-46, knie=6, seit=8, ein=-40)
     stoss.greif('R', (-.16, -.98, .10), (.0, -1, .02), pol=(.9, .2, -.4)).greif('L', (.50, .62, .10), (.4, .5, .7), pol=(.6, .6, -.6)).faust('L', .1, .05)
     stoss.extra.update(wind=.16, stoss=.55, schwarm=.8)
     nur_sichtbar(fig)
-    bodenhaftung(fig, schlaff=('rock', 'bahn', 'mantel'))
+    ueber_den_schenkeln(fig, rock=.014, bahn=.026)
+    bodenhaftung(fig, schlaff=('rock', 'bahn', 'mantel'), dick=.20)
     return Einheit(fig, 2.25, satz(ruhe, schreiten, (A.folge((0, ruhe), (1, hut)), A.folge((0, hut), (.36, stoss), (.55, stoss), (1, misch(stoss, ruhe, .7)))), A.fallen(ruhe, 'hinten')), schritt=.45)

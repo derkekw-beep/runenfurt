@@ -22,4 +22,4 @@ def szene():
         .dreh('hl1.R', 'x', 14)
     )
     schwinge(h, 12, 8, 8, 10, zurueck=-6)
-    return dict(gruppe=[(e.fig, h, (0.10, 0, 0.40), -30, 1.45)], stimmung='nacht', el=-5, hoehe=2.15, mitte=1.30, fuell=1.2)
+    return dict(gruppe=[(e.fig, h, (0.10, 0, 0.40), -30, 1.45)], stimmung='nacht', el=-5, hoehe=2.15, mitte=1.30, fuell=2.1, belichtung=1.3)

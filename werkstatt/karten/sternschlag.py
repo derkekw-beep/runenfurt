@@ -15,8 +15,8 @@ def feuerball(kopf=(-.02, 1.7, 1.72), weg=(.62, .45, .80), r=.86):
     d = np.where(s < 0, np.sqrt(quer * quer + s * s), quer) - r * np.exp(-hinten * .30) - zungen * (.05 + .20 * np.minimum(hinten, 1.6)) + (fein - .4) * .24
     d = q.verzerrt(d, .55, .08, 5)
     dichte = glattstufe(.05, -.14, d) * glattstufe(3.7, 1.7, s + zungen * .6)
-    kern = glattstufe(.10, -r * .85, d)
-    hitze = np.clip(1.25 * kern * np.exp(-hinten * .24) + .30 * zungen * kern - (fein - .35) * .48 + .10 * (s < 0) - .06 * hinten, 0, 1)
+    kern = glattstufe(.08, -r * .55, d)
+    hitze = np.clip(1.12 * kern * np.exp(-hinten * .20) + .42 * zungen * kern - (fein - .40) * .34 + .06 * (s < 0) - .05 * hinten, 0, 1)
     return q.wolke(dichte, rauchstoff('#4a3a30', 9., FEUER), hitze)
 
 
@@ -31,4 +31,4 @@ def szene():
     licht((1.3, 2.2, 3.6), 300, '#ff6a1c', .5)
     gruppe = [(k.fig, lauf(.2, 30), (-.62, -.35), -14), (k.fig, lauf(.7, -40), (.62, .15), 24)]
     extra = himmelswand('#0c0a0c', '#4a2014', '#c8501c', 1, schein=(1., 3., 6.)) + nebelbank(6., '#6a2c14', .5, 3., 1)
-    return dict(gruppe=gruppe, stimmung=st, el=4, hoehe=3.3, mitte=1.45, extra=extra, dunst=0, blass=.95, fuell=.35)
+    return dict(gruppe=gruppe, stimmung=st, el=4, hoehe=3.3, mitte=1.45, extra=extra, dunst=0, blass=.95, fuell=.6)

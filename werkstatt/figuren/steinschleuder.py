@@ -8,7 +8,7 @@ ZUENDLOCH = v3(0, .36, .72)
 STAND, BLICK = v3(-.47, .56, 0), 34                              # Platz des Kanoniers
 
 
-def glockenbronze(): return S.eisen('#94703c', '#3c3520', rost=.22, rauh=.40)
+def glockenbronze(): return S.eisen('#836338', '#33301f', rost=.30, rauh=.50)
 
 
 def rohr_():
@@ -105,15 +105,18 @@ def stellung(z):
     bohlen = rundbohlen(.80, HOCH, saat=2, fehlt=(0, 7) if kaputt else ())
     T += [(bohlen, S.holz('#4a3726', '#1a110a', achse=1, alt=.35)), (drehteil([(.84, 0), (.86, .05), (.84, .085), (.80, .085)], 40, deckel=False).genarbt(.012, 6), S.holz('#4a3726', '#1a110a', achse=0))]
     for w, i in koerbe:
-        T += versetzt(schanzkorb(saat=i, bruch=.75 if kaputt and i in (3, 5) else 0), (1.0 * np.cos(np.radians(w)), 1.0 * np.sin(np.radians(w)), 0), w)
+        if kaputt and i == 3:                                    # von einer Kugel zerfetzt, die Füllung liegt davor
+            T += versetzt(schanzkorb(saat=i, bruch=.9, h=.22), (.47, -.88, 0), w) + [(steine((.42, -1.02), .34, 12, (.04, .11), 6, .10), S.fels('#5c5345', '#2c271f', .2, 2.))]
+            continue
+        T += versetzt(schanzkorb(saat=i, bruch=.75 if kaputt and i == 5 else 0), (1.0 * np.cos(np.radians(w)), 1.0 * np.sin(np.radians(w)), 0), w)
     T.append((kugelhaufen(.080, 3, 1).verschoben(-.98, .22, .03), S.schwarzstahl(rost=.6)))
     T += versetzt([(n, s) for _, n, s in R.fass(.62, .23)], (.98, -.02, .22), 20, .66)
-    T += wimpel((-.62, .86, 0), 1.62, .70, .46, 12, 2, .2 if kaputt else .08)
+    T += wimpel((-.62, .86, 0), 1.62, .70, .46, 12, 2, .34 if kaputt else .08)
     # Setzschild vorn in der Lücke zwischen den Körben
     tafel = [(n, s) for _, n, s in R.turmschild(.50, .62)]
-    T += versetzt([(n.gedreht('x', -14), s) for n, s in tafel], (.0, -1.06, .24), 0, .78)
+    T += versetzt([(n.gedreht('x', -14), s) for n, s in tafel], (.0, -1.06, .24), 0, .78) if not kaputt else versetzt([(n.gedreht('x', -76), s) for n, s in tafel], (-.10, -1.02, .13), 24, .78)
     if kaputt:
-        T += [brandfleck((.35, -.55), .42, 3)] + versetzt(bruchholz(.35, 7, 3, .05, (.2, .5), (.05, .08)), (.72, -.80, 0))
+        T += [brandfleck((.55, -.60), .46, 3)] + versetzt(bruchholz(.40, 9, 3, .07, (.25, .6), (.06, .09), .7), (.62, -.70, .04))
     return T
 
 

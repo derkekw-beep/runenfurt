@@ -15,13 +15,13 @@ def bau():
     s.glimmen((.39, .37))
     knochen, rost = S.knochen('#b3a274', '#5b5030', '#1c1c0e'), S.eisen(rost=1., dunkel='#3a372e')
     # geborstener Schädel als Gesicht, auf dem Rücken ein halber Schild in Teamfarbe
-    n, fig = gerippeteil(Haltung().kopf(-10, neig=14), lambda q: q.g('kopf') > .5, 1.5)
+    n, _ = gerippeteil(Haltung().kopf(-10, neig=14), lambda q: q.g('kopf') > .5, 1.5)
     n = n.verschoben(*(-n.v.mean(0)))
     s.ding('schaedel', n.gedreht('x', -12).verschoben(.02, -.115, .505), 'kopf', knochen, liegt=30)
     holz = [(a, z, st) for a, z, st, *_ in R.rundschild(.29, .065, True, rost) if a != 'niete']
     bruch = lambda z: z.teil(z.v[:, 0] * .9 + z.v[:, 2] * .35 + .025 * np.sin(z.v[:, 2] * 60) > -.13)
     s.dinge([(a, bruch(z).matrix(rot('z', 174) @ rot('x', -15), (.02, .115, .56)), st) for a, z, st in holz], 'kopf', liegt=22)
-    n, fig = gerippeteil(Haltung().arm('R', beuge=10).faust('R', .4, .3), lambda q: (q.g('hand.R', 'fingA.R', 'fingB.R', 'fingC.R', 'daumA.R', 'daumB.R') > .4) | ((q.g('uarm.R') > .5) & (q.laengs('uarm.R') > .45)))
+    n, _ = gerippeteil(Haltung().arm('R', beuge=10).faust('R', .4, .3), lambda q: (q.g('hand.R', 'fingA.R', 'fingB.R', 'fingC.R', 'daumA.R', 'daumB.R') > .4) | ((q.g('uarm.R') > .5) & (q.laengs('uarm.R') > .45)))
     s.ding('hand', n.verschoben(*(-n.v.mean(0))).gedreht('x', 205).gedreht('y', -38).verschoben(-.27, -.13, .36), 'huefte', knochen)
     s.dinge([(a, z.skaliert(.9).matrix(rot('z', 40) @ rot('x', 116), (.25, -.08, .24)), st) for a, z, st, *_ in R.dolch(eis=rost)], 'huefte')
     w = s.w

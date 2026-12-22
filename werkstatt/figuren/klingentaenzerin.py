@@ -53,12 +53,14 @@ def wirbel(ruhe):
 
 
 def kriegsbemalung(fig):
-    """Breiter Rußstreifen quer über die Augen."""
+    """Geschwärzte Augenhöhlen, der Ruß läuft in einem breiten Strich über die Wange."""
     m, h = kopfmass(fig)
-    v = fig.koerper.v
-    z = (v[:, 2] - fig.augen.v[:, 2].mean()) / h[2] - .05 * np.sin(v[:, 0] / h[0] * 13 + 1)
-    streif = (np.abs(z + .03) < .20) & (v[:, 1] < m[1] - .25 * h[1]) & (fig.g('kopf', 'kiefer') > .5)
-    fig.teil('bemalung', fig.huelle(streif, .0012, .0008, 0), S.haut('#231a17', '#2b1c18', '#0f0b0a', .3, .3))
+    v, a = fig.koerper.v, np.abs(fig.augen.v).mean(0)
+    x, z = (np.abs(v[:, 0]) - a[0]) / h[0], (v[:, 2] - a[2]) / h[2]
+    hoehle = np.hypot(x / .34, (z - .01) / (.17 + .03 * np.sin(x * 17))) < 1
+    strich = (np.abs(x + .02) < .15) & (z < 0) & (z > -.52)
+    vorn_ = (v[:, 1] < m[1] - .25 * h[1]) & (fig.g('kopf', 'kiefer') > .5)
+    fig.teil('bemalung', fig.huelle(vorn_ & (hoehle | strich), .0012, .0008, 0), S.haut('#2a1f1b', '#33211c', '#120d0b', .3, .3))
 
 
 def bau():

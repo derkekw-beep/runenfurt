@@ -30,7 +30,7 @@ def bau():
     fig.teil('augen', fig.augen, S.auge('#b58a3a', '#c9bea6'))
     brauen(fig, S.haar('#15100d', '#2c221b'), .12, .13)
     team = S.tuch(team='haupt')
-    dunkel, erde = S.tuch('#35302b', '#1a1714'), S.tuch('#6a5c47', '#3b3226', boden=.2)
+    dunkel, erde = S.tuch('#35302b', '#1a1714'), S.tuch('#4d4336', '#29231b', boden=.2)
     leder = S.leder('#4a3222', '#21130b')
     vermummung(fig, team, dunkel)
     m, h = kopfmass(fig)

@@ -36,6 +36,7 @@ def bau():
     # Lendentuch in Teamfarbe, mit Strick gebunden
     tuch = S.tuch(team='haupt')
     fig.teil('tuch', fig.rock(.44, .15, weite=.10, falten=7, tiefe=.026, zipfel=.20, ab=.060, nu=64, nv=14, beine=.95), tuch, schwung=wehe(.03))
+    fig.teil('wickel', fig.huelle((fig.g('huefte', 'bauch') > .35) & (v[:, 2] > .36) & (v[:, 2] < .53), .040, .014, 10), S.tuch('#4a4030', '#241d14'), fein=1)
     fig.teil('strick', fig.guertel(.44, .05, .022, ab=.056), S.tuch('#7d6a48', '#3c301d'))
     fig.teil('schulterband', fig.huelle((fig.g('bauch', 'brust', 'schluessel.L', 'schluessel.R') > .5) & (np.abs(v[:, 2] - .63 - .8 * v[:, 0]) < .07) & (v[:, 2] < .84) & (v[:, 2] > .46), .024, .012, 10), tuch, fein=1)
     # Rücken: Steinplatten, Moos, totes Bäumchen
@@ -57,7 +58,7 @@ def bau():
     kreuz = np.array([0, fig.koerper.v[(np.abs(v[:, 2] - .43) < .02) & (fig.g('huefte') > .5), 1].max(), .43 * fig.h])
     schwanz = rohr([(0, -.05, 0), (.02, .12, -.04), (.07, .22, -.20), (.10, .24, -.38), (.06, .30, -.50)], [.050, .036, .026, .020, .014], 9, 22)
     quaste = R.straehnen(np.tile([.06, .30, -.50], (60, 1)) + rg.normal(size=(60, 3)) * .012, np.tile([0, .3, -1.], (60, 1)), .17, .008, 5, 3, .5, .5)
-    schwung = lambda h, p: (rot('z', 14 * np.sin(TAU * p)), (0, 0, 0))
+    schwung = lambda h, p: (rot('z', 14 * np.sin(TAU * p)) @ rot('x', h.extra.get('schwanz', 0)), (0, 0, 0))
     for name, n, st in (('schwanz', schwanz, fig.t_haut.stoff), ('quaste', quaste, moos)):
         gelenk(fig, name, n.skaliert(f).verschoben(*kreuz), st, 'huefte', kreuz, schwung)
     # Felskugel: extra ky/kz = Ort, rolle = Drehung in Grad, kugel = 0 ist weg
@@ -82,11 +83,11 @@ def bau():
         return fass_an(fig, h, 'L', c + v3(.14, -.16, .16), v3(0, .5, 1), pol=(1, -.2, -.6))
 
     ruhe = Haltung().rumpf(50).kopf(-46).bein('L', vor=44, knie=56, seit=13).bein('R', vor=18, knie=50, seit=14).faust('L', .25, .1).faust('R', .25, .1)
-    ruhe.extra.update(kx=0, ky=-.80, kz=RADIUS, rolle=0, kugel=1)
+    ruhe.extra.update(kx=0, ky=-.80, kz=RADIUS, rolle=0, kugel=1, schwanz=0)
     hoch = Haltung(ruhe).rumpf(2, dreh=-34).kopf(-10, dreh=26).bein('L', vor=34, knie=30, seit=14).bein('R', vor=-12, knie=34, seit=15)
-    hoch.extra.update(kx=-.34, ky=.10, kz=.98, rolle=-60)
+    hoch.extra.update(kx=-.34, ky=.10, kz=.98, rolle=-60, schwanz=18)
     wurf = Haltung(ruhe).rumpf(66, dreh=14).kopf(-56, dreh=-8).bein('L', vor=66, knie=74, seit=13).bein('R', vor=-22, knie=40, seit=15)
-    wurf.extra.update(ky=-1.02, kz=RADIUS, rolle=80)
+    wurf.extra.update(ky=-1.02, kz=RADIUS, rolle=80, schwanz=48)
     lehnt, holt, wirft = an_kugel(ruhe), seitlich(hoch), an_kugel(wurf, .20, .22, .10)
     aus = Haltung(wirft)
     aus.extra.update(ky=-1.75, rolle=230)

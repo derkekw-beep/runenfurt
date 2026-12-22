@@ -21,14 +21,14 @@ def verwandelter():
     lederriemen(f, 'R', breite=.05, ab=.034)
     schulterplatte(f, st, .115, 3)
     schienen(f, st, ('uschenkel',), .026, .05, .85)
-    haare(f, S.haar('#3a2a1c', '#6b5238'), .15, .005, 420, bereich='kranz', krause=.4)
+    haare(f, S.haar('#3a2a1c', '#6b5238'), .07, .005, 220, bereich='kranz', krause=.4)
     return f
 
 
 def irrlicht():
     """Ranken aus grünem Licht winden sich um den Verfluchten nach oben."""
     N = Netz(np.zeros((0, 3)), [])
-    for i, (r, start, hoch, dick) in enumerate(((.74, .2, 1.10, .012), (.84, 2.4, .95, .010), (.66, 4.3, 1.20, .009), (.92, 5.4, .80, .008))):
+    for i, (r, start, hoch, dick) in enumerate(((.74, .2, .95, .012), (.84, 2.4, .80, .010), (.66, 4.3, 1.02, .009), (.92, 5.4, .80, .008))):
         t = np.linspace(0, 1, 60)
         a = start + t * 7.2
         q = r * (1 - .45 * t) * (1 + .10 * np.sin(t * 17 + i))
@@ -43,10 +43,10 @@ def irrlicht():
 
 def szene():
     f = verwandelter()
-    h = Haltung().rumpf(8, neig=6, dreh=-6).kopf(-26, neig=-10, dreh=-6).bein('L', vor=84, knie=96, seit=20).bein('R', vor=2, knie=96, seit=14, fuss=-40)
+    h = Haltung().rumpf(12, neig=6, dreh=-6).kopf(-4, neig=-12, dreh=4).bein('L', vor=84, knie=96, seit=20).bein('R', vor=2, knie=96, seit=14, fuss=-40)
     f.stell(h)
     kopf = f.punkt('kopf', kopfmass(f)[0])
-    lege(f, h, 'R', kopf + (-.20, -.02, -.06), (.15, .2, 1), pol=(1, -.1, -.3)).faust('R', .40, .3)
+    lege(f, h, 'R', kopf + (-.30, -.10, -.10), (.15, .2, 1), pol=(1, -.1, -.3)).faust('R', .40, .3)
     lege(f, h, 'L', kopf + (.24, -.40, -.34), (.3, -.1, 1), pol=(1, .3, -.8)).faust('L', .30, .15)
     k = kopfmass(fig('eisenwaechter').fig)[1]
     helm_ = drehteil([(.98, -1.05), (1.06, -.98), (1.10, -.1), (1.06, .35), (.98, .74), (.70, .98), (0, 1.04)], 32, deckel=False).verdickt(.06).skaliert(*(k * 1.15))

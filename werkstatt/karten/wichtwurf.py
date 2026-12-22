@@ -44,4 +44,4 @@ def szene():
     e = fig('wicht')
     gruppe = [(e.fig, sprung(e, -18, (.42, -.05, .85)), (-.04, -.25, .42), -10), (e.fig, sprung(e, 14, (.55, .0, .6), (96, 70)), (-.78, .55, .52), 22), (e.fig, sprung(e, -10, (.30, .10, .9), (60, 90), -12), (.78, .62, .62), -44)]
     extra = zerplatztes_fass((0, .55, .15)) + [(steine((0, .3), 1.0, 30, (.03, .10), 5, .06), S.fels('#6e695f', '#2e2b26'))]
-    return dict(gruppe=gruppe, stimmung='burg', el=2, hoehe=2.25, mitte=1.17, extra=extra, fuell=1.7)
+    return dict(gruppe=gruppe, stimmung='burg', el=2, hoehe=2.38, mitte=1.24, extra=extra, fuell=1.7)

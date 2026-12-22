@@ -85,12 +85,20 @@ def bau():
     haengetuch(w, 'umhang', lappen(.62, .66, 5, .05, .32, 3, 22, 14, .85), 'brust', (.02, .40, 1.06), team, 180, .6, .012)
     w.h = 1.50
 
-    ruhe = Haltung().dreh('brust', 'x', 8).dreh('kopf', 'x', -6).dreh('oarm.R', 'x', -6).dreh('oarm.L', 'x', -14).dreh('uarm.L', 'x', -16).dreh('oschenkel.L', 'x', -8).dreh('uschenkel.L', 'x', 10).dreh('fuss.L', 'x', -2)
-    zurueck = Haltung(ruhe).dreh('brust', 'z', -44).dreh('brust', 'x', -4).dreh('kopf', 'z', 38).dreh('oarm.R', 'x', 62).dreh('oarm.R', 'y', 12).dreh('uarm.R', 'x', -84).dreh('oarm.L', 'x', -30).dreh('uarm.L', 'x', -30).dreh('oschenkel.R', 'x', 16).dreh('oschenkel.L', 'x', -10).dreh('uschenkel.L', 'x', 14)
-    stoss = Haltung(ruhe).dreh('brust', 'z', 42).dreh('brust', 'x', 18).dreh('kopf', 'z', -34).dreh('kopf', 'x', -12).dreh('oarm.R', 'x', -84).dreh('oarm.R', 'y', -8).dreh('uarm.R', 'x', 26).dreh('oarm.L', 'x', 40).dreh('uarm.L', 'x', -30).dreh('oschenkel.L', 'x', -34).dreh('uschenkel.L', 'x', 40).dreh('fuss.L', 'x', -6).dreh('oschenkel.R', 'x', 26).dreh('uschenkel.R', 'x', 8).dreh('fuss.R', 'x', -34)
+    ruhe = (Haltung()
+            .dreh('brust', 'x', 8).dreh('kopf', 'x', -6).dreh('oarm.R', 'x', -6).dreh('oarm.L', 'x', -14).dreh('uarm.L', 'x', -16)
+            .dreh('oschenkel.L', 'x', -8).dreh('uschenkel.L', 'x', 10).dreh('fuss.L', 'x', -2))
+    zurueck = (Haltung(ruhe)
+               .dreh('brust', 'z', -44).dreh('brust', 'x', -4).dreh('kopf', 'z', 38).dreh('oarm.R', 'x', 62).dreh('oarm.R', 'y', 12)
+               .dreh('uarm.R', 'x', -84).dreh('oarm.L', 'x', -30).dreh('uarm.L', 'x', -30).dreh('oschenkel.R', 'x', 16).dreh('oschenkel.L', 'x', -10)
+               .dreh('uschenkel.L', 'x', 14))
+    stoss = (Haltung(ruhe)
+             .dreh('brust', 'z', 42).dreh('brust', 'x', 18).dreh('kopf', 'z', -34).dreh('kopf', 'x', -12).dreh('oarm.R', 'x', -84)
+             .dreh('oarm.R', 'y', -8).dreh('uarm.R', 'x', 26).dreh('oarm.L', 'x', 40).dreh('uarm.L', 'x', -30).dreh('oschenkel.L', 'x', -34)
+             .dreh('uschenkel.L', 'x', 40).dreh('fuss.L', 'x', -6).dreh('oschenkel.R', 'x', 26).dreh('uschenkel.R', 'x', 8).dreh('fuss.R', 'x', -34))
     stoss.ort = v3(0, -.12, 0)
 
     def stehen(t):
         return Haltung(ruhe).dreh('brust', 'x', 1.5 * np.sin(TAU * t)).dreh('kopf', 'z', 3 * np.sin(TAU * t))
     schlag = A.folge((0, ruhe), (1, zurueck)), A.folge((0, zurueck), (.36, stoss), (.58, stoss), (1, misch(stoss, ruhe, .7)))
-    return Einheit(w, 2.15, {'idle': (4, stehen), 'walk': (8, stapfen(ruhe, 15, 24, 9, 13, 10, 2)), 'windup': (4, schlag[0]), 'strike': (6, schlag[1]), 'die': (6, zerbrechen(ruhe))}, schritt=.32)
+    return Einheit(w, 2.15, {'idle': (4, stehen), 'walk': (8, nach(stapfen(ruhe, 15, 24, 9, 13, 10, 2), lambda k: k.dreh('uarm.R', 'x', -24))), 'windup': (4, schlag[0]), 'strike': (6, schlag[1]), 'die': (6, zerbrechen(ruhe))}, schritt=.32)

@@ -79,7 +79,7 @@ def katapult():
 
 def mann():
     """Knecht mit dem Schlägel. → (Figur, warten, ausholen, zuschlagen)"""
-    fig = knecht('bund', ('#6a5a48', '#33281c'), schuerze=True)
+    fig = knecht('bund', ('#8f7f62', '#483c2a'), schuerze=True)
     gib(fig, 'R', R.hammer(1.15, (.36, .20, .20), .52, S.holz('#6b5238', '#2a1b10', achse=0), r=.021))
     warten = Haltung().rumpf(8, dreh=6).kopf(6, dreh=-6).bein('L', vor=14, seit=11, knie=14).bein('R', vor=-10, seit=11, knie=12, ein=-16).greif('R', (.06, -.52, -.16), (.55, .40, .75), pol=(1, .3, -.7)).mitgreifen('L', -.30)
     aus = Haltung(warten).greif('R', (.02, -.16, .78), (.05, .82, .55)).mitgreifen('L', -.30).rumpf(-10, dreh=-14).kopf(12)
@@ -111,11 +111,15 @@ def stellung(z):
     T += gezimmert(gleis[1:] if kaputt else gleis, ('#4a3726', '#1a110a'))
     T.append((felsen(((-1.02, .62, .15, .19), (-1.10, .24, .14, .17), (-.74, .92, .14, .18), (-1.00, .52, .42, .16), (-.36, 1.12, .11, .14))), st))
     T.append((felsen(((1.10, .40, .12, .15), (.98, .72, .13, .16), (1.18, .12, .08, .10), (1.06, .56, .34, .13))), st))
-    flecht, pfaehle = flechtzaun(1.16, 212, 328, .30, 3, (252, 284) if kaputt else None)
-    T += [(flecht, S.holz('#75603f', '#2f2114', 2., achse=0, alt=.5)), (pfaehle, S.holz('#6b4e32', '#28190e'))]
+    flecht, pfaehle = flechtzaun(1.16, 212, 328, .37, 3, (252, 284) if kaputt else None)
+    T += [(flecht, S.holz('#806a45', '#3a2a19', 1.2, achse=0, alt=.5)), (pfaehle, S.holz('#7a5a3a', '#2e1d11'))]
     T += wimpel((.66, 1.04, 0), 1.60, .70, .46, 8, 5, .2 if kaputt else .08)
     if kaputt:
         T += [brandfleck((-.35, -.72), .46, 5)] + versetzt(bruchholz(.5, 9, 8, .06, (.25, .6), (.05, .09)), (-.45, -.92, 0))
+        # Ein Wagenrad des Gestells ist abgesprengt, ein Holm angekohlt
+        h, e = scheibenrad(.20, .10)
+        T += [(n.gedreht('y', 78).gedreht('z', 25).verschoben(.88, -.52, .12), s) for n, s in ((h, S.holz(*KOHLE, achse=1, alt=.1)), (e, S.eisen(rost=.9)))]
+        T.append((balken((.62, -.86, .10), (1.12, -.10, .16), .11), S.holz(*KOHLE, alt=.1)))
     return T
 
 

@@ -101,7 +101,7 @@ def bau():
     ruhe.arm('L', vor=34, seit=30, beuge=58, hand=(-15, 0, 0)).faust('L', .42, .3)
 
     # Überkopfhieb mit beiden Händen
-    aus = Haltung(ruhe).greif('R', (-.12, -.06, .86), (.10, .95, .30), pol=(1, -.1, .2)).mitgreifen('L', -.30, pol=(1, -.1, .2)).rumpf(-14, dreh=-16).kopf(8, dreh=14)
+    aus = Haltung(ruhe).greif('R', (-.12, -.06, .86), (.10, .95, .30), pol=(1, -.1, .2)).mitgreifen('L', -.19, pol=(1, -.1, .2)).rumpf(-14, dreh=-16).kopf(8, dreh=14)
     fest(aus, 'L')
     aus.bein('L', vor=20, knie=18, seit=8).bein('R', vor=-14, knie=20, seit=10, ein=-20)
     mitte = Haltung(aus).greif('R', (-.12, -.76, .46), (-.02, -.45, .90), pol=(1, .2, -.2)).rumpf(6, dreh=0)

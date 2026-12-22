@@ -20,12 +20,12 @@ def wurfklinge(k=1.):
     return (n + zylinder((0, 0, -.10), (0, 0, .07), .011, None, 7) + ring(.030, .009, 14, 6).gedreht('x', 90).verschoben(0, 0, -.125)).skaliert(k), R.wickel(-.08, .05, .014, 8).skaliert(k)
 
 
-def klingenrad(ort, r=.46, klingen=8, leer=()):
+def klingenrad(ort, r=.46, klingen=8, leer=(), kipp=-34):
     """Eisenrad auf Bock, in dessen Nabe acht Wurfklingen stecken, Spitzen nach außen."""
     x, y, z = ort
     kl, wi = wurfklinge(1.30)
     lage = [i * 360 / klingen + 22.5 for i in range(klingen) if i not in leer]
-    kippe = lambda n: n.gedreht('x', -34)                # Rad lehnt zurück, die Klingen stehen dem Betrachter offen
+    kippe = lambda n: n.gedreht('x', kipp)               # Rad lehnt zurück, die Klingen stehen dem Betrachter offen
     stahl = summe([kl.verschoben(0, -.05, r * .40).gedreht('y', a) for a in lage])
     wickel_ = summe([wi.verschoben(0, -.05, r * .40).gedreht('y', a) for a in lage])
     rad = summe([ring(r * .78, .026, 36, 7, 1.).gedreht('x', 90), ring(r * .30, .022, 24, 7).gedreht('x', 90), zylinder((0, -.09, 0), (0, .12, 0), .075, None, 14, .012), kugel(.050, 10, 7, (0, -.09, 0))] + [zylinder((0, 0, r * .10), (0, 0, r * .78), .013, None, 6).gedreht('y', i * 360 / klingen) for i in range(klingen)])
@@ -61,7 +61,7 @@ def schabracke(r, z, tief=.36, kaputt=False):
     return gitter(g[::-1]).verdickt(-.014), S.tuch(team='haupt')
 
 
-def heil(kaputt=False):
+def heil(kaputt=False, rad=True):
     hz, eis = eiche(), S.schwarzstahl(rost=.6)
     T = grund(1.36, 7, 130, 20, 1.02, ('#3f3830', '#1f1b17'))
     # Turm wächst aus zerklüftetem Fels
@@ -83,7 +83,8 @@ def heil(kaputt=False):
     T.append((summe([dorn.gedreht('z', i * 30 + 15) for i in range(12) if i not in fehlt] + [ring(WEHR + .025, .017, 48, 6, 2.2).verschoben(0, 0, H + .25)]), S.schwarzstahl(rost=.4)))
     T.append(schabracke(WEHR + .025, H + .10, .40, kaputt))
     T += wappentuch((0, -RAD - .10, H - .42), .50, 1.16, risse=.6 if kaputt else .20, saat=8, bild=.95)
-    T += galgenkaefig((-1.22, -.30, H - .06), kaputt) + klingenrad((0, .62, H + .62), leer=(1, 2, 6) if kaputt else ())
+    T += galgenkaefig((-1.22, -.30, H - .06), kaputt)
+    if rad: T += klingenrad((0, .62, H + .62), leer=(1, 2, 6) if kaputt else ())
     T += wandfackel((-.36, -.92, .60), 1., 1)
     return T
 

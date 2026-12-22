@@ -36,7 +36,7 @@ def bau():
     # Ärmelloser zerrissener Kittel in Teamfarbe, Strick, Schulterleder
     kittel = S.tuch(team='haupt')
     hemd(fig, kittel, .022, .16, .50, -.012, 7)
-    fig.teil('schoss', fig.rock(.60, .345, weite=.08, falten=8, ab=.028, tiefe=.018, zipfel=.10, nu=110, nv=24), kittel, schwung=wehen(.03))
+    fig.teil('schoss', fig.rock(.60, .345, weite=.08, falten=8, ab=.028, tiefe=.018, zipfel=.10, nu=110, nv=24), kittel, schwung=ueber_beine(fig, wehen(.03), .040))
     for i, z in enumerate((.612, .597)): fig.teil(f'strick{i}', fig.guertel(z, .022, .016, .036), S.tuch('#8f7d5c', '#4e4029'))
     strick = rohr([(0, 0, 0), (.01, -.02, -.10), (-.01, -.02, -.22), (.0, -.015, -.33)], [.014, .013, .013, .018], 7, 14)
     trage(fig, 'huefte', [('strickende', strick + strick.skaliert(1, 1, .75).verschoben(.03, 0, 0) + kugel((.034, .026, .026), 10, 7), S.tuch('#8f7d5c', '#4e4029'))], koerperpunkt(fig, 22, .605, .055), 1.1)

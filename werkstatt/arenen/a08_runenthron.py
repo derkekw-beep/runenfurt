@@ -122,6 +122,7 @@ GEMAELDE = dict(
 def buehne(sc):
     fernland(sc, hoehe, zonen, [lage('withered_grass', 9., '#a8966c', .5, .7)] * 4)
     ohne_sonne(sc)
+    wasser_matt(.45)
     B.sonne(sc, (4, 30, 21), 6.0, '#ffb26a', 3.)      # hinter dem Thron, so hoch, dass sie sich nicht im Fluss spiegelt
     B.sonne(sc, (-12, -9, 9), 2.3, '#dcb8a4', 12.)
     st = S.fels(**{**STEIN, 'skala': .4})

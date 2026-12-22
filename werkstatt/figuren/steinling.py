@@ -67,8 +67,13 @@ def bau():
     w.h = 1.22
 
     ruhe = Haltung().dreh('brust', 'x', 8).dreh('brust', 'y', 2).dreh('uarm.R', 'x', -10).dreh('oarm.L', 'x', -14).dreh('uarm.L', 'x', -20)
-    aus = Haltung(ruhe).dreh('brust', 'z', -52).dreh('brust', 'x', -4).dreh('oarm.R', 'y', 52).dreh('oarm.R', 'x', 30).dreh('uarm.R', 'y', 18).dreh('uarm.R', 'x', -20).dreh('oarm.L', 'x', -40).dreh('oschenkel.R', 'x', 20).dreh('oschenkel.L', 'x', -14).dreh('uschenkel.L', 'x', 14)
-    trifft = Haltung(ruhe).dreh('brust', 'z', 48).dreh('brust', 'x', 14).dreh('oarm.R', 'y', 40).dreh('oarm.R', 'x', -66).dreh('uarm.R', 'y', 6).dreh('uarm.R', 'x', -26).dreh('oarm.L', 'x', 46).dreh('oschenkel.L', 'x', -26).dreh('uschenkel.L', 'x', 30).dreh('oschenkel.R', 'x', 26)
+    aus = (Haltung(ruhe)
+           .dreh('brust', 'z', -52).dreh('brust', 'x', -4).dreh('oarm.R', 'y', 52).dreh('oarm.R', 'x', 30).dreh('uarm.R', 'y', 18)
+           .dreh('uarm.R', 'x', -20).dreh('oarm.L', 'x', -40).dreh('oschenkel.R', 'x', 20).dreh('oschenkel.L', 'x', -14).dreh('uschenkel.L', 'x', 14))
+    trifft = (Haltung(ruhe)
+              .dreh('brust', 'z', 48).dreh('brust', 'x', 14).dreh('oarm.R', 'y', 40).dreh('oarm.R', 'x', -66).dreh('uarm.R', 'y', 6)
+              .dreh('uarm.R', 'x', -26).dreh('oarm.L', 'x', 46).dreh('oschenkel.L', 'x', -26).dreh('uschenkel.L', 'x', 30)
+              .dreh('oschenkel.R', 'x', 26))
 
     def stuetz(k):
         """Die große Faust setzt auf dem Boden auf, statt einzusinken."""

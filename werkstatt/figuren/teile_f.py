@@ -360,8 +360,13 @@ def ueber_bein(fig, staerke=.03, luft=.022):
     mitte = fig.G['huefte'][0] * (1, 1, 0)
 
     def fn(ruhe, v, h, phase):
-        w = v + wind(ruhe, v, h, phase)
+        n = len(v) // 2      # rock() liefert erst die Oberseite, dann die Unterseite: beide wandern gemeinsam
+        weht = wind(ruhe, v, h, phase)
+        w = v0 = (v + weht)[:n]
+        ruhe = ruhe[:n]
         aus = norm((ruhe - mitte) * (1, 1, 0)) @ fig.R['huefte'].T
+        z = ruhe[:, 2]
+        ab_gurt = glattstufe(0, .25, (z.max() - z) / np.ptp(z))      # am Gurt bleibt der Stoff, wo er ist
         for a, b, (r0, r1) in glieder:
             A_, ax = fig.P[a], fig.P[b] - fig.P[a]
             t = np.clip((w - A_) @ ax / (ax @ ax), 0, 1)
@@ -371,8 +376,8 @@ def ueber_bein(fig, staerke=.03, luft=.022):
             u = norm(aus - (aus @ e)[:, None] * e * ((t > 0) & (t < 1))[:, None])
             nah = (rel * u).sum(1)
             wurzel = nah ** 2 - (rel ** 2).sum(1) + r ** 2
-            w = w + u * np.where(wurzel > 0, np.maximum(0, np.sqrt(np.maximum(wurzel, 0)) - nah), 0)[:, None]
-        return w - v
+            w = w + u * np.where(wurzel > 0, np.maximum(0, np.sqrt(np.maximum(wurzel, 0)) - nah) * ab_gurt, 0)[:, None]
+        return weht + np.tile(w - v0, (2, 1))
     return fn
 
 

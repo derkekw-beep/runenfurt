@@ -101,8 +101,8 @@ def koerper(z):
     T += schlitten(kaputt) + gitter_(kaputt) + verhang(kaputt) + ketten(kaputt)
     # Stroh auf dem Käfigboden
     rg = np.random.default_rng(3)
-    w = np.c_[rg.uniform(-.66, .66, 420), rg.uniform(-.48, .48, 420), np.full(420, U0 + .01)]
-    T.append((R.straehnen(w, np.c_[rg.normal(size=(420, 2)), np.full(420, .08)], .24, .010, 4, 3, .4, .5, 2), S.haar('#8a7444', '#bfa668')))
+    w = np.c_[rg.uniform(-.66, .66, 150), rg.uniform(-.48, .48, 150), np.full(150, U0 + .01)]
+    T.append((R.straehnen(w, np.c_[rg.normal(size=(150, 2)), np.full(150, .08)], .24, .010, 4, 3, .4, .5, 2), S.haar('#54472c', '#80704a')))
     if kaputt: T.append((summe([balken((.84, -.86, .06), (1.18, -.30, .08), .08), stamm((-.95, -.42, .05), (-.60, -.66, .06), .03, 0, 4)]), KOHLE()))
     return T
 
@@ -111,6 +111,8 @@ def wolf():
     """Der Gefangene: halb aufgerichtet am Gitter, rüttelt daran und schlägt nach draußen."""
     e = zwingerwolf.bau()
     f = e.fig
+    for t in f.teile:       # heller Pelz an Kopf und Schultern, damit er sich hinter dem Gitter abhebt
+        if t.name in ('maehne', 'backenfell', 'schulterfell', 'armfell'): t.stoff = S.haar('#6e6252', '#beb09a')
     basis = Haltung(e.anims['idle'][1](0)).rumpf(20, dreh=-14).kopf(-20, dreh=16).setz('kiefer').dreh('kiefer', 'x', 22)
     basis.bein('L', vor=62, knie=84, seit=22, ein=-10).bein('R', vor=30, knie=74, seit=20, ein=-10)
     basis.greif('L', (.30, -.46, .34), (0, 0, 1), pol=(1, .3, -.4)).faust('L', .75, .6)

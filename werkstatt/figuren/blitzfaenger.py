@@ -19,11 +19,11 @@ def blitzstab(cu, holz, porzellan):
 
 
 def bau():
-    zuege = ernst(Gesicht().wangen(1.15, .9).nase(.35, -.15, .30).kinn(.4, -.1, .5), 1.4)
+    zuege = ernst(Gesicht().wangen(1.15, .9).nase(.35, -.15, .30).kinn(.4, -.1, .5), 1.4, .45)
     fig = Mensch('mann', hoehe=1.88, haut=S.haut('#a98a78', '#85584c', '#4f3a34', .4, .5, falten=.55), formen=zuege, masse={'kopf': (1.18, 1.10), 'hals': (1.1, .9), 'hand': 1.38, 'oarm': (1.05, .98), 'uarm': (1.06, 1.), 'brust': (1., .98), 'bauch': (1., .92), 'schluessel': (1.02, 1.), 'oschenkel': (.98, .95), 'uschenkel': (.98, 1.), 'fuss': 1.18})
     f = fig.h / 1.8
     bemalen(fig, [((.46, -.90, .07), (.27, .5, .17), '#2c1c1a', .8), ((.68, -.6, -.42), (.22, .5, .34), '#4a302a', .5)])
-    fig.teil('augen', fig.augen, S.auge('#b8c8ff', '#c8c4c0', 1.6))
+    fig.teil('augen', fig.augen, S.auge('#8fa8f0', '#a8a4a0', 1.5))
     cu = kupfer()
     leder = S.leder('#3a2c24', '#17100c')
     # Wams und Hose dunkel, hohe Stiefel, darüber der Mantel in Teamfarbe mit langen, hinten geteilten Schößen
@@ -37,7 +37,7 @@ def bau():
     for q in 'LR': rumpf |= (fig.g('oarm.' + q) > .4) & (fig.laengs('oarm.' + q) < 1.05) | (fig.g('uarm.' + q) > .4) & (fig.laengs('uarm.' + q) < .22)
     fig.teil('mantel', fig.huelle(rumpf, .030, .010, 7), mantel, fein=1)
     for name, bogen, saat in (('schoss_l', (16, 176), 2), ('schoss_r', (184, 344), 5)):
-        fig.teil(name, fig.rock(.60, .13, weite=.20, falten=6, tiefe=.030, ab=.036, bogen=bogen, zipfel=.09, nu=60, nv=22, saat=saat, beine=.55), mantel, schwung=wehen(.055))
+        fig.teil(name, fig.rock(.60, .13, weite=.20, falten=6, tiefe=.030, ab=.036, bogen=bogen, zipfel=.09, nu=60, nv=22, saat=saat, beine=.9), mantel, schwung=wehen(.055))
     # Lederkoller über Schultern und Brust
     koller = (fig.g('brust', 'schluessel.L', 'schluessel.R', 'oarm.L', 'oarm.R', 'hals') > .5) & (v[:, 2] < fig.G['hals'][0][2] + .02 * f) & (v[:, 2] > fig.G['oarm.L'][0][2] - .085 * f)
     for q in 'LR': koller &= ~((fig.g('oarm.' + q) > .5) & (fig.laengs('oarm.' + q) > .26))
@@ -70,7 +70,7 @@ def bau():
     haar = S.haar('#8d8a88', '#cfccc8')
     schopf(fig, haar, lambda q: (q[:, 2] > .42) & (q[:, 1] > -.42) & (q[:, 2] - .5 * q[:, 1] > .30), .30, .0052, 950, (0, .42, 1), -.10, .22, .30, 3, 'schopf', 44)
     schopf(fig, haar, lambda q: (q[:, 2] > -.35) & (q[:, 2] < .55) & (q[:, 1] > .10), .25, .0052, 750, (0, 1, .75), -.05, .24, .45, 4, 'nackenhaar', 38)
-    schopf(fig, haar, BRAUEN, .042, .0040, 110, (0, -.3, 1), 0, .3, .3, 5, 'brauen', 12)
+    schopf(fig, haar, BRAUEN, .034, .0042, 150, (0, -.6, .15), .2, .3, .9, 5, 'brauen', 12)
     schopf(fig, haar, lambda q: (np.abs(q[:, 0]) < .22) & (q[:, 2] < -.76) & (q[:, 1] < -.55), .13, .0042, 170, (0, -.25, -1), .4, .15, .2, 6, 'kinnbart', 6)
     # Stab
     stab, z1 = blitzstab(cu, S.holz('#4a3a2c', '#1c140e'), S.glatt('#b9b1a0', .35))
@@ -118,6 +118,7 @@ def bau():
     mitte = misch(fang, herab, .5).greif('R', (.10, -.62, .72), (.02, -.55, .85), pol=(1, .2, -.3))
     mitte.extra.update(fang=.0, blitz=1.8)
     nur_sichtbar(fig)
+    ueber_den_schenkeln(fig, schoss=.018)
     bodenhaftung(fig)
     return Einheit(fig, 2.2, satz(ruhe, rennen, (A.folge((0, ruhe), (1, fang)), A.folge((0, fang), (.18, mitte), (.40, herab), (.60, herab), (1, misch(herab, ruhe, .75)))), A.fallen(ruhe, 'hinten')), schritt=.80)
 

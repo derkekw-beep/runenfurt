@@ -60,13 +60,15 @@ def bau():
         x, z = np.sin(np.radians(a)) * .285, mitte + .03 + np.cos(np.radians(a)) * .20
         s.neu('brust', kasten(.085, .15, .105, .014).gedreht('y', a).verschoben(x, -np.sqrt(max(.01, (radius(z) + .035) ** 2 - x * x)) + .01, z), ziegel[1])
     # Innenraum
-    w.starr('innen', drehteil([(.0, .44)] + [(r - .055, z) for z, r in PROFIL], 34, deckel=False), 'brust', S.lava('#1a1210', '#c22c06', 11., 1.5, .07), schwung=verloeschen)
+    w.starr('innen', drehteil([(.0, .44)] + [(r - .055, z) for z, r in PROFIL], 34, deckel=False), 'brust', S.glut('#2a0803', '#ff641a', 1.5, 16.), schwung=verloeschen)
     kohle = summe(stein((.07, .06, .05), i, .5, 10).verschoben(x, y, z) for i, (x, y, z) in enumerate(((-.17, -.33, .65), (-.06, -.36, .64), (.06, -.37, .65), (.17, -.33, .64), (-.11, -.28, .70), (.02, -.29, .71), (.12, -.27, .70), (0, -.22, .76))))
     w.starr('glutbett', kugel((.30, .20, .20), 22, 14, (0, -.20, .76)).genarbt(.05, 6) + kohle, 'brust', glut, schwung=verloeschen)
     # Rost: Eisenzähne unten fest, oben an der Klappe
     zahn = lambda x, y, z, l, auf: zylinder((x, y, z), (x * 1.02, y - .012, z + l * auf), .022, .006, 6)
     s.neu('brust', summe(zahn(x, -np.sqrt(.482 ** 2 - x * x), .595, l, 1) for x, l in ((-.22, .10), (-.13, .15), (-.045, .12), (.045, .16), (.13, .12), (.22, .11))) + bogenplatte(.565, .605, -34, 34, .025), rost)
-    s.neu('kiefer', summe(zahn(x, -np.sqrt(.492 ** 2 - x * x), z, l, -1) for x, l, z in ((-.18, .10, .885), (-.09, .15, .925), (0, .12, .94), (.09, .15, .925), (.18, .11, .885))) + rohr([(np.sin(a) * .29, -np.sqrt(.50 ** 2 - (np.sin(a) * .29) ** 2) - .01, .735 + np.cos(a) * .215) for a in np.radians(np.linspace(-72, 72, 14))], .020, 6), rost)
+    obere = summe(zahn(x, -np.sqrt(.492 ** 2 - x * x), z, l, -1) for x, l, z in ((-.18, .10, .885), (-.09, .15, .925), (0, .12, .94), (.09, .15, .925), (.18, .11, .885)))
+    bogen = [(np.sin(a) * .29, -np.sqrt(.50 ** 2 - (np.sin(a) * .29) ** 2) - .01, .735 + np.cos(a) * .215) for a in np.radians(np.linspace(-72, 72, 14))]
+    s.neu('kiefer', obere + rohr(bogen, .020, 6), rost)
     # Zuglöcher als Augen, darüber ein Eisenwulst
     for g in (1, -1):
         s.neu('brust', kasten(.105, .06, .034, .006).gedreht('y', g * 20).gedreht('z', g * 17).verschoben(g * .118, -.352, 1.055), glut)
@@ -90,8 +92,11 @@ def bau():
         s.neu('huefte', blech, lack)
     for q, g in (('.L', 1), ('.R', -1)):
         S0, E = w.G['oarm' + q]
-        H, F_ = w.G['uarm' + q][1], w.G['hand' + q][1]
-        s.neu('oarm' + q, richte(drehteil([(1.02, -.35), (1.05, -.2), (.95, .25), (.65, .7), (0, .95)], 20, deckel=False).verdickt(.08).skaliert(.165, .185, .15), S0 + (g * .055, 0, .02), (g * .7, 0, 1)), lack, (summe(kugel(.013, 6, 4, S0 + (g * .055, 0, .02) + ausrichten((0, 0, 1), (g * .7, 0, 1)) @ v3(np.cos(a) * .17, np.sin(a) * .19, -.03)) for a in np.linspace(0, TAU, 9)[:-1]), rost))
+        H = w.G['uarm' + q][1]
+        kappe = drehteil([(1.02, -.35), (1.05, -.2), (.95, .25), (.65, .7), (0, .95)], 20, deckel=False).verdickt(.08).skaliert(.165, .185, .15)
+        sitz, hinauf = S0 + (g * .055, 0, .02), (g * .7, 0, 1)
+        knoepfe = summe(kugel(.013, 6, 4, sitz + ausrichten((0, 0, 1), hinauf) @ v3(np.cos(a) * .17, np.sin(a) * .19, -.03)) for a in np.linspace(0, TAU, 9)[:-1])
+        s.neu('oarm' + q, richte(kappe, sitz, hinauf), lack, (knoepfe, rost))
         s.neu('oarm' + q, zylinder(S0, E, .060, .052, 12, .008) + kugel(.082, 12, 9, E), stahl)
         s.neu('uarm' + q, zylinder(E, H, .058, .080, 12, .01) + zylinder(E + (g * .062, .03, 0), H + (g * .07, .03, .04), .018, .018, 7) + summe(richte(ring(.078, .014, 18, 6, 1.5), E + (H - E) * t, H - E) for t in (.45, .72, .97)), rost)
         s.neu('oschenkel' + q, zylinder((g * .21, 0, .42), (g * .28, -.05, .26), .072, .062, 12, .008) + kugel(.078, 12, 8, (g * .28, -.05, .27)), stahl)
@@ -113,10 +118,18 @@ def bau():
     ding(w, 'flamme', flamme, S.glut('#ff6a10', '#ffe0a0', 8., 5.), lambda h, p: (w.R['brust'] * max(1e-4, h.extra.get('feuer', 0)), w.punkt('brust', (0, -.40, .77))))
     w.h = 1.62
 
-    ruhe = Haltung().dreh('brust', 'x', 6).dreh('oarm.L', 'x', -8).dreh('uarm.L', 'x', -12).dreh('uarm.R', 'x', -4).dreh('oschenkel.L', 'x', -8).dreh('uschenkel.L', 'x', 10).dreh('fuss.L', 'x', -2)
+    ruhe = (Haltung()
+            .dreh('brust', 'x', 6).dreh('oarm.L', 'x', -8).dreh('uarm.L', 'x', -12).dreh('uarm.R', 'x', -4).dreh('oschenkel.L', 'x', -8)
+            .dreh('uschenkel.L', 'x', 10).dreh('fuss.L', 'x', -2))
     ruhe.extra['feuer'] = 0
-    holt = Haltung(ruhe).dreh('brust', 'x', -26).dreh('kiefer', 'x', -34).dreh('schlot', 'x', -8).dreh('oarm.L', 'x', 34).dreh('oarm.R', 'x', 38).dreh('oarm.L', 'y', -16).dreh('oarm.R', 'y', 16).dreh('uarm.L', 'x', -40).dreh('uarm.R', 'x', -40).dreh('oschenkel.L', 'x', -14).dreh('uschenkel.L', 'x', 22).dreh('oschenkel.R', 'x', -10).dreh('uschenkel.R', 'x', 24).dreh('fuss.R', 'x', -14).dreh('fuss.L', 'x', -8)
-    speit = Haltung(ruhe).dreh('brust', 'x', 20).dreh('kiefer', 'x', -52).dreh('schlot', 'x', 12).dreh('oarm.L', 'x', 30).dreh('oarm.R', 'x', 34).dreh('oarm.L', 'y', -30).dreh('oarm.R', 'y', 30).dreh('uarm.L', 'x', -10).dreh('uarm.R', 'x', -10).dreh('oschenkel.L', 'x', -22).dreh('uschenkel.L', 'x', 26).dreh('fuss.L', 'x', -4).dreh('oschenkel.R', 'x', 18)
+    holt = (Haltung(ruhe)
+            .dreh('brust', 'x', -26).dreh('kiefer', 'x', -34).dreh('schlot', 'x', -8).dreh('oarm.L', 'x', 34).dreh('oarm.R', 'x', 38)
+            .dreh('oarm.L', 'y', -16).dreh('oarm.R', 'y', 16).dreh('uarm.L', 'x', -40).dreh('uarm.R', 'x', -40).dreh('oschenkel.L', 'x', -14)
+            .dreh('uschenkel.L', 'x', 22).dreh('oschenkel.R', 'x', -10).dreh('uschenkel.R', 'x', 24).dreh('fuss.R', 'x', -14).dreh('fuss.L', 'x', -8))
+    speit = (Haltung(ruhe)
+             .dreh('brust', 'x', 20).dreh('kiefer', 'x', -52).dreh('schlot', 'x', 12).dreh('oarm.L', 'x', 30).dreh('oarm.R', 'x', 34)
+             .dreh('oarm.L', 'y', -30).dreh('oarm.R', 'y', 30).dreh('uarm.L', 'x', -10).dreh('uarm.R', 'x', -10).dreh('oschenkel.L', 'x', -22)
+             .dreh('uschenkel.L', 'x', 26).dreh('fuss.L', 'x', -4).dreh('oschenkel.R', 'x', 18))
     speit.extra['feuer'] = 1.
     speit.ort = v3(0, -.08, 0)
     aus = Haltung(speit)

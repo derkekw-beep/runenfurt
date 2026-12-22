@@ -65,7 +65,10 @@ def bau():
         t = np.clip((.85 - ruhe[:, 2]) / .75, 0, 1) ** 1.6
         a = np.arctan2(ruhe[:, 0], -ruhe[:, 1])
         k = 1 - h.extra.get('fall', 0.)
-        return np.stack([t * .050 * np.sin(TAU * phase + a * 2 - t * 3), t * (.045 * np.sin(TAU * phase - t * 4 + a) + h.extra.get('wind', 0.) * 1.6), t * .020 * np.sin(TAU * phase + a * 3)], 1) * k
+        weg = np.stack([t * .050 * np.sin(TAU * phase + a * 2 - t * 3), t * (.045 * np.sin(TAU * phase - t * 4 + a) + h.extra.get('wind', 0.) * 1.6), t * .020 * np.sin(TAU * phase + a * 3)], 1) * k
+        weg[:, 2] -= .62 * (1 - k) ** 2 * glattstufe(1.02, .72, ruhe[:, 2]) * np.maximum(v[:, 2] - .10, 0)        # das leere Tuch fällt in sich zusammen und liegt auf
+        weg[:, 2] = np.maximum(weg[:, 2], .012 - v[:, 2] + .02 * t)
+        return weg
 
     # inneres Gewand: löst sich nach unten auf
     kleid = gewichte(huelle([(1.02, .11, .10, .0), (.92, .19, .14, .02), (.72, .22, .18, .04), (.45, .25, .24, .08), (.22, .29, .30, .12), (.02, .33, .36, .18)], 8, .035, 3, zack=.10))
@@ -76,20 +79,26 @@ def bau():
     nu, nv = 40, 18
     P = np.zeros((nu, nv, 3))
     for i, a in enumerate(np.linspace(-1, 1, nu)):          # von der linken Wange über den Scheitel zur rechten
-        w_ = a * np.radians(118)
-        for j, t in enumerate(np.linspace(0, 1, nv)):       # von der Kante vorn nach hinten in den Nacken
+        for j, t in enumerate(np.linspace(0, 1, nv)):       # von der Kante vorn nach hinten in den Nacken, dort geschlossen
+            w_ = a * np.radians(118 + 60 * glattstufe(.35, .85, t))
             r = .205 * (1 - .10 * t) * (1 - glattstufe(.72, 1.0, t) * .92)
             vorn = -.215 - .035 * np.cos(w_ * 1.5) + .06 * abs(a) ** 3
             P[i, j] = (np.sin(w_) * r * .90, vorn + t * .47 + .02 * np.sin(a * 9 + t * 4), 1.155 + np.cos(w_) * r * 1.12 + .035 * np.exp(-((t - .30) / .25) ** 2) * np.cos(w_) - .10 * t ** 2)
     kapuze_ = gitter(P)
     if (kapuze_.normalen()[(nu // 2) * nv + 5][2]) < 0: kapuze_.f = [q[::-1] for q in kapuze_.f]
     kapuze_ = kapuze_.genarbt(.008, 9, 2)
-    w.starr('kapuze', kapuze_.verdickt(.014), 'kopf', team)
+
+    def einsinken(ruhe, v, h, phase):
+        """Kopf und Kapuze sinken am Ende gemeinsam zusammen."""
+        weg = np.zeros_like(v)
+        weg[:, 2] = -.30 * h.extra.get('fall', 0.) ** 2 * np.maximum(v[:, 2] - .22, 0)
+        return weg
+    w.starr('kapuze', kapuze_.verdickt(.014), 'kopf', team, schwung=einsinken)
     # im Dunkel der Kapuze: ein schmales, eingefallenes Totengesicht, von unten beschienen
     oben, unten = schaedel()
     k = np.array([.265, .27, .30])
-    for n, name in ((oben, 'gesicht'), (unten, 'kinn')): w.starr(name, n.skaliert(*k).gedreht('x', 10).verschoben(0, -.045, 1.165), 'kopf', bein)
-    w.starr('augen', sum((kugel(.0055, 8, 6, (g * .036, -.130, 1.165)) for g in (1, -1)), LEER), 'kopf', S.glut('#7fb898', '#a8d8b8', 1.3))
+    for n, name in ((oben, 'gesicht'), (unten, 'kinn')): w.starr(name, n.skaliert(*k).gedreht('x', 10).verschoben(0, -.045, 1.165), 'kopf', bein, schwung=einsinken)
+    w.starr('augen', sum((kugel(.0055, 8, 6, (g * .036, -.130, 1.165)) for g in (1, -1)), LEER), 'kopf', S.glut('#7fb898', '#a8d8b8', 1.3), schwung=einsinken)
     # Arme, Hände, Licht
     for g, q in ((1, '.L'), (-1, '.R')):
         a, b, c = (w.G[n + q][0] for n in ('oarm', 'uarm', 'hand'))
@@ -140,9 +149,10 @@ def bau():
         b = b * b * (3 - 2 * b)
         h = Haltung(ruhe)
         h.dreh('huefte', 'x', 80 * b).dreh('schweif', 'x', -10 * b).dreh('brust', 'x', 12 * b).dreh('kopf', 'x', -20 * b).dreh('kopf', 'y', 24 * b)
-        for q, g in (('.L', 1), ('.R', -1)): h.dreh('oarm' + q, 'z', g * 46 * b)
+        for q, g in (('.L', 1), ('.R', -1)): h.dreh('oarm' + q, 'z', g * 30 * b).dreh('oarm' + q, 'x', -74 * b)
         h.extra.update(fall=b, licht=1 - t)
-        return absetzen(w, h, .08 * (1 - b))
+        liegt = absetzen(w, Haltung(h), .03).ort
+        return h.wurzel(*(np.array([0, 0, .10]) * (1 - b) + liegt * b))
 
     return Einheit(w, 1.35, {'idle': (4, schweben), 'walk': (8, gleiten), 'windup': (4, A.folge((0, ruhe), (1, bergen))), 'strike': (5, A.folge((0, bergen), (.38, geben), (.62, geben), (1, misch(geben, ruhe, .8)))), 'die': (6, vergehen)}, schritt=1.0)
 

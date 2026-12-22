@@ -64,7 +64,7 @@ def koerper(z):
     return T
 
 
-BRONZE = lambda: S.bronze(farbe='#9a7440', dunkel='#3e4a3a', rost=.25)
+BRONZE = lambda: S.bronze(farbe='#5e4c34', dunkel='#26332b', rost=.55, rauh=.60)
 
 
 def glockennetz():

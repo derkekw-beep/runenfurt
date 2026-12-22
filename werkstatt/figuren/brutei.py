@@ -2,7 +2,7 @@
 from figuren.teile_lager import *
 SCHLEIM = lambda: S.haut('#4a3228', '#5e2a22', '#1c100c', .6, .7, falten=1.1, glanz=.7, adern=.8)
 RIPPE = lambda: S.haut('#5c4a3c', '#3c2a22', '#1a110d', .5, .6, falten=1., glanz=.35)
-PULS = lambda: S.glut('#7a1006', '#ff7434', 3.4, 5.)
+PULS = lambda: S.glut('#5c0c04', '#f05a22', 2.6, 5.)
 H0, R0 = .86, .36
 
 

@@ -54,7 +54,7 @@ def bau():
     stiefel(fig, S.leder('#33221a', boden=.14), .50, .015, stulpe=.045)
     buckel(fig, eis, 'knie', .064, .045)
     schoss = fig.rock(.60, .325, weite=.07, falten=22, tiefe=.011, ab=.034, nu=150, nv=14, zipfel=.01, beine=.9)
-    fig.teil('steppschoss', schoss, leinen, schwung=faellt(fig, .015))
+    fig.teil('steppschoss', schoss, leinen, schwung=faellt(fig, .015, .036))
     hemd(fig, kt, .016, 1.30, .55, .02)
     brigantine(fig, S.tuch(team='haupt'), S.bronze())
     schienen(fig, eis, ('uarm',), .022, .16, .92)
@@ -74,7 +74,7 @@ def bau():
     haut_weg(fig, fuesse(fig) | (fig.g('brust', 'bauch', 'huefte', 'oschenkel.L', 'oschenkel.R') > .6))
     gib(fig, 'R', spiess(), 1.12)
     ruhe = Haltung().rumpf(5, dreh=16).kopf(2, dreh=-12).bein('L', vor=16, knie=16, seit=7).bein('R', vor=-12, knie=14, seit=9, ein=-24)
-    ruhe.greif('R', (.36, -.40, -.36), (.06, -.10, 1)).greif('L', (-.02, -.60, -.26), (0, 0, 1), pol=(1., .3, -.8)).faust('R').faust('L')
+    ruhe.greif('R', (.36, -.40, -.36), (.06, -.10, 1)).greif('L', (-.02, -.68, -.26), (0, 0, 1), pol=(1., .3, -.8)).faust('R').faust('L')
     # Schild am linken Arm: in der Ruhehaltung an seinen Platz gestellt
     fig.stell(ruhe)
     c, _ = fig.griff('L')
@@ -83,7 +83,7 @@ def bau():
     gang = A.gehen(ruhe, 28, 40, vorlage=4, wiegen=2, rahmen=.02)
     stoss = A.stich(ruhe, zurueck=(.28, .20, .12), vor_=(.02, -.96, .12), stiel=(-.04, -1, -.10), dreh=22)
     stoss = schild_vor(stoss[0], lambda t: .04 * t), schild_vor(stoss[1], lambda t: .04 + .20 * np.sin(np.pi * min(1, t * 1.1)))
-    sturm = Haltung(ruhe).rumpf(12, dreh=10).kopf(-6, dreh=-8).greif('R', (.30, -.22, -.30), (-.04, -1, .06)).greif('L', (.02, -.80, -.30),
+    sturm = Haltung(ruhe).rumpf(12, dreh=10).kopf(-6, dreh=-8).greif('R', (.30, -.22, -.30), (-.04, -1, .06)).greif('L', (.02, -.88, -.18),
         (0, .10, 1), pol=(1., .3, -.8))
     lauf = A.gehen(sturm, 42, 78, vorlage=14, dreh=8, rahmen=.05, wind=.09)
     tod = sterben(fig, ruhe, 'hinten', ((.90, .05, -.12), (.10, -1, 0)), ((.80, -.10, .16), (.15, 1, -.05)))

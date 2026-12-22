@@ -43,7 +43,7 @@ def bau():
         fig.teil(f'geschuebe{i}', fig.guertel(z, .082, .016, ab=.050 + .003 * i), schwarz)
     fig.teil('gurt', fig.guertel(.555, .10, .026, ab=.062), kante)
     for q, g in (('L', 1), ('R', -1)):
-        hoch, tief = fig.G['oschenkel.' + q]
+        hoch = fig.G['oschenkel.' + q][0]
         tasche = drehteil([(.18, -.24), (.17, -.12), (.14, 0)], 24, 170, False).gedreht('z', -85 if g > 0 else 95).verdickt(-.014)
         fig.starr('beintasche.' + q, tasche.skaliert(1.15 * f, 1.0 * f, f).verschoben(hoch[0] + g * .075 * f, 0, hoch[2] + .03 * f), {'huefte': .5, 'oschenkel.' + q: .5}, schwarz)
     # Schulterberge in Teamfarbe

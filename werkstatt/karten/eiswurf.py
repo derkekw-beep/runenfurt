@@ -9,7 +9,7 @@ BAHN = norm(np.array([-.75, .45, .85]))      # woher er kam
 def klumpen(r):
     """Zusammengefrorenes Eis mit abgeplatzten Flächen; gegen die Flugrichtung stehen Zapfen ab."""
     rg = np.random.default_rng(6)
-    n = [block(r, 4, 80, 40, (.86, .985), .035).verschoben(*ORT)]
+    n = [block(r, 4, 80, 26, (.78, .96), .06).verschoben(*ORT)]
     for i in range(14):
         d = norm(BAHN + rg.normal(size=3) * .45)
         n.append(richte(kristall(r * rg.uniform(.35, 1.0), r * rg.uniform(.06, .12), i), ORT + d * r * .80, norm(BAHN * 4 + d)))
@@ -32,12 +32,13 @@ def nadeln(r):
 
 
 def splitter():
+    """Kantige Scherben, die vom Einschlag wegfliegen."""
     rg = np.random.default_rng(9)
     l = []
-    for i in range(34):
+    for i in range(20):
         d = norm(rg.normal(size=3) - BAHN * .5 + (0, 0, .6))
-        k = rg.uniform(.05, .20)
-        l.append(richte(kristall(k, k * .2, i), ORT + d * rg.uniform(.75, 1.6), norm(d + rg.normal(size=3) * .4)))
+        k = rg.uniform(.12, .34)
+        l.append(richte(block((k * .30, k * .16, k * .62), i, 20, 16, (.25, .85), 0.), ORT + d * rg.uniform(.75, 1.6), norm(d + rg.normal(size=3) * .4)))
     return summe(l)
 
 
@@ -52,11 +53,11 @@ def bereift(e):
 def szene():
     g, b = fig('wicht'), bereift(fig('wicht'))
     schnee = huegel(S.fels('#c2ced6', '#74879a', 0., 1.4, .1), 2, mulde=lambda x, y: -.10 * np.exp(-((x - ORT[0]) ** 2 + (y - ORT[1]) ** 2) / .5))
-    eis_ = S.eis('#a8d0e6', '#2f6a94', .22)
-    schweif = dunst(spur(ORT + BAHN * .5, ORT + BAHN * 3.4, .50, .70, 7, .10, 3), '#dfeaf2', 2.4, 1.9, .6, .7, 3)
+    eis_ = gletscher()
+    schweif = dunst(spur(ORT + BAHN * .5, ORT + BAHN * 3.4, .50, .70, 7, .10, 3), '#eaf3fa', 5.0, 2.2, .55, .6, 3)
     wolke = dunst(saum(ORT, 1.1, .34, 7, -20, 200, saat=4), '#dce8f2', 3.0, 2.4, .6, .6, 4)
-    gruppe = [(b.fig, geschleudert(b, -62, -24, (150, 95), (75, 25), -26), (.70, -.25, .42), -40, .92),
+    gruppe = [(b.fig, geschleudert(b, -62, -24, (150, 95), (75, 25), -26), (.60, -.20, .45), -40, .92),
               (g.fig, geschleudert(g, -110, 20, (150, 130), (60, 35), -10), (.62, 1.45, 1.75), -30, .92),
-              (b.fig, geschleudert(b, -85, 30, (120, 160), (30, 85), -10), (-.95, 1.1, .55), 70, .85)]
+              (b.fig, geschleudert(b, -85, 30, (120, 160), (30, 85), -10), (-.62, 1.9, 1.05), 60, .85)]
     return gehoben(1.2, gruppe, [himmel('reif', (.35, .6)), schnee, (klumpen(.60), eis_), (nadeln(.62), eis_), (splitter(), eis_), schweif, wolke], 1.18,
-                   stimmung='reif', fuell=.6, el=5, hoehe=3.1, dunst=.25, blass=1.05)
+                   stimmung='reif', fuell=1.3, el=5, hoehe=3.1, dunst=.25, blass=1.05)

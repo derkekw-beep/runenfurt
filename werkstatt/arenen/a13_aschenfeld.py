@@ -206,6 +206,7 @@ GEMAELDE = dict(
 
 
 def buehne(sc):
+    wasser_matt(.2)       # sonst brennt der Himmel ein weißes Loch in den Fluss
     fernland(sc, hoehe, zonen, [lage('burned_ground_01', 14., '#a2a2a4', .74, .22)] * 4)
     ohne_sonne(sc)
     B.sonne(sc, (14, 26, 17), 4.8, '#ff9a5c', 4.)

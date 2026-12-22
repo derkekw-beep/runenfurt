@@ -41,7 +41,7 @@ def wurzelhand(x, y):
 
 
 def szene():
-    st = stimmung('wurzeln', '#1a2118', '#7d8058', '#2e2816', ('#ffe0ac', 4.6), ('#d6d79a', 7.))
+    st = stimmung('wurzeln', '#1a2118', '#7d8058', '#2e2816', ('#ffe0ac', 5.2), ('#d6d79a', 8.))
     e = fig('eisenwaechter')
     ohne(e.fig, 'schild', 'rand', 'rippe', 'buckel')
     h = Haltung(e.anims['idle'][1](0)).rumpf(-16, dreh=12, neig=-6).kopf(-22, dreh=-14, neig=8)
@@ -50,11 +50,16 @@ def szene():
     h.boden = False
     ritter = (e.fig, h, (.0, .0, .34), -8)
 
+    licht((-1.3, -3.2, 2.6), 170, '#ffe6bc', nach=(0, 0, 1.6), breit=.5)
     rg = np.random.default_rng(5)
-    schollen = summe(stein((k := rg.uniform(.05, .17), k * rg.uniform(.7, 1.2), k * .7), i, .5, 10).gedreht('x', rg.uniform(0, 90)).verschoben(np.cos(w) * q, np.sin(w) * q * .8, rg.uniform(0, .10)) for i, (w, q) in enumerate(zip(rg.uniform(0, TAU, 64), rg.uniform(.55, 1.45, 64))))
-    flug = summe(stein(k, i, .5, 8).verschoben(*o) for i, (k, o) in enumerate(zip(rg.uniform(.012, .045, 46), np.c_[rg.uniform(-1.3, 1.3, 46), rg.uniform(-.8, .8, 46), rg.uniform(.15, 1.5, 46)])))
-    fern = summe(wurzel(np.array(p), r, 40 + i, 6) for i, (p, r) in enumerate((([(-1.5, 2.2, -.3), (-1.9, 2.2, .8), (-1.5, 2.1, 1.7), (-.9, 2.0, 1.9), (-.7, 2., 1.5)], .13), ([(1.6, 2.6, -.3), (2.1, 2.6, 1.0), (1.7, 2.5, 2.2), (1.1, 2.4, 2.5)], .14))))
+    schollen = summe(stein((k := rg.uniform(.05, .17), k * rg.uniform(.7, 1.2), k * .7), i, .5, 10).gedreht('x', rg.uniform(0, 90)).verschoben(np.cos(w) * q, np.sin(w) * q * .8, rg.uniform(0, .10))
+                     for i, (w, q) in enumerate(zip(rg.uniform(0, TAU, 64), rg.uniform(.55, 1.45, 64))))
+    flug = summe(stein(k, i, .5, 8).verschoben(*o)
+                 for i, (k, o) in enumerate(zip(rg.uniform(.012, .045, 46), np.c_[rg.uniform(-1.3, 1.3, 46), rg.uniform(-.8, .8, 46), rg.uniform(.15, 1.5, 46)])))
+    fern = summe(wurzel(np.array(p), r, 40 + i, 6) for i, (p, r) in enumerate((
+        ([(-1.5, 2.2, -.3), (-1.9, 2.2, .8), (-1.5, 2.1, 1.7), (-.9, 2.0, 1.9), (-.7, 2., 1.5)], .13),
+        ([(1.6, 2.6, -.3), (2.1, 2.6, 1.0), (1.7, 2.5, 2.2), (1.1, 2.4, 2.5)], .14))))
     rinde = S.fels('#6a5236', '#22170d', .55, 3.2, .35, '#5a6428')
     extra = [(wurzelhand(0, 0), rinde), (fern, rinde), (schollen + flug, S.fels('#4c3b26', '#1c140b', 0., 3., .2))]
-    extra += himmelswand('#20281c', '#8c8c5c', '#d8cc8a', 6, schein=(-.6, 2.4, 4.5)) + nebelbank(1.6, '#77784e', .35, 1.8, 3) + nebelbank(4.6, '#8a8a5a', .6, 3.2, 1) + nebelbank(8., '#94925e', .7, 5., 4)
-    return dict(gruppe=[ritter], stimmung=st, el=1, hoehe=2.65, mitte=1.30, extra=extra, dunst=0, team=(.20, .075, .05), blass=.85, fuell=1.3)
+    extra += himmelswand('#20281c', '#9c9c68', '#ecdfa0', 6, schein=(-.6, 2.4, 4.5)) + nebelbank(1.6, '#77784e', .35, 1.8, 3) + nebelbank(4.6, '#8a8a5a', .6, 3.2, 1) + nebelbank(8., '#94925e', .7, 5., 4)
+    return dict(gruppe=[ritter], stimmung=st, el=1, hoehe=2.65, mitte=1.30, extra=extra, dunst=0, team=(.27, .085, .055), blass=.85, fuell=1.3)

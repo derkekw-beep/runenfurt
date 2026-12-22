@@ -18,8 +18,10 @@ def bau():
     s.leib(schleimhaut(), weichheit=.17, feinheit=.036, rauh=.030, rauh_skala=4.5, streuung=.14)
     s.glimmen((.70, .66))
     # der Krieger: Oberkörper eines Skeletts, ein Arm greift nach draußen
-    h = Haltung().rumpf(20, dreh=-14).kopf(-26, neig=10, dreh=16).arm('R', vor=118, seit=30, beuge=24, hand=(-30, 0, 0)).arm('L', vor=30, seit=44, beuge=60).faust('R', .3, .2).faust('L', .5, .5)
-    n, fig = gerippeteil(h, lambda q: q.g('huefte', 'oschenkel.L', 'oschenkel.R', 'uschenkel.L', 'uschenkel.R', 'fuss.L', 'fuss.R', 'zeh.L', 'zeh.R') < .5)
+    h = (Haltung()
+         .rumpf(20, dreh=-14).kopf(-26, neig=10, dreh=16).arm('R', vor=118, seit=30, beuge=24, hand=(-30, 0, 0)).arm('L', vor=30, seit=44, beuge=60)
+         .faust('R', .3, .2).faust('L', .5, .5))
+    n, _ = gerippeteil(h, lambda q: q.g('huefte', 'oschenkel.L', 'oschenkel.R', 'uschenkel.L', 'uschenkel.R', 'fuss.L', 'fuss.R', 'zeh.L', 'zeh.R') < .5)
     s.ding('gerippe', n.verschoben(-.02, -.22, -.42), 'brust', S.knochen('#b3a274', '#5b5030', '#1c1c0e'), liegt=62)
     # Schild in Teamfarbe, Schwert, Helm, Pfeile, Feldzeichen
     rost = S.eisen(rost=1.1, dunkel='#36342c')
@@ -41,7 +43,9 @@ def bau():
 
     ruhe = Haltung()
     ruhe.extra.update(hoch=1., vor=.04, welle=.02, lache=0.)
-    auf = Haltung(ruhe).dreh('oarm.L', 'x', -78).dreh('oarm.R', 'x', -70).dreh('uarm.L', 'x', -34).dreh('uarm.R', 'x', -40).dreh('oarm.L', 'y', -16).dreh('oarm.R', 'y', 16)
+    auf = (Haltung(ruhe)
+           .dreh('oarm.L', 'x', -78).dreh('oarm.R', 'x', -70).dreh('uarm.L', 'x', -34).dreh('uarm.R', 'x', -40).dreh('oarm.L', 'y', -16)
+           .dreh('oarm.R', 'y', 16))
     auf.extra.update(hoch=1.30, vor=-.16, welle=.05)
     platsch = Haltung(ruhe).dreh('oarm.L', 'x', -34).dreh('oarm.R', 'x', -34).dreh('uarm.L', 'x', -14).dreh('uarm.R', 'x', -14).dreh('brust', 'x', 12)
     platsch.extra.update(hoch=.74, vor=.46, welle=.09)

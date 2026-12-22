@@ -75,7 +75,7 @@ def gleiter():
         taue = taue + rohr([(g * .10, -.18, 1.04), (g * .13, -.20, .82), (g * .12, -.24, .62)], .009, 6, 8) + rohr([(g * .08, .22, 1.04), (g * .13, .20, .80), (g * .12, .18, .64)], .009, 6, 8)
     w.starr('taue', taue + R.wickel(-.05, .05, .030, 7).gedreht('x', 90).verschoben(0, -.30, 1.05), 'huefte', seil)
     # Steuerholz, an dem sich der Goblin hält, und Tierschädel am Bug
-    buegel = rohr([(-.20, -.42, 1.02), (-.23, -.47, .74), (.23, -.47, .74), (.20, -.42, 1.02)], .014, 8)
+    buegel = rohr([(-.20, -.42, 1.02), (-.23, -.50, .62), (.23, -.50, .62), (.20, -.42, 1.02)], .014, 8)
     w.starr('buegel', buegel, 'huefte', holz_)
     w.starr('schaedel', totenschaedel().skaliert(.66).gedreht('x', 12).verschoben(0, -.60, 1.10), 'huefte', S.knochen())
     w.h = 1.22
@@ -100,7 +100,7 @@ def bau():
     lage = Haltung().dreh('huefte', 'x', 58).rumpf(2).kopf(-66)
     lage.boden = False
     lage.bein('L', vor=12, knie=42, seit=10, fuss=-40).bein('R', vor=-10, knie=30, seit=9, fuss=-40)
-    griff = np.array([.16, -.47, .74]) - versatz
+    griff = np.array([.17, -.50, .62]) - versatz
 
     def haengen(h):
         return lege(fig, h, 'L', griff, (-1, 0, 0), pol=(1, .6, -.4)).faust('L').faust('R')

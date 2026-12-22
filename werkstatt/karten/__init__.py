@@ -17,5 +17,5 @@ VOLK = {
 TUCH = {k: f for f, ids in VOLK.items() for k in ids.split()}
 def mach(id, ziel, px=None, proben=48):
     d = importlib.import_module('karten.' + id).szene(); g = d.pop('gruppe')
-    if id in TUCH: d.setdefault('team', TUCH[id])
+    if id in TUCH: d.setdefault('team', tuple(1.3 * x for x in TUCH[id]))
     O.karte(id, g, ziel, px=px, proben=proben, **d)

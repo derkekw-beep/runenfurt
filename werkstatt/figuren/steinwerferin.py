@@ -55,10 +55,10 @@ def bau():
     hose(fig, S.tuch('#4a4136', '#26211a', boden=.2), .024, 1.25, 8)
     wadenwickel(fig, S.tuch('#776a54', '#40362a', boden=.35), .24, 1.0, 5, .014)
     stiefel(fig, S.leder('#46301f', boden=.1), .10, .016)
-    rock = fig.rock(.60, .33, weite=.12, falten=8, ab=.034, tiefe=.018, nu=88, nv=18, zipfel=.03)
+    rock = fig.rock(.60, .33, weite=.12, falten=8, ab=.036, tiefe=.018, nu=88, nv=18, zipfel=.03, beine=.9)
     a = np.arctan2(rock.v[:, 0], -rock.v[:, 1])
     rock.v[:, 2] += np.exp(-((a - .9) / .55) ** 2) * (fig.z(.60) - rock.v[:, 2]) * .62      # links hochgesteckt
-    fig.teil('rock', rock, team, schwung=wehen(.035))
+    fig.teil('rock', rock, team, schwung=ueber_beine(fig, wehen(.035)))
     fig.teil('gurt', fig.guertel(.603, .040, ab=.042), S.leder('#2c1d13'))
 
     # Bandelier mit Messern, Beutel, Diebesgut

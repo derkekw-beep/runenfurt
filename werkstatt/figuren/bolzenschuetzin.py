@@ -66,9 +66,9 @@ def bau():
     # Gesteppter Rock mit Kettenkragen, Brustblech, Schürze in Teamfarbe
     stepp = steppstoff('#8c7b5e', '#54452f')
     hemd(fig, stepp, .030, 1.88, .50, .01)
-    fig.teil('schoss', fig.rock(.615, .345, weite=.09, falten=6, ab=.038, tiefe=.010, nu=80, dicke=.014), stepp, schwung=wehen(.012))
+    fig.teil('schoss', fig.rock(.615, .345, weite=.09, falten=6, ab=.038, tiefe=.010, nu=80, dicke=.014), stepp, schwung=ueber_beine(fig, wehen(.012), .022))
     schurz = S.tuch(team='haupt')
-    for name, bogen in (('schurz', (-62, 62)), ('schurz_h', (118, 242))): fig.teil(name, fig.rock(.60, .33, weite=.10, falten=5, ab=.052, bogen=bogen, zipfel=.03, nu=30), schurz, schwung=wehen(.025))
+    for name, bogen in (('schurz', (-62, 62)), ('schurz_h', (118, 242))): fig.teil(name, fig.rock(.60, .33, weite=.12, falten=5, ab=.060, bogen=bogen, zipfel=.03, nu=30), schurz, schwung=ueber_beine(fig, wehen(.025), .062))
     fig.teil('gurt', fig.guertel(.605, .055, ab=.062), S.leder('#33221a'))
     brustplatte(fig, stahl, .044, False, 14)
     schulterkragen(fig, S.kette(), .85, .745, .02, .040, 5, 0, 0, .8, 'kettenkragen')

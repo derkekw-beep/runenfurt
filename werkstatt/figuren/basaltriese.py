@@ -77,9 +77,17 @@ def bau():
     w.starr('bannerkette', summe(glied(.050, .013).gedreht('y', 90).gedreht('x', 90 * (i % 2)).verschoben(x, .66 - .10 * abs(x), 1.50 + .10 * x * x) for i, x in enumerate(np.linspace(-.52, .52, 15))), 'brust', eisen, schwung=verloeschen)
     w.h = 1.80
 
-    ruhe = Haltung().dreh('brust', 'x', 7).dreh('kopf', 'x', -4).dreh('oarm.L', 'x', -8).dreh('oarm.R', 'x', 6).dreh('uarm.L', 'x', -14).dreh('uarm.R', 'x', -10).dreh('oschenkel.L', 'x', -10).dreh('uschenkel.L', 'x', 12).dreh('fuss.L', 'x', -2)
-    hoch = Haltung(ruhe).dreh('brust', 'z', -34).dreh('brust', 'x', -16).dreh('kopf', 'z', 26).dreh('oarm.R', 'y', 30).dreh('oarm.R', 'x', -176).dreh('uarm.R', 'x', -36).dreh('oarm.L', 'x', -34).dreh('uarm.L', 'x', -26).dreh('oschenkel.R', 'x', 14).dreh('oschenkel.L', 'x', -12).dreh('uschenkel.L', 'x', 10)
-    tief = Haltung(ruhe).dreh('brust', 'z', 30).dreh('brust', 'x', 40).dreh('kopf', 'x', -30).dreh('kopf', 'z', -16).dreh('oarm.R', 'y', 16).dreh('oarm.R', 'x', -92).dreh('uarm.R', 'x', 6).dreh('oarm.L', 'x', 46).dreh('uarm.L', 'x', -20).dreh('oschenkel.L', 'x', -40).dreh('uschenkel.L', 'x', 56).dreh('fuss.L', 'x', -16).dreh('oschenkel.R', 'x', 24).dreh('uschenkel.R', 'x', 20).dreh('fuss.R', 'x', -44)
+    ruhe = (Haltung()
+            .dreh('brust', 'x', 7).dreh('kopf', 'x', -4).dreh('oarm.L', 'x', -8).dreh('oarm.R', 'x', 6).dreh('uarm.L', 'x', -14)
+            .dreh('uarm.R', 'x', -10).dreh('oschenkel.L', 'x', -10).dreh('uschenkel.L', 'x', 12).dreh('fuss.L', 'x', -2))
+    hoch = (Haltung(ruhe)
+            .dreh('brust', 'z', -34).dreh('brust', 'x', -16).dreh('kopf', 'z', 26).dreh('oarm.R', 'y', 30).dreh('oarm.R', 'x', -176)
+            .dreh('uarm.R', 'x', -36).dreh('oarm.L', 'x', -34).dreh('uarm.L', 'x', -26).dreh('oschenkel.R', 'x', 14).dreh('oschenkel.L', 'x', -12)
+            .dreh('uschenkel.L', 'x', 10))
+    tief = (Haltung(ruhe)
+            .dreh('brust', 'z', 30).dreh('brust', 'x', 40).dreh('kopf', 'x', -30).dreh('kopf', 'z', -16).dreh('oarm.R', 'y', 16)
+            .dreh('oarm.R', 'x', -92).dreh('uarm.R', 'x', 6).dreh('oarm.L', 'x', 46).dreh('uarm.L', 'x', -20).dreh('oschenkel.L', 'x', -40)
+            .dreh('uschenkel.L', 'x', 56).dreh('fuss.L', 'x', -16).dreh('oschenkel.R', 'x', 24).dreh('uschenkel.R', 'x', 20).dreh('fuss.R', 'x', -44))
 
     def stehen(t):
         k = Haltung(ruhe)

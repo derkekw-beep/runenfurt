@@ -42,7 +42,7 @@ def szene():
     # Pfeile in der Luft, im Boden, im Schild und in den Getroffenen
     luft = np.c_[rg.uniform(-2.2, 1.5, 95), rg.uniform(-.7, 5.5, 95), rg.uniform(1.0, 4.2, 95)]
     luft = luft[(np.abs(luft[:, 0] + .1) > .5) | (luft[:, 2] > 1.9) | (luft[:, 1] > 1.6)]
-    boden_ = np.c_[rg.uniform(-1.7, 1.7, 46), rg.uniform(-1.1, 5., 46), rg.uniform(-.02, .06, 46)]
+    boden_ = np.c_[rg.uniform(-1.7, 1.7, 46), rg.uniform(-1.1, 5., 46), rg.uniform(-.20, -.08, 46)]
     ebene = np.cross(N, (0, 1, 0)), np.cross(N, np.cross(N, (0, 1, 0)))
     im_schild = np.array([faust + N * .05 + ebene[0] * x + ebene[1] * y for x, y in ((.20, .10), (-.16, .20), (.05, -.24), (-.24, -.10))])
     im_leib = np.array([gelenk_im_bild(gruppe[1], 'brust', True) + (.02, .05, -.14), gelenk_im_bild(gruppe[1], 'oschenkel.L') + (.06, -.04, -.10)])
@@ -50,4 +50,4 @@ def szene():
     richt_ = norm(RICHTUNG + rg.normal(size=(len(orte), 3)) * np.r_[np.full(len(luft), .035), np.full(len(boden_), .13), np.full(6, .07)][:, None])
     extra = pfeile(orte, richt_, 1.0) + schild
     extra += himmelswand('#59646e', '#cfc2a4', '#f0e2bc', 3, schein=(-1.5, 2.5, 7.), wolken=.9) + nebelbank(4.2, '#b8ac92', .55, 2.4, 2) + nebelbank(8., '#c2b698', .7, 4., 5)
-    return dict(gruppe=gruppe, stimmung=st, el=4, hoehe=2.55, mitte=1.16, extra=extra, dunst=.35, team=(.36, .12, .08), blass=.8)
+    return dict(gruppe=gruppe, stimmung=st, el=4, hoehe=2.55, mitte=1.16, extra=extra, dunst=.35, team=(.36, .12, .08), blass=.8, fuell=1.6)

@@ -1,5 +1,5 @@
 """Schnellfeuergeschütz: kleine Repetierballiste mit Torsionsbündeln, Bolzenkasten und Kurbelrad auf einem Dreibein;
-Schutzschilde in Teamfarbe, ringsum aufgeworfene Erde, Bolzenkiste und ein niedriger Verhau."""
+Schutzschilde in Teamfarbe, davor ein niedriger Verhau, daneben die Bolzenkiste."""
 from figuren.teile_tuerme import *
 
 SITZ = .60
@@ -18,17 +18,12 @@ def dreibein(hoch=SITZ, gebrochen=False):
 
 
 def wall(kaputt=False):
-    """Niedriger Halbkreis aus Erdsäcken und angespitzten Pfählen vor dem Geschütz."""
-    rg = np.random.default_rng(5)
-    T = []
-    for lage, (n, r) in enumerate(((9, .74), (7, .73))):
-        for i in range(n):
-            if kaputt and i in (5, 6) and lage: continue
-            a = np.radians(-90 + (i - (n - 1) / 2) * 21.5)
-            s = kugel((.150, .092, .062), 14, 8).verformt(lambda v: v * (1, 1, 1) - (0, 0, .4) * (np.maximum(-v[:, 2:], 0))).genarbt(.012, 14., i + 9 * lage)
-            T.append(s.gedreht('z', rg.normal() * 6).verschoben(0, -r, .055 + .095 * lage).gedreht('z', np.degrees(a) + 90))
-    pfaehle = summe([stamm((np.sin(a) * .70, -np.cos(a) * .70, .02), (np.sin(a) * 1.02, -np.cos(a) * 1.02, .36), .030, .10, i) for i, a in enumerate(np.radians((-78, -62, 62, 78)))])
-    return [(summe(T), S.tuch('#7d6f55', '#3f3628', dreck=.8)), (pfaehle, eiche())]
+    """Niedriger Verhau vor dem Geschütz: zwei Lagen Rundhölzer im Halbkreis, dazwischen schräg nach außen angespitzte Pfähle."""
+    ort = lambda a, r, z: (np.sin(np.radians(a)) * r, -np.cos(np.radians(a)) * r, z)
+    unten = summe([stamm(ort(a - 19, .74, .07), ort(a + 19, .74, .07), .078, 0, i) for i, a in enumerate((-66, -22, 22, 66))])
+    oben = summe([stamm(ort(a - 20, .71, .20), ort(a + 20, .71, .20), .070, 0, i + 5) for i, a in enumerate((-45, 0, 45)) if not (kaputt and i == 2)])
+    pfaehle = summe([stamm(ort(a, .60, .05), ort(a, 1.00, .40), .036, .13, i + 9) for i, a in enumerate((-82, -44, 0, 44, 82)) if not (kaputt and i == 3)])
+    return [(unten, altholz(0)), (oben, S.holz('#7a6248', '#33251a', alt=.6)), (pfaehle, S.holz('#8f7c62', '#4a3b2a', alt=.6))]
 
 
 def bolzenkiste(ort, winkel=0):
@@ -41,9 +36,9 @@ def bolzenkiste(ort, winkel=0):
 
 
 def heil(kaputt=False):
-    T = grund(1.02, 13, 90, 22, .74)
-    T += dreibein() + wall(kaputt) + bolzenkiste((-.62, .34, .03), 28)
-    T += liegt([(n, s) for n, s in setzschild(.52)], (.70, .22, .24), 62, 24)
+    T = grund(.90, 13, 80, 18, .66)
+    T += dreibein() + wall(kaputt) + bolzenkiste((-.56, .36, .03), 28)
+    T += liegt([(n, s) for n, s in setzschild(.52)], (.62, .28, .24), 58, 24)
     return T
 
 
@@ -52,21 +47,21 @@ def schaden():
 
 
 def truemmer():
-    T = grund(1.02, 13, 80, 26, .70) + wall(True)
-    T += [(n.gedreht('x', 58).gedreht('z', 30).verschoben(.10, .30, .06), s) for n, s in dreibein(gebrochen=True)]
-    kipp = lambda n: n.gedreht('y', 64).gedreht('z', -28).verschoben(-.10, -.12, .17)
+    T = grund(.90, 13, 70, 22, .62) + wall(True)
+    T += [(n.gedreht('x', 74).gedreht('z', 62).verschoben(.34, .34, .06), s) for n, s in dreibein(gebrochen=True)]
+    kipp = lambda n: n.skaliert(1.14).gedreht('y', 38).gedreht('z', -52).verschoben(-.12, -.02, .24)
     T += [(kipp(n), s) for name, n, s, *g in teile() if name in ('schaft', 'rahmen', 'eisen', 'buendel')]
     arm, _ = wurfarm()
     T += [(arm.gedreht('z', a).verschoben(x, y, .06), eiche(0)) for x, y, a in ((.30, -.42, 25), (-.72, .10, -50))]
-    T += [(schutzschild(1).gedreht('x', 74).gedreht('z', 40).verschoben(.42, -.10, .12), S.teammetall()), (steine((0, 0), .8, 26, (.03, .08), 4, .05), bruchstein()), (balkenschutt(.6, 9, 5, .05, (.2, .5), .14), verbrannt())]
-    return geschwaerzt(T, [(0, -.1, .15)], .30)
+    T += [(schutzschild(1).gedreht('x', -72).gedreht('z', 24).verschoben(.20, .14, -.23), S.teammetall()), (steine((0, 0), .8, 26, (.03, .08), 4, .05), bruchstein()), (balkenschutt(.6, 9, 5, .05, (.2, .5), .14), verbrannt())]
+    return geschwaerzt(T, [(-.38, .22, .08)], .20)
 
 
 # ------------------------------------------------------------ Drehbares Oberteil (Ursprung auf dem Dreibein, Schussrichtung -y)
 def wurfarm():
     """Arm vom Bündel nach außen (+x), Spitze bei SPAN → (Holz, Beschlag)."""
     x = np.linspace(-.05, SPAN, 9)
-    return rohr(np.stack([x, 0 * x, 0 * x], 1), [.030, .034, .024, .017], 8), summe([ring(r, .007, 12, 5, 1.8).gedreht('y', 90).verschoben(q, 0, 0) for q, r in ((.10, .034), (.24, .028), (SPAN - .03, .021))])
+    return rohr(np.stack([x, 0 * x, 0 * x], 1), [.036, .042, .032, .022], 8), summe([ring(r, .007, 12, 5, 1.8).gedreht('y', 90).verschoben(q, 0, 0) for q, r in ((.10, .042), (.24, .037), (SPAN - .03, .027))])
 
 
 def schutzschild(g):
@@ -92,9 +87,9 @@ def teile():
     T += [('schild' + q, schutzschild(g), S.teammetall()) for q, g in (('L', 1), ('R', -1))]
     T.append(('wimpel', gitter(np.array([[(-.075 + .15 * a, .28 + .30 * b, .345 - .10 * b * b - .012 * np.sin(b * 9 + a * 4)) for b in np.linspace(0, 1, 9)] for a in np.linspace(0, 1, 5)])).verdickt(.010) + kasten(.15, .40, .012, .004).gedreht('x', -7).verschoben(0, .07, .355), S.tuch(team='haupt')))
     T.append(('schildband', summe([rohr([(g * .10, -.525, .02), (g * .26, -.50, .03), (g * .43, -.385, .03)], .013, 6, 10) for g in (1, -1)] + [kugel(.030, 9, 6, (g * .26, -.505, .03)) for g in (1, -1)]), blank))
-    for q, g in (('L', 1), ('R', -1)): T += [('arm' + q, arm if g > 0 else arm.gespiegelt(), hz, 'arm' + q), ('armring' + q, ringe if g > 0 else ringe.gespiegelt(), eis, 'arm' + q), ('sehne' + q, rohr([(t, 0, 0) for t in np.linspace(0, 1, 5)], .009, 6), S.tuch('#b8ab8c', '#7a6c50'), 'sehne' + q)]
+    for q, g in (('L', 1), ('R', -1)): T += [('arm' + q, arm if g > 0 else arm.gespiegelt(), hz, 'arm' + q), ('armring' + q, ringe if g > 0 else ringe.gespiegelt(), eis, 'arm' + q), ('sehne' + q, rohr([(t, 0, 0) for t in np.linspace(0, 1, 5)], .012, 6), S.tuch('#b8ab8c', '#7a6c50'), 'sehne' + q)]
     spitze = klinge(.10, .060, .030, .9, 5, verjuengung=1.).gedreht('x', 90).verschoben(0, -.60, 0)
-    fluegel = summe([umriss([(.0, 0), (.040, .02), (.040, .10), (.0, .13)], .006).gedreht('y', a).gedreht('x', 0) for a in ()] + [kasten(.075, .12, .006).verschoben(0, .05, 0), kasten(.006, .12, .060).verschoben(0, .05, .015)])
+    fluegel = summe([kasten(.075, .12, .006).verschoben(0, .05, 0), kasten(.006, .12, .060).verschoben(0, .05, .015)])
     return T + [('bolzen', zylinder((0, -.61, 0), (0, .10, 0), .015, None, 8), S.holz('#8a7050'), 'bolzen'), ('bolzenspitze', spitze, S.eisen(), 'bolzen'), ('bolzenfluegel', fluegel, S.leder('#6a4a30'), 'bolzen')]
 
 
@@ -126,4 +121,4 @@ def bau():
         if t < .55: return dict(spann=.30, kurbel=130., bolzen=0., ruck=.03)
         if t < .80: return dict(spann=.75, kurbel=240., bolzen=0., ruck=.01)
         return dict(spann=1., kurbel=330., bolzen=1., ruck=0.)
-    return Bauwerk(lambda z: {'heil': heil, 'schaden': schaden, 'truemmer': truemmer}[z](), 1.25, Oben(ding, {'idle': (1, lambda t: ruhe), 'strike': (4, schuss)}, (0, 0, SITZ + .10), 1.), feuer=[(.42, -.70, .35)])
+    return Bauwerk(lambda z: {'heil': heil, 'schaden': schaden, 'truemmer': truemmer}[z](), 1.25, Oben(ding, {'idle': (1, lambda t: ruhe), 'strike': (4, schuss)}, (0, 0, SITZ + .10), 1.14), feuer=[(.42, -.70, .35)])

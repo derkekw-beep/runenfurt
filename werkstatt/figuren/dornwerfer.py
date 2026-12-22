@@ -38,7 +38,7 @@ def speergoblin(hoehe=1.3, fein=1, saat=0, haut=None, im_korb=False):
     halstuch(fig)
     lederriemen(fig, 'R', breite=.05)
     zahnkette(fig, 13, .085, saat)
-    borstenkamm(fig, S.haar('#2a1c14', '#7a3a1e'), .16, .007, 180 if im_korb else 460)
+    borstenkamm(fig, S.haar('#2a1c14', '#7a3a1e'), .16, .009 if im_korb else .007, 110 if im_korb else 460)
     if im_korb:
         fig.t_haut.netz = fig.koerper.teil(fig.g('oschenkel.L', 'oschenkel.R', 'uschenkel.L', 'uschenkel.R', 'fuss.L', 'fuss.R', 'zeh.L', 'zeh.R') < .7)
     else:

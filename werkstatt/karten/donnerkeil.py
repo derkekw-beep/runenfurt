@@ -25,7 +25,8 @@ def ruine(x, y):
     """Stumpf eines Wehrturms, oben zerschlagen."""
     rg = np.random.default_rng(6)
     hoch = [3.3, 2.5, 1.9, 2.9, 3.6, 2.7, 1.6]
-    N = [block_ for w, h in zip(np.linspace(-70, 70, 7), hoch) for i in range(int(h / .36)) for block_ in [kasten(.44, .42, .345, .035).verschoben(0, -.95 + rg.normal() * .015, .18 + i * .36).gedreht('z', w + (i % 2) * 11 + rg.normal())]]
+    N = [kasten(.44, .42, .345, .035).verschoben(0, -.95 + rg.normal() * .015, .18 + i * .36).gedreht('z', w + (i % 2) * 11 + rg.normal())
+         for w, h in zip(np.linspace(-70, 70, 7), hoch) for i in range(int(h / .36))]
     return summe(N).verschoben(x, y, 0)
 
 
@@ -45,7 +46,10 @@ def szene():
     ziele = [(v3(.45, 1.2, 7.2), keule, .100), (v3(-1.25, 1.2, 7.0), ritter, .058), (v3(1.9, 3.0, 8.2), turm, .062)]
     haupt = summe(blitz(a, b, d, .11, 6, 21 + i * 4, duenn=.8) for i, (a, b, d) in enumerate(ziele))
     fuss = [gelenk_im_bild(gruppe[0], f'fuss.{q}', True) for q in 'LR']
-    ueber = summe([blitz(keule - (0, .1, .1), gelenk_im_bild(gruppe[0], 'brust', True) + (.1, -.45, -.2), .028, .20, 4, 41, 1), blitz(fuss[0], fuss[0] + (.7, -.5, -.05), .018, .22, 4, 43, 1), blitz(fuss[1], fuss[1] + (-.7, -.4, -.05), .018, .22, 4, 45, 1)])
+    ellbogen, huefte = gelenk_im_bild(gruppe[0], 'uarm.L') + (.10, -.25, .0), gelenk_im_bild(gruppe[0], 'huefte') + (.45, -.55, .1)
+    ueber = summe([blitz(keule - (0, .1, .1), ellbogen, .028, .16, 4, 41, 1), blitz(ellbogen, huefte, .024, .20, 4, 47, 1),
+                   blitz(fuss[0], fuss[0] + (.7, -.5, -.05), .018, .22, 4, 43, 1),
+                   blitz(fuss[1], fuss[1] + (-.7, -.4, -.05), .018, .22, 4, 45, 1)])
     gewitter()
     q = Raum((-2.6, -.9, -.1), (2.8, 3.6, 7.4), .08)
     hof = q.abstand(np.vstack([haupt.v[::4], ueber.v[::4]]), 1.2)
@@ -55,6 +59,6 @@ def szene():
         licht((a + b) / 2 + (0, .3, 1.2), 420, '#b8a0ff', .4)
     paare = [einschlag(b, k, i) for i, (b, k) in enumerate(((keule, .30), (ritter, .32), (turm, .45)))]
     extra = [(haupt, S.glut('#ffcc70', '#fff0c8', 3.4)), (ueber, S.glut('#ffb850', '#ffe8b0', 2.6)), (summe(p[0] for p in paare), S.glut('#ff8a30', '#ffd890', 3.)),
-             (summe(p[1] for p in paare), S.fels('#4a4450', '#1c1820')), (ruine(1.95, 3.9), S.fels('#5e5a64', '#26232c'))]
+             (summe(p[1] for p in paare[1:]), S.fels('#4a4450', '#1c1820')), (ruine(1.95, 3.9), S.fels('#5e5a64', '#26232c'))]
     extra += himmelswand('#0a0812', '#443a60', '#8a78b8', 9, schein=(0, 3.5, 6.)) + nebelbank(5.5, '#3a3252', .55, 3.4, 6)
     return dict(gruppe=gruppe, stimmung=st, el=2, hoehe=6.3, mitte=2.85, extra=extra, dunst=0, blass=.9, fuell=.6, team=(.30, .10, .08))

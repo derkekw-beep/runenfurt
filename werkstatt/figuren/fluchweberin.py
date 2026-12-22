@@ -5,12 +5,12 @@ from figuren.teile_e import *
 
 
 def bau():
-    zuege = ernst(Gesicht().wangen(.6, .75).nase(.05, -.2).zug((.62, -.45, -.62), (.40, .7, .34), (-.12, 0, 0)))
+    zuege = ernst(Gesicht().wangen(.6, .75).nase(.05, -.2).zug((.62, -.45, -.62), (.40, .7, .34), (-.12, 0, 0)), 1., .3)
     fig = Mensch('frau', hoehe=1.80, haut=S.haut('#b9b2a4', '#8a7f86', '#4a4a42', .45, .55, falten=.10, adern=.7), formen=zuege, masse={'kopf': (1.10, 1.10), 'hals': (1.08, .95), 'hand': (1.45, 1.15), 'finger': (1.75, 1.0), 'oarm': (1.02, .90), 'uarm': (1.04, .88), 'brust': (1., .96), 'bauch': (1.02, .92), 'fuss': 1.05})
     f = fig.h / 1.8
     # Schlamm über den Augen, in Bahnen über Wangen und Kinn gelaufen
     bemalen(fig, [((0, -.8, .08), (.95, .8, .19), '#14130f', .95), ((.40, -.9, -.26), (.07, .5, .40), '#14130f', .9), ((.60, -.8, -.18), (.05, .5, .26), '#14130f', .8), ((0, -.95, -.80), (.06, .5, .24), '#14130f', .9), ((0, -1.1, -.54), (.19, .4, .06), '#2a2024', .8)])
-    fig.teil('augen', fig.augen, S.auge('#c8d8a0', '#6a6660', 1.0))
+    fig.teil('augen', fig.augen, S.auge('#c8d8a0', '#6a6660', 1.8))
     moor = S.tuch('#34332a', '#15140f', boden=.55, dreck=.8)
     lumpen = S.tuch('#4a4334', '#1e1a13', boden=.5, dreck=.8)
     moos = S.haar('#3d4a22', '#6d7a3a')
@@ -118,5 +118,5 @@ def bau():
     nach = misch(werfen, ruhe, .75)
     nach.extra.update(fluch=.2)
     nur_sichtbar(fig, 'oarm.L', 'oarm.R', ab_elle=0)
-    bodenhaftung(fig)
+    bodenhaftung(fig, schlaff=('rock', 'schaerpe', 'moos_unten'), dick=.32)
     return Einheit(fig, 2.3, satz(ruhe, schleichen, (A.folge((0, ruhe), (1, ziehen)), A.folge((0, ziehen), (.38, werfen), (.55, werfen), (1, nach))), A.fallen(ruhe, 'knie')), schritt=.42)

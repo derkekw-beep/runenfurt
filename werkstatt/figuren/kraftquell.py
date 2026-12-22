@@ -119,7 +119,7 @@ def koerper(z):
         liegt = lambda n, w, o: n.verschoben(0, 0, -.6).gedreht('x', 84).gedreht('z', w).verschoben(*o)
         T = boden_ + [(rundmauer(.70, .42, .205, .36, .20, 3, 0, 0, lambda a, q: q > .12 + .34 * (np.sin(np.radians(a * 2 + 70)) * .5 + .5)),
                 STEIN()), (quaderschutt(1.05, 26, 9, .16, (.34, .20, .18)), STEIN())]
-        T += [(liegt(k, 64, (-.72, .52, .16)) + liegt(k2, -28, (.66, .46, .20)), ALTSTEIN()),
+        T += [(liegt(k, 64, (-.72, .52, .16)) + liegt(k2, -28, (.66, .46, .20)), S.fels('#66635c', '#2c2a26', .08, 1.9, .5)),
                 (summe([balken((-.9, -.2, .16), (.2, -.62, .36), .12), balken((.25, .35, .42), (.95, -.45, .14), .11)]), ALTHOLZ())]
         T += [(haengetuch((-.62, -.40, .34), (-.05, -.62, .42), .34, 4, .3, .03, (0, -.26, 0), .012, .1), TEAM()),
                 (drehteil([(0, .10), (.5, .10)], 30), S.glatt('#0b0d1c', .12))]

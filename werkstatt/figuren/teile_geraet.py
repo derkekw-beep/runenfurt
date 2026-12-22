@@ -166,7 +166,7 @@ def kettenstrang(punkte, glied=.045, dick=.010):
     T = []
     for i in range(n):
         q = (i + .5) / n * s[-1]
-        p, d = (np.array([np.interp(q + e, s, P[:, j]) for j in range(3)]) for e in (0, 1e-3))
+        p = np.array([np.interp(q, s, P[:, j]) for j in range(3)])
         T.append(ring(glied * .36, dick, 10, 5).skaliert(1, .70, 1).skaliert(1.45, 1, 1).gedreht('x', 90 * (i % 2)).matrix(ausrichten((1, 0, 0), p - np.array([np.interp(q - 1e-3, s, P[:, j]) for j in range(3)])), p))
     return summe(T)
 
@@ -214,19 +214,19 @@ def schanzkorb(r=.21, h=.44, saat=0, bruch=0.):
 def flechtzaun(r, von, bis, h=.36, saat=0, luecke=None):
     """Zaun aus Weidengeflecht im Bogen um den Ursprung (Winkel in Grad, 270 = vorn), dazwischen angespitzte Pfähle; luecke: (von, bis) niedergetrampelt. → (Geflecht, Pfähle)"""
     rg = np.random.default_rng(saat)
-    w = np.arange(von, bis + .1, 360 * .13 / (TAU * r))
+    w = np.arange(von, bis + .1, 360 * .185 / (TAU * r))
     heil = lambda g: luecke is None or not (luecke[0] < g < luecke[1])
     ort = lambda g, k=1.: v3(np.cos(np.radians(g)) * r * k, np.sin(np.radians(g)) * r * k, 0)
-    pf = [stamm(ort(g) - (0, 0, .1), ort(g, rg.uniform(1.0, 1.09)) + (0, 0, (h + rg.uniform(.08, .24)) * (1 if heil(g) else .35)), .034, .10, i, 8) for i, g in enumerate(w)]
+    pf = [stamm(ort(g) - (0, 0, .1), ort(g, rg.uniform(1.0, 1.09)) + (0, 0, (h + rg.uniform(.10, .26)) * (1 if heil(g) else .35)), .046, .13, i, 8) for i, g in enumerate(w)]
     T = []
-    for j in range(int(h / .046)):
+    for j in range(int(h / .068)):
         a = np.linspace(von - 2, bis + 2, 130)
-        R = r * (1 + .02 * j * .046 / h) + .026 * np.cos(np.pi * (a - von) / (w[1] - w[0]) + (j % 2) * np.pi)
-        z = .03 + j * .046 + .010 * np.sin(np.radians(a) * 9 + j)
+        R = r * (1 + .02 * j * .068 / h) + .034 * np.cos(np.pi * (a - von) / (w[1] - w[0]) + (j % 2) * np.pi)
+        z = .04 + j * .068 + .010 * np.sin(np.radians(a) * 9 + j)
         ok = np.array([heil(g) or j < 2 for g in a])
         for i in np.split(np.arange(130), np.where(np.diff(ok.astype(int)))[0] + 1):
             if ok[i[0]] and len(i) > 3:
-                T.append(rohr(np.stack([np.cos(np.radians(a[i])) * R[i], np.sin(np.radians(a[i])) * R[i], z[i]], 1), .023, 5))
+                T.append(rohr(np.stack([np.cos(np.radians(a[i])) * R[i], np.sin(np.radians(a[i])) * R[i], z[i]], 1), .036, 6))
     return summe(T), summe(pf)
 
 
@@ -267,8 +267,8 @@ def bruchholz(r, n=22, saat=0, hoch=.22, lang=(.35, 1.1), dick=(.06, .12), verko
 
 
 def brandfleck(ort, r=.5, saat=0):
-    """Rußige, verbrannte Erde."""
-    return dreck(r, saat, .05, 40).verschoben(ort[0], ort[1], .035), S.fels('#1c1815', '#0c0a09', 0., 3., .3)
+    """Rußige, verbrannte Erde: flache Kuppe, die nach außen im Erdfleck des Gebäudes verschwindet."""
+    return dreck(r * 1.3, saat, .115, 44).verschoben(ort[0], ort[1], 0), S.fels('#16120f', '#080605', 0., 3., .3)
 
 
 def kugelhaufen(r=.075, lagen=3, saat=0):
@@ -287,7 +287,7 @@ def speerbolzen(l=.9, r=.017):
     """Schwerer Ballistenbolzen: Spitze nach -y bei -l, Fuß im Ursprung. → (Schaft, Spitze, Federn)"""
     schaft = zylinder((0, 0, 0), (0, -l * .84, 0), r, r * .85, 9)
     spitze = summe([klinge(l * .24, r * 5.2, r * 1.3, .8, 5, verjuengung=1.).gedreht('z', w) for w in (0, 90)]).verschoben(0, 0, l * .78) + zylinder((0, 0, l * .70), (0, 0, l * .82), r * 1.25, r * 1.5, 9)
-    federn = summe([umriss([(r * .6, -.02), (r * 3.2, -.05), (r * 3.4, l * .14), (r * .6, l * .22)][::1], .006, .002).gedreht('z', w) for w in (60, 180, 300)]).verschoben(0, 0, l * .04)
+    federn = summe([umriss([(r * .6, -.02), (r * 3.2, -.05), (r * 3.4, l * .14), (r * .6, l * .22)], .006, .002).gedreht('z', w) for w in (60, 180, 300)]).verschoben(0, 0, l * .04)
     return schaft, spitze.gedreht('x', 90), federn.gedreht('x', 90)
 
 
@@ -301,7 +301,7 @@ def haspel(b=.5, r=.045, speichen=4, arm=.17, seiten=(1, -1)):
 
 # ---------------------------------------------------------------- Bedienung
 def knecht(kopf='kessel', wams=('#7d6b50', '#3f3222'), schuerze=False):
-    """Geschützknecht: gesteppter Wams, Waffenrock in Teamfarbe, derbe Stiefel. kopf: 'kessel' (Eisenhut) oder 'bund' (Lederkappe)."""
+    """Geschützknecht: gesteppter Wams, Waffenrock in Teamfarbe, derbe Stiefel. kopf: 'kessel' (Eisenhut) oder 'bund' (speckige Leinenhaube)."""
     fig = Mensch('mann', hoehe=1.8, haut=S.haut('#a87f66', dreck=.85, falten=.35), formen=hagergesicht().alt(.5),
                  masse={'kopf': 1.14, 'hand': 1.34, 'hals': (.8, 1.3), 'brust': (1., 1.16, 1.18), 'bauch': (1., 1.15, 1.2), 'oarm': (1., 1.25), 'uarm': (1., 1.25), 'oschenkel': (.95, 1.12), 'uschenkel': (.95, 1.15), 'fuss': 1.2})
     fig.teil('augen', fig.augen, S.auge('#5a5a4a'))
@@ -309,7 +309,7 @@ def knecht(kopf='kessel', wams=('#7d6b50', '#3f3222'), schuerze=False):
     hose(fig, S.tuch('#4a4034', '#241d15', boden=.35), .020, 1.9, 7)
     stiefel(fig, S.leder('#38271b', boden=.16), .52, stulpe=.05)
     hemd(fig, steppstoff(*wams), .026, 1.72, .44, .012, 6)
-    rock = S.tuch(team='haupt') if not schuerze else S.leder('#4a3424', '#1c110a')
+    rock = S.tuch(team='haupt') if not schuerze else S.leder('#6b4a30', '#2a190e')
     fig.teil('rock', fig.rock(.70, .34, weite=.08, falten=8, ab=.040, tiefe=.018, zipfel=.03, nu=72, nv=18), rock, schwung=wehen(.03))
     brust = (fig.g('brust', 'bauch', 'schluessel.L', 'schluessel.R') > .5) & (fig.koerper.v[:, 2] < fig.z(.835)) & (np.abs(fig.koerper.v[:, 0]) < .15)
     fig.teil('latz', fig.huelle(brust, .040, .007, 9), S.tuch(team='haupt'), fein=1)
@@ -320,6 +320,6 @@ def knecht(kopf='kessel', wams=('#7d6b50', '#3f3222'), schuerze=False):
         m, h = kopfmass(fig)
         kappe = drehteil([(1.10, -.10), (1.12, .10), (1.03, .50), (.78, .84), (.40, 1.03), (0, 1.08)], 28, deckel=False).verdickt(.07)
         klappen = summe([umriss([(-.36, -.75), (.30, -.70), (.42, .1), (-.42, .1)], .08, .03).gedreht('z', g * 90).verschoben(g * 1.06, .10, 0) for g in (1, -1)])
-        fig.starr('kappe', (kappe + klappen).skaliert(*(h * 1.10)).verschoben(*m), 'kopf', S.leder('#4e3826', '#20130b'))
+        fig.starr('kappe', (kappe + klappen).skaliert(*(h * 1.10)).verschoben(*m), 'kopf', S.tuch('#93866a', '#463b29'))
     nur_haut(fig, 'kopf', 'kiefer', 'hals', *HAENDE)
     return fig

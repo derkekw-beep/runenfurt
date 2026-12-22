@@ -170,5 +170,5 @@ def ordensfrau():
 
 def bau():
     fig, anims = ordensfrau()
-    return Bauwerk(lambda z: {'heil': heil, 'schaden': schaden, 'truemmer': truemmer}[z](), 3.95, Oben(fig, anims, (0, -.26, H + .05), .72),
+    return Bauwerk(lambda z: {'heil': heil, 'schaden': schaden, 'truemmer': truemmer}[z](), 4.2, Oben(fig, anims, (0, -.26, H + .05), .72),
                    feuer=[(.56, -1.0, 1.1), (.52, .60, H + 1.7)], licht=[(0, -1.0, 1.10, .5), (-.32, -1.2, .20, .25), (.34, -1.2, .20, .25)])

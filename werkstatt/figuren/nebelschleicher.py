@@ -64,7 +64,7 @@ def bau():
     fig = gerippe(1.95, S.knochen('#bcae92', '#5c503e', '#15110d'), ('huefte', 'bauch', 'schluessel.L', 'schluessel.R', 'oarm.L', 'oarm.R', 'oschenkel.L', 'oschenkel.R', 'uschenkel.L', 'uschenkel.R', 'fuss.L', 'fuss.R', 'zeh.L', 'zeh.R'), kopf=1.28, kiefer=1.28, hand=1.8, uarm=(1.12, 1.9), oarm=(1.02, 1.6), schluessel=(1.1, 1.35))
     f = fig.h / 1.5
     team, schwarz = S.tuch(team='haupt'), S.tuch('#29272a', '#100f12', dreck=.4)
-    augen(fig, S.glut('#8fdcc8', '#e8fff4', 7.), .0110, tief=.62)
+    augen(fig, S.glut('#5fae98', '#a8e0cc', 2.2), .0095, tief=.62)
 
     # Leib: schwarzer Mantel bis zum Boden, darüber der zerfetzte Überwurf in Teamfarbe
     def leib(oben, unten, ab, weite, falten, fetzen_, bogen=(0, 360), nu=110, nv=30, saat=1, enger=.0, zungen=17, bund=0.):

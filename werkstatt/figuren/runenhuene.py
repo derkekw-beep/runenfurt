@@ -28,7 +28,7 @@ def meissel(gr):
 
 
 def bau():
-    fig = Mensch('frau', hoehe=1.8, haut=S.haut('#a3866c', '#8c5f4c', '#574437', .45, .55, falten=.5), formen=formen(Gesicht().kantig(.9).nase(.25, .1, .2).wangen(.6, .8).braue(.7, .5).mund(-.2, 0, .8).kinn(.2, .3)),
+    fig = Mensch('frau', hoehe=1.8, haut=S.haut('#a3866c', '#8c5f4c', '#574437', .45, .55, falten=.5), formen=formen(Gesicht().kantig(.9).nase(.25, .1, .2).wangen(.6, .8).braue(.7, .5).mund(-.3, -.2, 2.1).kinn(.3, .3)),
                  masse={'huefte': (1., 1.18, 1.2), 'bauch': (1., 1.22, 1.22), 'brust': (1.06, 1.3, 1.2), 'hals': (1.1, 1.3), 'kopf': .92, 'schluessel': (1.35, 1.35), 'oarm': (1.10, 1.6), 'uarm': (1.10, 1.6), 'hand': 1.55,
                         'oschenkel': (1.08, 1.25), 'uschenkel': (1.08, 1.3), 'fuss': 1.35})
     finger_eng(fig)

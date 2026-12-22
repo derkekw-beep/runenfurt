@@ -96,7 +96,6 @@ def zungen(liste, saat=0, nu=9, nv=16):
 
 def drachenmaul():
     """Geraet mit h = {maul: Öffnung in Grad, feuer: Stärke des Strahls 0..1, phase: Flackern 0..1}."""
-    zu_welt = (np.eye(3) * KOPFMASS, KOPF)
     kopf_lage = lambda h: (rot('x', -h['maul'] * .28) * KOPFMASS, KOPF)
     kiefer_lage = lambda h: nach(um(KIEFERLAGER, 'x', h['maul']), kopf_lage(h))
     kopf, hoerner, zaehne = schaedel()
@@ -104,7 +103,7 @@ def drachenmaul():
     zahnbein = S.knochen('#cfc0a0', '#7a6242', '#2a1c10', 1.4)
     st = [(kopf, gebein(), kopf_lage), (hoerner, S.knochen('#5f5142', '#2a2119', '#120c08', 1.2), kopf_lage), (zaehne, zahnbein, kopf_lage), (kiefer, gebein(), kiefer_lage), (k_zaehne, zahnbein, kiefer_lage)]
     # Glut im Schlund und tief in den Augenhöhlen
-    st.append((kugel((.075, .20, .050), 14, 10, (0, -.12, -.085)) + summe([kugel(.040, 10, 8, (g * .150, -.035, .070)) for g in (1, -1)]), S.glut('#ff4a0a', '#ffb850', 5., 9.), kopf_lage))
+    st.append((kugel((.075, .20, .050), 14, 10, (0, -.12, -.085)) + summe([kugel((.016, .026, .022), 10, 8, (g * .146, -.040, .066)) for g in (1, -1)]), S.glut('#ff4a0a', '#ffb850', 5., 9.), kopf_lage))
     # Gabel, Drehkranz, Schellen und Ketten
     eisen = S.schwarzstahl(rost=.8)
     lager = KOPF + KIEFERLAGER * KOPFMASS + (0, 0, .03)
@@ -119,8 +118,9 @@ def drachenmaul():
     rg = np.random.default_rng(4)
     ringsum = [((.36 * np.cos(a), .36 * np.sin(a) + .02, .06), (.12 * np.cos(a), .12 * np.sin(a) + .06, 1), rg.uniform(.30, .52), rg.uniform(.055, .085)) for a in np.linspace(0, TAU, 12)[:11] + .3]
     n1, f1 = zungen(ringsum, 3)
-    strahl = [((0, -.30, -.10), (x, -1, z), l, b) for x, z, l, b in ((0, -.10, .85, .105), (.12, -.04, .66, .080), (-.13, -.08, .70, .080), (.03, .06, .56, .075), (-.04, -.22, .60, .070))]
+    strahl = [((0, -.30, -.10), (x, -1, z), l, b) for x, z, l, b in ((0, -.10, 1.30, .125), (.12, -.04, 1.02, .095), (-.13, -.08, 1.08, .095), (.03, .06, .84, .080), (-.04, -.22, .92, .080))]
     n2, f2 = zungen(strahl, 5)
+    n2 = n2.skaliert(1, 1, .45)                                  # Ruhelage gestaucht: der Strahl bleibt fast bis zur Spitze heiß
     st += [(n1, flammenstoff(), lambda h: f1(1. - .25 * h['feuer'], h['phase'])), (n2, flammenstoff(), lambda h: f2(h['feuer'], h['phase'], kopf_lage(h), .18))]
     return Geraet(st)
 
@@ -173,7 +173,7 @@ def turm(z):
     wirbel = summe([(kugel((.075, .085, .07), 12, 8) + summe([kasten(.04, .05, .16, .01).gedreht('y', w).verschoben(.09 * np.sin(np.radians(w)), 0, .09 * np.cos(np.radians(w))) for w in (0, 75, -75)])).gedreht('x', 12 * i).gedreht('z', 60 + 22 * i).verschoben(*o) for i, o in enumerate(((.88, -.62, .06), (.76, -.80, .06), (.60, -.94, .05)))])
     T.append((wirbel, gebein()))
     for w, b, l in ((0, .52, .92 if not kaputt else .36), (44, .42, .76), (314, .42, .80), (92, .42, .70), (268, .42, .70), (180, .50, .80)):
-        if kaputt and w == 314:
+        if kaputt and w == 44:
             continue                                             # abgebrannt: gibt den Blick auf das glühende Loch frei
         T += [(n.gedreht('z', w), s) for n, s in banner((0, -.70, 1.30), b, l, 0, saat=w % 7)]
     if kaputt:

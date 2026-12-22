@@ -23,7 +23,7 @@ def kranz(fig, stoff, hoehe, n, b, h, ab, winkel=(0, 360), knochen='huefte', kip
 
 
 def glatte_brust(netz, f):
-    """Zieht die Vorderseite des Harnischs zu einer ruhigen, durchgehend gewölbten Schale auf."""
+    """Zieht die Vorderseite des Harnischs zu einer durchgehend gewölbten Schale mit Mittelgrat auf."""
     from scipy.ndimage import gaussian_filter
     from scipy.interpolate import RegularGridInterpolator
     v = netz.v
@@ -32,12 +32,12 @@ def glatte_brust(netz, f):
     A_, Z = np.radians(np.linspace(-110, 110, 45)), np.linspace(v[:, 2].min(), v[:, 2].max(), 32)
     ri = np.stack([np.sin(A_), -np.cos(A_)], 1)
     R_ = np.array([huellradius((v - achse)[np.abs(v[:, 2] - z) < .022 * f, :2], ri) for z in Z])
-    R_ = gaussian_filter(R_, (2.6, 2.), mode='nearest')
+    R_ = gaussian_filter(R_, (2.6, 4.5), mode='nearest') + .014 * f + .013 * f * np.exp(-(A_ / .13) ** 2)      # Mittelgrat
     soll = RegularGridInterpolator((Z, A_), R_, bounds_error=False, fill_value=None)(np.stack([v[:, 2], np.clip(winkel, A_[0], A_[-1])], 1))
     halb = len(v) // 2      # erst alle Punkte der einen Seite des Blechs, dann dieselben der anderen
     r_aussen = np.tile(np.maximum(r[:halb], r[halb:]), 2)
     k = glattstufe(95, 60, np.abs(np.degrees(winkel))) * glattstufe(Z[-1] - .01 * f, Z[-1] - .07 * f, v[:, 2])
-    schub = np.maximum(soll - r_aussen, -.015 * f) * k
+    schub = np.maximum(soll - r_aussen, -.004 * f) * k
     netz.v = v + schub[:, None] * np.stack([np.sin(winkel), -np.cos(winkel), 0 * r], 1)
 
 
@@ -49,7 +49,7 @@ def bau():
     fig.teil('augen', fig.augen, S.auge('#46604e', '#cfc8b8'))
     m, h = kopfmass(fig)
     asche = S.haar('#8c8270', '#cfc4aa')
-    brauen(fig, S.haar('#5e5444', '#857a64'), .15, .13)
+    brauen(fig, S.haar('#5e5444', '#857a64'), .20, .05, .0026)
     langhaar(fig, asche, .58, 430, .0082)
     for g in (1, -1):
         z = zopf([m + h * (g * .78, -.42, .45), m + h * (g * 1.12, -.30, -.40), m + h * (g * 1.05, -.62, -1.35), m + h * (g * 1.0, -.95, -2.5)], .021, 54, 7)
@@ -77,7 +77,6 @@ def bau():
     fig.teil('gurt', fig.guertel(.625, .038, ab=.050), S.leder('#2c241a'))
     kranz(fig, bein_, .622, 9, .125, .205, .062, name='blattschurz1')
     kranz(fig, bein_, .626, 9, .110, .135, .076, versatz=.5, kipp=14, name='blattschurz2')
-    fig.starr('brustblatt', blatt(.13, .25, .010).gedreht('x', -4).verschoben(*koerperpunkt(fig, 0, .815, .056)), 'brust', silber)
     for q, g in (('L', 1), ('R', -1)):
         ort, ax = fig.G['oarm.' + q][0], richt(*fig.G['oarm.' + q])
         aussen = v3(g, 0, .35)

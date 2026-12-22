@@ -9,12 +9,14 @@ def blasrohr(vorn=1.12, hinten=.17):
     knoten = np.abs((z * 5.2) % 1 - .5) > .44
     r = .0165 + .004 * knoten + .003 * (z > vorn - .05)
     rohr_ = drehteil([(.009, z[0])] + list(zip(r, z)) + [(.010, z[-1]), (.009, z[-1] - .03)], 14)
-    rohr_.v[:, 0] += .035 * (rohr_.v[:, 2] - .2) ** 2
     mund = drehteil([(.010, 0), (.022, .004), (.024, .02), (.018, .05)], 12).verschoben(0, 0, -hinten - .01)
     federn = LEER
     for i, w in enumerate((-40, 10, 60)):
         federn = federn + feder(.17, .040, .15).gedreht('x', 180).gedreht('y', 12 * (i - 1)).gedreht('z', w).verschoben(.024, 0, vorn - .12)
-    return [('rohr', rohr_, S.holz('#8a6d40', '#3e2a16')), ('mundstueck', mund, S.knochen()), ('wickel', R.wickel(-.04, .05, .019, 7) + R.wickel(.36, .44, .019, 7) + R.wickel(vorn - .16, vorn - .11, .021, 5), S.leder('#33221a')), ('federn', federn, S.tuch(team='haupt'))]
+    wickel_ = R.wickel(-.04, .05, .019, 7) + R.wickel(.36, .44, .019, 7) + R.wickel(vorn - .16, vorn - .11, .021, 5)
+    for n in (rohr_, wickel_, federn):      # gewachsenes Holz ist nie ganz gerade
+        n.v[:, 0] += .035 * (n.v[:, 2] - .2) ** 2
+    return [('rohr', rohr_, S.holz('#8a6d40', '#3e2a16')), ('mundstueck', mund, S.knochen()), ('wickel', wickel_, S.leder('#33221a')), ('federn', federn, S.tuch(team='haupt'))]
 
 
 def kraehenbalg(fig, dunkel):

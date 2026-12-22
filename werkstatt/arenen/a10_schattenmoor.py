@@ -41,7 +41,7 @@ def knueppeldamm(sc, x, saat):
 
 def flechtenbaum(saat, hoch=4.2, dick=.24, weit=.75, tiefe=5, flechten=420):
     """Toter Baum, gekrümmt, von den Ästen hängen Bartflechten."""
-    g, E = ast_baum(saat, hoch, dick, tiefe, .35, weit)
+    g = ast_baum(saat, hoch, dick, tiefe, .35, weit)[0]
     rg = np.random.default_rng(saat)
     oben = g.v[g.v[:, 2] > hoch * .42]
     w = oben[rg.integers(len(oben), size=flechten)]

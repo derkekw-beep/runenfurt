@@ -5,6 +5,7 @@ from figuren.teile_tuerme import *
 HX, ECK, R_ECK = 1.05, 1.06, .47       # halbe Breite des Kerns, Mitte und Halbmesser der Ecktürme
 PLATT = 2.55                           # Höhe der Geschützplattform
 TUERME = {'vl': (-ECK, -ECK, 2.86), 'vr': (ECK, -ECK, 2.86), 'hl': (-ECK, ECK, 3.42), 'hr': (ECK, ECK, 3.02)}
+FEHLT = {'vr': (4,), 'hr': (2,)}        # längst herausgebrochene Zinnen
 
 
 def boeschung(z): return 1 + .115 * np.clip(1 - z / .80, 0, 1) ** 1.3
@@ -14,14 +15,14 @@ def eckturm(name, kaputt=False):
     """Runder Eckturm mit vorkragender Krone; hinten links trägt er einen Schieferhelm, hinten rechts die Fahne, vorn brennen Feuerkörbe."""
     x, y, h = TUERME[name]
     saat = sum(map(ord, name))
-    st, eck = bruchstein(), eckstein()
+    st = bruchstein()
     bruch = kaputt and name == 'vr'
     ab = (lambda a, z: z > 2.02 + .42 * np.sin(np.radians(a * 1.5 + 30)) + .16 * np.sin(np.radians(a * 5)))
     w, kern = rundturm(R_ECK, h, saat=saat, fehlt=ab if bruch else None)
     if bruch: kern = drehteil([(R_ECK - .045, z) for z in np.linspace(0, 1.72, 12)] + [(R_ECK - .10, 1.80)], 30)
     T = gemischt(verzogen(w.verschoben(x, y, 0), boeschung), saat=saat) + [(verzogen(kern.verschoben(x, y, 0), boeschung), moertel())]
     if bruch: return T + [(steine((x, y), .34, 16, (.06, .14), 5, .16).verschoben(0, 0, 1.74), st)]
-    T.append((summe([kragring(R_ECK, 13, h + .02, .13, .10, .26, .5), rundkrone(R_ECK + .13, h, .20, .25, 8, saat, versatz=22.5, breit=.27)]).verschoben(x, y, 0), st))
+    T.append((summe([kragring(R_ECK, 13, h + .02, .13, .10, .26, .5), rundkrone(R_ECK + .13, h, .20, .25, 8, saat, weg=FEHLT.get(name, ()), versatz=22.5, breit=.27)]).verschoben(x, y, 0), st))
     T.append((boden_rund(R_ECK + .05, h + .04, .06).verschoben(x, y, 0), moertel()))
     T += scharte((x, y - R_ECK - .005, h - .62), 0, .40) + scharte((x, y - R_ECK - .005, 1.02), 0, .40)
     if name == 'hl':
@@ -45,7 +46,7 @@ def fahnenmast(ort, h, b, l, zerrissen=False):
 def torvorbau():
     """Vorspringendes Torhaus mit Pultdach aus Steinplatten, Freitreppe, Fackeln und Ketten."""
     vorn = -1.40
-    w, q, kern = viereck(.56, .30, 1.18, lage=.20, block=.30, saat=31, tor=(.70, .92), ecke=(.26, .17))
+    w, q, _ = viereck(.56, .30, 1.18, lage=.20, block=.30, saat=31, tor=(.70, .92), ecke=(.26, .17))
     versatz = lambda n: n.verschoben(0, vorn + .30, 0)
     T = gemischt(versatz(w), saat=5) + [(versatz(q), eckstein()), (versatz(kasten(1.06, .40, 1.14, 0, (0, .07, .57))), moertel())]
     T += portal(.62, .90, vorn + .06, .13, .20, gitter_=.62)
@@ -59,10 +60,12 @@ def heil(kaputt=False):
     st, eck, eis = bruchstein(), eckstein(), S.schwarzstahl(rost=.7)
     T = grund(1.92, 2, 260, 34, 1.66)
     loch = (lambda s, x, z: s == 0 and ((x - .50) / .30) ** 2 + ((z - 2.0) / .42) ** 2 < 1 + .5 * np.sin(x * 23 + z * 17)) if kaputt else None
-    w, q, kern = viereck(HX, HX, PLATT, saat=11, fehlt=loch)
+    w, _, kern = viereck(HX, HX, PLATT, saat=11, fehlt=loch)         # die Ecken stecken in den Türmen
     if kaputt: kern = kern.verformt(lambda v: np.c_[v[:, 0], np.where((v[:, 1] < 0) & (v[:, 2] > 1.45), v[:, 1] + .30, v[:, 1]), v[:, 2]])      # hinter der Bresche klafft ein Hohlraum
     T += gemischt(verzogen(w, boeschung), saat=1) + [(verzogen(kern, boeschung), moertel())]
     for name in TUERME: T += eckturm(name, kaputt)
+    # Efeu frisst sich am linken Turm hinauf, ein Ausläufer am rechten
+    for (x, y, _), von, bis, hoch, dicht in ((TUERME['vl'], -86, 10, 2.75, 1500), (TUERME['vr'], 30, 88, 1.35, 520)): T += [(verzogen(n, boeschung), s) for n, s in efeu((x, y, 0), R_ECK, von, bis, hoch, 6, dicht)]
     # Auskragung, Plattform, Brüstung zwischen den Ecktürmen
     a, z = HX + .24, PLATT
     T.append((summe([kragsteine((-.62, -HX), (.62, -HX), 6, z, .24).verschoben(0, 0, 0), kragsteine((.62, HX), (-.62, HX), 6, z, .24), kragsteine((HX, -.62), (HX, .62), 6, z, .24), kragsteine((-HX, .62), (-HX, -.62), 6, z, .24)]), eck))
@@ -95,11 +98,11 @@ def truemmer():
     st, eck = bruchstein(.16), eckstein(.12)
     T = grund(2.0, 2, 200, 40, 1.7)
     zacken = lambda s, x, z: z > .52 + .34 * np.sin(x * 2.1 + s * 2.) + .16 * np.sin(x * 9 + s)
-    w, q, kern = viereck(HX, HX, 1.2, saat=11, fehlt=zacken)
+    w, q, _ = viereck(HX, HX, 1.2, saat=11, fehlt=zacken)
     T += gemischt(verzogen(w, boeschung), saat=1, moos=.16) + [(verzogen(q, boeschung), eck)]
-    for i, (n, (x, y, h)) in enumerate(TUERME.items()):
+    for i, (n, (x, y, _)) in enumerate(TUERME.items()):
         hoch = {'vl': .95, 'vr': .40, 'hl': 1.30, 'hr': .70}[n]
-        w, k = rundturm(R_ECK, 1.5, saat=i, fehlt=lambda a, z: z > hoch * (.80 + .32 * np.sin(np.radians(a * 2 + i * 70)) + .12 * np.sin(np.radians(a * 7))))
+        w, _ = rundturm(R_ECK, 1.5, saat=i, fehlt=lambda a, z: z > hoch * (.80 + .32 * np.sin(np.radians(a * 2 + i * 70)) + .12 * np.sin(np.radians(a * 7))))
         T += gemischt(verzogen(w.verschoben(x, y, 0), boeschung), saat=i, moos=.16) + [(steine((x, y), .34, 14, (.07, .15), i, hoch * .55), st)]
     T += [*gemischt(quaderschutt(1.25, 80, 6, .62, (.42, .27, .23)), saat=4, moos=.16), (steine((0, 0), 1.5, 90, (.05, .16), 7, .45), st), (steine((.2, -1.75), .8, 30, (.04, .13), 9, .04), st)]
     T += [(balkenschutt(1.1, 11, 5, .12, (.8, 1.7), .72), verbrannt()), (balkenschutt(1.3, 6, 8, .10, (.6, 1.2), .50), altholz())]

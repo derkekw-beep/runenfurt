@@ -85,14 +85,15 @@ def schichtfels(farbe='#6b5a4c', dunkel='#2c231d', hell='#94816c', skala=1., rau
     z = b.n('ShaderNodeSeparateXYZ', {0: b.ort()}).outputs[2]
     hoehe = b.math('ADD', z, b.math('MULTIPLY', b.rausch(.45 * skala, 3), 1.4))
     band = b.rausch(1., 5, .72, 0, b.n('ShaderNodeCombineXYZ', {2: b.math('MULTIPLY', hoehe, baenke * skala)}))
-    grob, fein = b.rausch(1.3 * skala, 8, .66), b.rausch(11 * skala, 6, .7)
+    grob, mittel, fein = b.rausch(1.3 * skala, 8, .66), b.rausch(4.2 * skala, 8, .72, .4), b.rausch(16 * skala, 6, .75)
     c = b.misch(b.stufe(grob, .34, .68), farbe, dunkel)
     c = b.misch(b.stufe(band, .50, .66, 0, .75), c, hell)
     c = b.misch(b.stufe(band, .46, .34, 0, .70), c, dunkel)
-    c = b.misch(b.stufe(fein, .5, .78, 0, .40), c, hell)
+    c = b.misch(b.stufe(mittel, .52, .40, 0, .65), c, dunkel)
+    c = b.misch(b.stufe(fein, .5, .75, 0, .45), c, hell)
     c = b.misch(b.stufe(b.hoehlung(.5), .85, .25, 0, .85), c, '#0e0b09')
-    relief = b.math('ADD', b.math('MULTIPLY', grob, 1.2), b.math('ADD', b.math('MULTIPLY', band, .8), b.math('MULTIPLY', fein, .4)))
-    return b.fertig(c, rauheit, relief=relief, relief_staerke=.8, relief_weit=.09)
+    relief = b.math('ADD', b.math('MULTIPLY', grob, 1.2), b.math('ADD', b.math('MULTIPLY', band, .8), b.math('ADD', mittel, b.math('MULTIPLY', fein, .35))))
+    return b.fertig(c, rauheit, relief=relief, relief_staerke=1., relief_weit=.14)
 
 
 def marmor(farbe='#a9a69e', ader='#4c4a48', schmutz='#3a352c', rauheit=.55):
@@ -307,7 +308,7 @@ def rauchsaeule(r, x, y, ort, farbe, hoch=.25, breit=.012, wind=.12, dicht=.75, 
     n = fraktal(p, 1.6, 5, saat).reshape(x.shape)
     mitte = ort[0] + wind * q ** 1.5 + n * .02 * (.4 + q * 2)
     b = breit * (1 + 6 * q ** 1.1)
-    a = np.exp(-((x - mitte) / b) ** 2) * glattstufe(1.3, .35, q) * (y < ort[1]) * np.clip(.75 + n * .9, 0, 1) * dicht
+    a = np.exp(-((x - mitte) / b) ** 2) * glattstufe(1.3, .35, q) * glattstufe(ort[1] + .002, ort[1] - .022, y) * np.clip(.75 + n * .9, 0, 1) * dicht
     licht_ = np.clip(.5 + (x - mitte) / b * -.35 + n * .6, 0, 1)[..., None]
     c = _hex(farbe) * (.55 + .8 * licht_)
     if schein:

@@ -59,7 +59,7 @@ def leib():
     w.starr('zaehne_oben', zaehne(-.046, -1), 'kopf', kn)
     w.starr('zaehne_unten', zaehne(-.082, 1), 'kiefer', kn)
     w.starr('nasenloch', sum((kugel((.010, .007, .015), 8, 6).matrix(M, ort(g * .017, .522, -.004)) for g in (1, -1)), LEER), 'kopf', S.glatt('#060403', .9))
-    w.starr('augen', sum((kugel(.0125, 10, 8, ort(g * .061, .153, .022)) for g in (1, -1)), LEER), 'kopf', S.glut('#8a9a3a', '#dcd890', 3.))
+    w.starr('augen', sum((kugel(.0125, 10, 8, ort(g * .061, .153, .022)) for g in (1, -1)), LEER), 'kopf', S.glut('#a07030', '#e4c480', 2.8))
     # Krumme Hauer, einer abgebrochen
     w.starr('hauer', rohr([ort(.034, .38, -.075), ort(.100, .42, -.060), ort(.150, .41, .040), ort(.125, .33, .150)], [.019, .020, .015, .001], 8, 16).genarbt(.0012, 50), 'kiefer', kn)
     w.starr('hauer_ab', rohr([ort(-.034, .38, -.075), ort(-.098, .42, -.060), ort(-.125, .42, -.005)], [.019, .020, .016], 8, 10).genarbt(.002, 60), 'kiefer', kn)

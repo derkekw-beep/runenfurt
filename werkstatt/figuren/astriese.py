@@ -74,7 +74,7 @@ def oger():
     hose(fig, S.fell('#4a3a2a', '#7a6448', '#1a120b'), .016, .62)
     fig.teil('fellrock', fig.rock(.60, .33, weite=.05, falten=9, zipfel=.10, ab=.022, nu=80), S.fell('#54422f', '#86704f', '#1d140c'), schwung=ueber_bein(fig, .03))
     for nm, bogen, tief in (('schurz', (-36, 36), .20), ('schurz_h', (140, 220), .26)):
-        fig.teil(nm, fig.rock(.61, tief, weite=.07, falten=5, zipfel=.08, bogen=bogen, nu=30, ab=.040), S.tuch(team='haupt'), schwung=ueber_bein(fig, .05, .045))
+        fig.teil(nm, fig.rock(.61, tief, weite=.13, falten=5, zipfel=.08, bogen=bogen, nu=30, ab=.044), S.tuch(team='haupt'), schwung=ueber_bein(fig, .05, .060))
     fig.teil('gurt', fig.guertel(.605, .075, ab=.050, dicke=.018), S.leder('#33221a'))
     vorn = fig.koerper.v[(fig.g('huefte', 'bauch') > .5) & (np.abs(fig.koerper.v[:, 2] - fig.z(.60)) < .06)][:, 1].min()
     trage(fig, 'huefte', [('gurtschaedel', totenschaedel(.012), S.knochen())], (0, vorn - .13, fig.z(.605)), 1.15)
@@ -134,7 +134,7 @@ def bau():
             n.extra['leer'] = 1
             return n.dreh('huefte', 'x', 30 * b).dreh('huefte', 'z', seite * 30 * b)
         return fn
-    sturz = tod(fig, ruhe, 'vorn', 40)
+    sturz = tod(fig, ruhe, 'vorn', 60)
     anims = {'idle': (4, zusammen(A.stehen(ruhe, 2.2, 1.2), wippen(h1, 1, .4), wippen(h2, 1, .4))), 'walk': (8, zusammen(gang, wippen(h1, 2), wippen(h2, 2))),
              'windup': (4, zusammen(A.folge((0, ruhe), (1, hoch)), ohne_boden(aus), wippen(spaeh, 1, .5))),
              'strike': (6, zusammen(A.folge((0, hoch), (.22, mitte), (.42, tief), (.60, tief), (1, ende)), ohne_boden(los), wippen(spaeh, 1, 2.))),

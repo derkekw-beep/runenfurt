@@ -61,12 +61,12 @@ def bau():
     ruhe = Haltung().dreh('kopf', 'x', -18).dreh('kopf', 'y', -4).dreh('kiefer', 'x', 5)
 
     def stehen(t):
-        h = Haltung(ruhe).wurzel(0, 0, .03 + .025 * np.sin(TAU * t))
+        h = Haltung(ruhe).wurzel(0, 0, .12 + .025 * np.sin(TAU * t))
         return h.dreh('kopf', 'z', 5 * np.sin(TAU * t)).dreh('kiefer', 'x', 3 * np.sin(TAU * t + 1.5))
 
     def schlittern(t):
         s, c = np.sin(TAU * t), np.cos(TAU * t)
-        h = Haltung(ruhe).wurzel(.10 * s, 0, .0 + .045 * abs(c))
+        h = Haltung(ruhe).wurzel(.10 * s, 0, .09 + .045 * abs(c))
         return h.dreh('kopf', 'x', 13).dreh('kopf', 'y', 15 * c).dreh('kopf', 'z', -15 * c).dreh('kiefer', 'x', 4 + 4 * s)
 
     heben = Haltung(ruhe).dreh('kopf', 'x', -20).dreh('kiefer', 'x', 22).wurzel(0, .12, .26)

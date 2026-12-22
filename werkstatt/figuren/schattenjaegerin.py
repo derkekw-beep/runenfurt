@@ -37,12 +37,10 @@ def bau():
     schwarz = S.leder('#2a2522', '#120f0e', '#6a5a4c', .55)
     dunkel = S.leder('#1d1917', '#0c0a09', '#5a4a3c', .50)
     stahl = S.schwarzstahl(kante=1.)
-    halbmaske(fig, stahl)
-    schwarz = S.haar('#1a1614', '#3a312b')
-    schlaefenhaar(fig, schwarz, .26, 130)
-    m, h = kopfmass(fig)
-    q = (fig.koerper.v - m) / h
-    fig.teil('haaransatz', fig.huelle((fig.g('kopf') > .6) & (q[:, 2] > .36 + .16 * np.exp(-(q[:, 0] / .30) ** 2)), .012, .006, 4), schwarz)
+    halbmaske(fig, S.eisen('#8b8e93', '#3a3c40', rost=.25))
+    rabenhaar = S.haar('#1a1614', '#3a312b')
+    schlaefenhaar(fig, rabenhaar, .26, 130)
+    haaransatz(fig, rabenhaar)
 
     # Hohe Stiefel, Beintaschen, Wams aus Lederplatten
     hose(fig, S.tuch('#26231f', '#131110'), .012, 1.5)

@@ -54,14 +54,14 @@ def grabfeld(sc, reihen, saat=0, k=1.):
     st = grabstein_()
     arten = ['platte', 'spitz', 'kreuz', 'platte', 'pfeiler', 'ringkreuz', 'spitz', 'kreuz']
     netze = [form(grabmal(a, i), st) for i, a in enumerate(arten)]
-    huegel = form(kugel((.42, .85, .13), 16, 8), S.fels('#4a4638', '#24221a', .9, 2., 0., '#4d553a'))
+    huegel = [form(kugel((.30, .52, .10), 26, 14).genarbt(.07, 3.2, i), S.fels('#514838', '#26201a', .0, 2.6, .2)) for i in range(3)]      # eingesunkene Erde
     for x0, x1, y in reihen:
         x = x0
         while x < x1:
             if rg.uniform() > .16:
                 me = netze[int(rg.integers(len(netze)))]
                 zeige(sc, me, (x, y + rg.normal() * .12, -.05), rg.normal() * 9, k * rg.uniform(.85, 1.15), (rg.normal() * 6, rg.normal() * 7))
-                zeige(sc, huegel, (x, y - .95, 0), rg.normal() * 4, k)
+                zeige(sc, huegel[int(rg.integers(3))], (x, y - .72 * k, -.01), rg.normal() * 6, k * rg.uniform(.8, 1.05))
             x += rg.uniform(1.15, 1.7)
 
 
@@ -79,9 +79,9 @@ def bau(sc):
     for i, x in enumerate((-5.5, 5.5)):
         bruecke(sc, x, i + 4)
     # Totenacker: Gräberreihen oben, unten und an den Seiten, dazwischen eine Gruft
-    grabfeld(sc, [(-8.6, 8.8, 17.9), (-9.4, -2.6, 19.9), (3.4, 9.6, 19.9), (-9., -2.4, 21.9), (3., 9., 22.1), (-8.6, 8.8, -18.2), (-9., 9., -20.4)], 3, 1.3)
-    grabfeld(sc, [(g * 11.2 - .7, g * 11.2 + 1.6, y) for g in (-1, 1) for y in (15., 12.6, 8.4, 5.6, -5., -8.2, -12.4, -15.2)], 4, 1.3)
-    ding(sc, [(gruft(), grabstein_())], (.2, 20.3, 0), 3)
+    grabfeld(sc, [(-8.6, 8.8, 18.3), (-9.4, -2.6, 20.2), (3.4, 9.6, 20.2), (-9., -2.4, 22.), (3., 9., 22.2), (-8.6, 8.8, -18.2), (-9., 9., -20.4)], 3, 1.3)
+    grabfeld(sc, [(g * 11.5 - .9, g * 11.5 + 1.1, y) for g in (-1, 1) for y in (15., 12.6, 8.4, 5.6, -5., -8.2, -12.4, -15.2)], 4, 1.3)
+    ding(sc, [(gruft(), grabstein_())], (.2, 21., 0), 3)
     ding(sc, [(gruft(), grabstein_())], (-12.6, 3.5, 0), 80, .8)
     # rostiges Gitter als Feldrand
     felder = [form(gitterzaun(2.4, .72, i), rost()) for i in range(4)]
@@ -91,7 +91,7 @@ def bau(sc):
         if rg.uniform() > .14:
             zeige(sc, felder[int(rg.integers(4))], (x, y, 0), d + rg.normal() * 1.5, 1., (rg.normal() * 5, 0))
     rand = lambda ab: (lambda X, Y: (draussen(X, Y) > ab) * (np.abs(Y) > 1.9))
-    streue(sc, toter_baum(5, RINDE, hoch=5.0, dick=.26, tiefe=5, weit=.60), orte(34, z, lambda X, Y: draussen(X, Y) > np.where(Y < -16, 4.6, np.where(np.abs(X) > 9, 2.0, 2.4)), 1, 2.6), (.7, 1.1), 5)
+    streue(sc, toter_baum(5, RINDE, hoch=5.0, dick=.21, tiefe=5, weit=.60), orte(34, z, lambda X, Y: draussen(X, Y) > np.where(Y < -16, 4.6, np.where(np.abs(X) > 9, 2.0, 2.4)), 1, 2.6), (.7, 1.1), 5)
     streue(sc, busch(('#3d443a', '#6a715c', '#1a1e18'), .42), orte(70, z, rand(1.), 3, .8), (.5, 1.2))
     streue(sc, gras(('#5a604c', '#969a80'), hoch=.30, halme=24, weit=.20), orte(3400, z, lambda X, Y: rand(.15)(X, Y) * .9, 5), (.6, 1.5))
     streue(sc, gras(('#5d644e', '#8f957a'), hoch=.13, halme=18, weit=.20), orte(1500, z, lambda X, Y: ruhig(X, Y) * innen(X, Y, .1) * (rauh(X, Y, .5, 5) > .05), 6), (.7, 1.3))

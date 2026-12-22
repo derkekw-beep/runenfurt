@@ -64,7 +64,7 @@ def bau():
     def scherbe(i, d):
         m = MITTE + d * v3(0.34, 0.34, 0.45)
         aus = norm(d * v3(1, 1, 0) + (1e-3, 0, 0))
-        hoehe = np.degrees(np.arcsin(d[2]))   # am Ende liegt jede Scherbe flach: Wölbung nach oben oder als offene Schale
+        hoehe = np.degrees(np.arcsin(d[2]))  # am Ende liegt jede Scherbe flach: Wölbung nach oben oder als offene Schale
         weit, dreh = rg.uniform(0.36, 0.62), (90 + hoehe if i % 2 else hoehe - 90) + rg.uniform(-14, 14)
         achse = np.cross(HOCH, aus)
 

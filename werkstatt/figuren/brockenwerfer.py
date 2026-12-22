@@ -14,7 +14,11 @@ def rohr_teile():
     buegel = ring(.062, .015, 18, 7).gedreht('x', 90).verschoben(0, -.205, .52) + ring(.062, .015, 18, 7).gedreht('x', 90).verschoben(0, -.19, .08)
     seil = summe(ring(.166, .014, 26, 6).verschoben(0, 0, .155 + .027 * i) for i in range(3))
     schwarz = S.eisen('#5d5f64', '#26272b', rost=.75, rauh=.5)
-    return [(z.matrix(leg), st, name) for z, st, name in ((lauf, schwarz, 'rohr'), (reifen, S.eisen(rost=1.1, dunkel='#3c3632'), 'reifen'), (knauf, schwarz, 'knauf'), (buegel, S.eisen(rost=.8), 'buegel'), (seil, S.tuch('#8a7550', '#4c3d26'), 'seil'), (drehteil([(.158, .66), (.171, .665), (.171, .785), (.158, .79)], 30, deckel=False), S.teammetall(), 'farbring'), (drehteil([(.124, .905), (.119, .40)], 24, deckel=False), S.glatt('#060504', .95), 'seele'))]
+    farbring = drehteil([(.158, .66), (.171, .665), (.171, .785), (.158, .79)], 30, deckel=False)
+    seele = drehteil([(.124, .905), (.119, .40)], 24, deckel=False)
+    teile = [(lauf, schwarz, 'rohr'), (reifen, S.eisen(rost=1.1, dunkel='#3c3632'), 'reifen'), (knauf, schwarz, 'knauf'), (buegel, S.eisen(rost=.8), 'buegel'),
+             (seil, S.tuch('#8a7550', '#4c3d26'), 'seil'), (farbring, S.teammetall(), 'farbring'), (seele, S.glatt('#060504', .95), 'seele')]
+    return [(z.matrix(leg), st, name) for z, st, name in teile]
 
 
 class Rohr:
@@ -84,7 +88,9 @@ def bau():
     blitz = blitz.verformt(lambda v: v * (1 + .55 * fraktal(v, 7., 3, 4)[:, None] * np.array([1.2, .5, 1.2])))
     ding(fig, 'blitz', blitz, S.glut('#ff7a1c', '#ffe2a0', 9., 5.), lambda h, p: (r.lage(h)[0] * max(1e-4, h.extra.get('feuer', 0)), r.lage(h)[1] + r.lage(h)[0] @ v3(0, -1.04 * f, 0)))
 
-    ruhe = Haltung().rumpf(8, dreh=-24).kopf(-4, neig=12, dreh=20).faust('L', .35, .1).faust('R', .4, .2).bein('L', vor=20, knie=20, seit=11).bein('R', vor=-14, knie=16, seit=13, ein=-18)
+    ruhe = (Haltung()
+            .rumpf(8, dreh=-24).kopf(-4, neig=12, dreh=20).faust('L', .35, .1).faust('R', .4, .2).bein('L', vor=20, knie=20, seit=11)
+            .bein('R', vor=-14, knie=16, seit=13, ein=-18))
     ruhe.extra.update(rohr=20, stoss=0, dreh=0, feuer=0)
     ziel = Haltung(ruhe).rumpf(10, dreh=-30).kopf(2, neig=14, dreh=24).bein('L', vor=36, knie=42, seit=13).bein('R', vor=-20, knie=30, seit=14, ein=-20)
     ziel.extra.update(rohr=3)

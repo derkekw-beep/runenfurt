@@ -19,7 +19,7 @@ def meer(sc, tiefe=-5.2, weit=(-60, 60, 16, 60), schritt=(160, 90)):
     o = b.n('ShaderNodeNewGeometry').outputs['Position']
     z = b.n('ShaderNodeSeparateXYZ', {0: o}).outputs[2]
     kraus = b.rausch(1., 7, .68, .8, b.n('ShaderNodeMapping', {0: o, 3: (.7, 1.6, 1)}).outputs[0])
-    hoch = b.math('ADD', b.math('MULTIPLY', b.math('SUBTRACT', z, tiefe), .55), b.math('MULTIPLY', kraus, .9))
+    hoch = b.math('ADD', b.math('MULTIPLY', b.math('SUBTRACT', z, tiefe), .34), b.math('MULTIPLY', kraus, 1.12))
     c = b.misch(b.stufe(hoch, .45, .85), '#0a1316', '#2a3d40')
     c = b.misch(b.stufe(hoch, .86, 1.04, 0, .85), c, '#aab6b6')
     ding(sc, [(g, b.fertig(c, .45, relief=kraus, relief_staerke=.5, relief_weit=.25, team='haupt'))])

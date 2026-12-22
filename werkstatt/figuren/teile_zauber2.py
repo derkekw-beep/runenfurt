@@ -4,8 +4,6 @@ from kit.figur import IX
 from kit.stoff import Bau, _merk, hexf
 import bpy
 
-LEER = Netz(np.zeros((0, 3)), [])
-
 
 # ---------------------------------------------------------------- Bühne
 def licht(ort, farbe, watt, groesse=.3):
@@ -204,19 +202,19 @@ def geduckt(e, arm='L', dreh=-20):
 
 # ---------------------------------------------------------------- Eigene Stimmungen (Himmel oben, Dunst, Boden, Hauptlicht, Gegenlicht)
 O.STIMMUNG.update({
-    'fels': ('#2a3036', '#a39c90', '#33302c', ('#f2e6d4', 4.6), ('#dfe6ee', 8.)),
-    'orkan': ('#1b2126', '#a79e6c', '#2a2a20', ('#d8dcd8', 2.6), ('#f0dc98', 9.)),
+    'fels': ('#22303e', '#a9b2b6', '#33302c', ('#ffe6c4', 5.2), ('#dce8f4', 9.)),
+    'orkan': ('#1c2c38', '#b9a45c', '#2a2a20', ('#ffeccc', 4.6), ('#ffe09a', 9.)),
     'spiegel': ('#5a5468', '#c4b8c6', '#4a4450', ('#ffe8d0', 4.2), ('#d8c8f0', 8.)),
-    'beben': ('#3a2620', '#b08258', '#2c1a10', ('#ffdcb0', 4.8), ('#ffb880', 7.)),
+    'beben': ('#38271f', '#a8835f', '#2c1c13', ('#ffe2c0', 4.8), ('#ffc698', 7.)),
     'glocke': ('#0e1615', '#4c665e', '#1e2420', ('#ffce90', 4.6), ('#8fd0ba', 7.)),
     'reif': ('#0f2036', '#4f7fa6', '#5a6a74', ('#eef2ff', 3.7), ('#8cc8ff', 8.)),
-    'schlund': ('#08070f', '#2a2446', '#100d18', ('#c8c0e0', 2.4), ('#8478d8', 6.)),
+    'schlund': ('#08070f', '#2a2446', '#100d18', ('#f0e8f0', 5.2), ('#9488e8', 6.)),
 })
 
 
 # ---------------------------------------------------------------- Weitere Stoffe und Formen
 @_merk
-def erscheinung(farbe='#d8d0e8', dunkel='#5a5078', deckung=.8, richtung=(1., 0., 0.), von=-.4, bis=.4, saat=0, rand=1.6, schein=.35):
+def erscheinung(farbe='#d8d0e8', dunkel='#5a5078', deckung=.8, richtung=(1., 0., 0.), von=-.4, bis=.4, saat=0, rand=.5, schein=.06):
     """Trugbild: heller, nebliger Körper mit leuchtendem Umriss, der sich in einer Richtung (Weltachsen) in Fetzen auflöst.
     von/bis: Lage längs der Richtung, bei der er ganz verschwunden bzw. ganz da ist."""
     b = Bau('erscheinung')
@@ -229,7 +227,9 @@ def erscheinung(farbe='#d8d0e8', dunkel='#5a5078', deckung=.8, richtung=(1., 0.,
     kante = b.math('POWER', f, 2.2)
     c = b.misch(b.stufe(b.rausch(5, 4), .35, .7), farbe, dunkel)
     alpha = b.math('MULTIPLY', da, b.math('ADD', deckung, b.math('MULTIPLY', kante, 1 - deckung)))
-    return b.fertig(c, .7, glut=b.math('ADD', b.math('MULTIPLY', kante, rand), schein), glutfarbe=farbe, alpha=alpha)
+    b.fertig(c, .7, glut=b.math('ADD', b.math('MULTIPLY', kante, rand), schein), glutfarbe=farbe, alpha=alpha)
+    next(k for k in b.t.nodes if k.type == 'OUTPUT_AOV').inputs[0].default_value = (0., 0., 0., 1.)      # kein Lichthof: die Zeichnung bleibt stehen
+    return b.m
 
 
 def trug(fig, stoff):
@@ -237,6 +237,36 @@ def trug(fig, stoff):
     for t in fig.teile:
         t.stoff = stoff
     return fig
+
+
+@_merk
+def abgrundfels(hell='#a39a94', dunkel='#5e5862', tief='#0b0912', oben=0., unten=-1., skala=1.):
+    """Fahler Stein, der nach unten ins Schwarze läuft. oben/unten: Höhen in der fertigen Szene, zwischen denen er dunkel wird."""
+    b = Bau('fels')
+    n, f = b.rausch(1.1 * skala, 4, .5), b.rausch(9. * skala, 4, .6)
+    c = b.misch(b.stufe(n, .36, .66), hell, dunkel)
+    c = b.misch(b.math('MULTIPLY', b.stufe(b.hoehlung(.18), .8, .2), .7), c, tief)
+    z = b.n('ShaderNodeSeparateXYZ', {0: b.ort()}).outputs[2]
+    c = b.misch(b.stufe(b.math('ADD', z, b.math('MULTIPLY', b.math('SUBTRACT', n, .5), .5)), oben, unten), c, tief)
+    return b.fertig(c, .9, relief=b.math('ADD', n, b.math('MULTIPLY', f, .25)), relief_staerke=.3, relief_weit=.02)
+
+
+@_merk
+def gletscher(farbe='#a9cfe4', tief='#2f6890', reif='#e6f3fa', rauh=.3):
+    """Dichtes, schlieriges Gletschereis: wenige lange Risse, Reif auf Kanten und oben liegenden Flächen."""
+    b = Bau('eis')
+    ort = b.ort()
+    n = b.rausch(1.8, 5, .6, .9)
+    schlieren = b.rausch(1., 5, .65, 1.2, b.n('ShaderNodeMapping', {0: ort, 2: (.5, .7, 0.), 3: (3., 3., 11.)}).outputs[0])
+    c = b.misch(b.stufe(n, .36, .66), farbe, tief)
+    c = b.misch(b.stufe(schlieren, .50, .68, 0, .55), c, reif)
+    verzerrt = b.n('ShaderNodeVectorMath', {0: ort, 1: b.n('ShaderNodeTexNoise', {'Vector': ort, 'Scale': 1.6}).outputs[1]}, operation='ADD').outputs[0]
+    risse = b.stufe(b.zellen(1.3, 'DISTANCE_TO_EDGE', 0, verzerrt), .022, .004)
+    c = b.misch(risse, c, '#16384e')
+    oben_ = b.n('ShaderNodeSeparateXYZ', {0: b.n('ShaderNodeNewGeometry').outputs['Normal']}).outputs[2]
+    c = b.misch(b.stufe(b.math('ADD', oben_, b.math('MULTIPLY', b.math('SUBTRACT', b.rausch(7, 5), .5), 1.2)), .45, .95, 0, .8), c, reif)
+    c = b.misch(b.math('MULTIPLY', b.kante(.02), .8), c, '#f2fafd')
+    return b.fertig(c, rauh, relief=b.math('SUBTRACT', b.math('ADD', n, b.math('MULTIPLY', schlieren, .4)), risse), relief_staerke=.45, relief_weit=.02, haut=.2, glanz=.4)
 
 
 def kristall(h, r, saat=0, ecken=6):
@@ -252,9 +282,9 @@ def kristall(h, r, saat=0, ecken=6):
     return gitter(np.stack(P, 1), True, False, True)
 
 
-def schollenfeld(kontur, lo, hi, schritt=.045, gross=.55, saat=0, kippen=.16, heben=.10, spalt=.045, tief=2.6):
+def schollenfeld(kontur, lo, hi, schritt=.045, gross=.55, saat=0, kippen=.16, heben=.10, spalt=.045, tief=2.6, fuge=1.):
     """Aufgebrochener Boden als Höhenfeld: Erdschollen mit Klüften dazwischen.
-    kontur(x, y) → (Abstand zum Loch in Metern, < 0 im Loch; Unruhe 0..1). Schollen kippen, wo Unruhe ist."""
+    kontur(x, y) → (Abstand zum Loch in Metern, < 0 im Loch; Unruhe 0..1). Schollen kippen, wo Unruhe ist; fuge: Tiefe der Klüfte zwischen ihnen."""
     from scipy.spatial import cKDTree
     rg = np.random.default_rng(saat)
     nx, ny = (int((hi[i] - lo[i]) / schritt) + 1 for i in (0, 1))
@@ -271,6 +301,6 @@ def schollenfeld(kontur, lo, hi, schritt=.045, gross=.55, saat=0, kippen=.16, he
     hub = rg.uniform(-.7, 1., len(keime)) * heben * ku
     ab, u = kontur(p[:, 0] + wackel[:, 0], p[:, 1] + wackel[:, 1])
     z = hub[i] + ((p - keime[i]) * neig[i]).sum(1) + fraktal(p3, 1.1, 4, saat + 9) * .05
-    z -= (1 - glattstufe(0, spalt, naht)) * (.05 + .30 * u)
+    z -= (1 - glattstufe(0, spalt, naht)) * (.05 + .30 * u) * fuge
     z -= glattstufe(.02, -.16, ab) * tief * (.75 + .25 * fraktal(p3, 3., 3, saat + 3))
     return gitter(np.c_[p, z].reshape(nx, ny, 3))

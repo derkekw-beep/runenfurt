@@ -1,11 +1,14 @@
-"""Goblin-Gleiter im Sturzflug über einer Ruine, den Speer zum Wurf erhoben."""
+"""Goblin-Gleiter stößt aus dem Abendhimmel herab, den Speer zum Wurf erhoben."""
 from karten import *
+from figuren.teile_f import lege
 
 
 def szene():
     e = fig('segelwicht')
     gleiter, goblin = e.anims['windup'][1](.8).glied
-    lage = Gemeinsam(Haltung(gleiter).dreh('huefte', 'x', 4).dreh('huefte', 'y', -16), Haltung(goblin).kopf(-50, dreh=26))
+    werfer = Haltung(goblin).kopf(-62, dreh=6)
+    lege(e.fig.g[1][0], werfer, 'L', (.20, -.66, .60), (-1, 0, 0), pol=(1, .6, -.4))   # Hand außen am Steuerholz, damit das Gesicht frei ist
+    lage = Gemeinsam(Haltung(gleiter).dreh('huefte', 'x', 6).dreh('huefte', 'y', -14), werfer)
     # Leuchttafel vorn unten außerhalb des Bilds, damit der Goblin im Schatten der Schwingen Licht bekommt
-    tafel = gitter(np.array([[(x, -2.4 + .5 * z, 2.9 + z) for z in (0., 1.2)] for x in (-2.6, -1.0)]))
-    return dict(gruppe=[(e.fig, lage, (-.08, 0, 4.2), -26)], stimmung='sturm', el=-9, hoehe=2.35, mitte=5.0, extra=[(tafel, S.glut('#ffdcb0', '#ffdcb0', 16.))], saat=3)
+    tafel = gitter(np.array([[(x, -2.3 + .3 * z, 3.0 + z) for z in (0., 1.0)] for x in (-1.6, .8)]))
+    return dict(gruppe=[(e.fig, lage, (-.02, 0, 4.2), -20)], stimmung='sonne', el=-3, hoehe=1.72, mitte=4.95, extra=[(tafel, S.glut('#ffdcb0', '#ffdcb0', 30.))], saat=8)

@@ -243,14 +243,14 @@ def runen():
     bild('runen_vorn', runenzeile(b, .26, [0, 6, None, 9, 1], .58, einzug=.08))
     bild('runen_seite', runenzeile(t, .26, [7, 2, 3], .56, einzug=.09))
     bild('runen_deckel', runenzeile(b, .20, [None, None, None, 3, 7, 0, None, None, None], .50, rand=False))
-    vorn = runenfels('#404147', glut=glut, gravur=('runen_vorn', (-b / 2, .12), (b / 2, .38), (0, 2)), staerke=2.)
-    seite = runenfels('#404147', glut=glut, gravur=('runen_seite', (-t / 2, .12), (t / 2, .38), (1, 2)), staerke=2.)
-    fels, ei = runenfels('#494a51'), schmiede('#6c6e73', '#2c2d31', rost=.8)
+    vorn = runenfels('#303137', glut=glut, gravur=('runen_vorn', (-b / 2, .12), (b / 2, .38), (0, 2)), staerke=2.8)
+    seite = runenfels('#303137', glut=glut, gravur=('runen_seite', (-t / 2, .12), (t / 2, .38), (1, 2)), staerke=2.8)
+    fels, ei = runenfels('#3b3c42'), schmiede('#6c6e73', '#2c2d31', rost=.8)
     platte_ = lambda l, saat: bohle(l, h - .07, .085, .016, saat, .0035, 7, 26).gedreht('x', 90)
     tr.fest += [(platte_(b, 1).verschoben(0, -t / 2 + .0425, h / 2 + .035), vorn), (platte_(b, 2).verschoben(0, t / 2 - .0425, h / 2 + .035), fels)]
     tr.fest += [(platte_(t - .17, 3 + i).gedreht('z', 90).verschoben(s * (b / 2 - .0425), 0, h / 2 + .035), seite) for i, s in enumerate((-1, 1))]
     tr.fest.append((bohle(b + .11, t + .11, .085, .018, 8, .004, 9, 26).verschoben(0, 0, .0425), fels))
-    decke = runenfels('#494a51', glut=glut, gravur=('runen_deckel', (-b / 2, -t / 2 - .02), (b / 2, -t / 2 + .18), (0, 1)), staerke=2.)
+    decke = runenfels('#3b3c42', glut=glut, gravur=('runen_deckel', (-b / 2, -t / 2 - .02), (b / 2, -t / 2 + .18), (0, 1)), staerke=2.8)
     aussen, hoehlung = steindeckel(b + .09, t + .09, .075, .25, (b * .60, .13), 4)
     tr.deckel += [(aussen.verschoben(0, 0, h + .004), decke), (hoehlung.verschoben(0, 0, h + .004), fels)]
     G, N = [], []
@@ -289,7 +289,7 @@ def runenkiste():
     """Runenkiste: niedrige Lade aus Mooreiche, von Ketten gehalten, die ein glimmender Runenstein auf dem Deckel verschließt. Darin Runenscherben."""
     b, t, h, hoch = .98, .66, .30, .13
     tr = Truhe(b, t, h, 1.02, 103, '#b9a6ea', 9.)
-    w = dict(farbe='#403a3a', dunkel='#0b0909', grau=.10, abrieb='#8b8178', ringe=52.)
+    w = dict(farbe='#453c38', dunkel='#080606', grau=.10, abrieb='#9a8d80', ringe=70.)
     x_, y_ = eiche(achse=0, **w), eiche(achse=1, **w)
     ei = schmiede('#55575a', rost=.8)
     v, s = rahmenwand(b, t, h - .05, 2, .055, .05, 11)
@@ -306,13 +306,15 @@ def runenkiste():
         tr.deckel.append((q + k, ei))
     # Runenstein in vier Klauen, Mitte des Deckels
     zo = h + hoch + .012
-    fass_ = drehteil([(.178, 0), (.183, .014), (.152, .026), (.130, .020)], 28)
-    klauen = [rohr([(.172, 0, .005), (.180, 0, .045), (.150, 0, .090), (.112, 0, .100)], [.019, .017, .013, .005], 8, 14).gedreht('z', -13 + i * 90) for i in range(4)]
+    fass_ = drehteil([(.208, 0), (.214, .014), (.180, .026), (.155, .020)], 32)
+    klauen = [rohr([(.200, 0, .005), (.211, 0, .052), (.178, 0, .104), (.140, 0, .116)], [.020, .018, .014, .005], 8, 14).gedreht('z', -13 + i * 90) for i in range(4)]
     tr.deckel.append(((fass_ + summe(klauen)).verschoben(0, 0, zo), ei))
-    tr.deckel += [(z.verschoben(0, 0, zo + .040), st) for z, st in gedreht(runenstein(.160, 4, 3, '#9474e4', 3., '#66646c', .46), 'x', 18)]
+    for z, st in gedreht(runenstein(.190, 4, 3, '#9474e4', 4.5, '#5a5960', .46), 'x', 20):
+        z.v[:, 2] = np.maximum(z.v[:, 2], -.045)   # Unterseite sitzt im Deckel, ohne innen durchzustoßen
+        tr.deckel.append((z.verschoben(0, 0, zo + .040), st))
     glied = schmiede('#6a6c6f', rost=.75)
     def lauf(sx, sy):
-        P = [(sx * .13, sy * .10, zo + .022), (sx * .27, sy * t * .30, zo + .012), (sx * .335, sy * (t / 2 + .035), h + .07), (sx * .345, sy * (t / 2 + .040), h - .02), (sx * .35, sy * (t / 2 + .035), .13)]
+        P = [(sx * .155, sy * .125, zo + .022), (sx * .27, sy * t * .30, zo + .012), (sx * .335, sy * (t / 2 + .035), h + .07), (sx * .345, sy * (t / 2 + .040), h - .02), (sx * .35, sy * (t / 2 + .035), .13)]
         return kettenzug(P, .030, .0092, (0, sy * .7, .7), int(5 + sx + 2 * sy))
     ketten = summe([lauf(sx, sy) for sx in (-1, 1) for sy in (-1, 1)])
     haken = summe([ring(.030, .011, 16, 7).gedreht('y', 90).verschoben(sx * .35, -t / 2 - .030, .115) for sx in (-1, 1)])

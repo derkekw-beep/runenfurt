@@ -91,7 +91,7 @@ def stellung(z):
         blech, eis = fluegel(g, 1. if z == 'schaden' and g > 0 else 0.)
         T += [(blech, S.teammetall()), (eis, S.eisen('#6d6862', '#332f2b', rost=.9))]
     if z == 'schaden':
-        T += [brandfleck((.55, -.70), .40, 2), (steine((.70, -.62), .28, 8, (.04, .10), 5, .06), S.fels('#69655d', '#2d2a26', .30, 2.))]
+        T += [brandfleck((.50, -.62), .36, 2), (steine((.70, -.62), .28, 8, (.04, .10), 5, .06), S.fels('#69655d', '#2d2a26', .30, 2.))]
     return T
 
 
@@ -140,12 +140,12 @@ def entladungen(netze, dicke):
             if i < nb // 2:                                       # zwischen Kugel und Zinken
                 B = v3(0, 0, rg.uniform(1.62, 2.02)) + aus * .28
             elif stark > .6:                                      # weit hinaus und in den Boden
-                B = aus * rg.uniform(.65, 1.05) + (0, 0, rg.choice([.16, .16, 1.1, 1.7, 2.15]))
+                B = aus * rg.uniform(.65, 1.05) + (0, 0, rg.choice([.14, .14, .14, 1.55]))
             else:                                                 # an der Spule herunter
                 B = aus * .24 + (0, 0, rg.uniform(.45, .95))
             L = np.linalg.norm(B - A)
-            z = sum(np.stack([np.interp(T, np.linspace(0, 1, m), x) for x in rg.normal(size=(3, m)) * g], 1) for m, g in ((5, 1.), (9, .5), (nv, .22)))
-            M = A + (B - A) * T[:, None] + z * (.045 + .09 * L) * np.minimum(1, np.sin(np.pi * T) * 2.4)[:, None]
+            z = sum(np.stack([np.interp(T, np.linspace(0, 1, m), x) for x in rg.normal(size=(3, m)) * g], 1) for m, g in ((6, .75), (10, .5), (nv, .25)))
+            M = A + (B - A) * T[:, None] + z * (.045 + .07 * L) * np.minimum(1, np.sin(np.pi * T) * 2.4)[:, None]
             d = norm(B - A)
             e1 = norm(np.cross(d, (.31, .82, .48)))
             e2 = np.cross(d, e1)
@@ -165,7 +165,8 @@ def blitzpfahl():
         blech, eis = fluegel(g)
         klapp = lambda h, g=g: um((g * R_LUKE, 0, LUKE), 'y', g * offen(h), (0, 0, .015))
         st += [(blech, S.teammetall(), klapp), (eis, S.eisen('#6d6862', '#332f2b', rost=.9), klapp)]
-    grube = drehteil([(R_LUKE * .98, LUKE + .050), (0, LUKE + .056)], 34, deckel=False)
+    # Schwarzer Schacht: liegt knapp über der gewölbten geschlossenen Luke des Baukörpers und deckt sie ganz ab
+    grube = drehteil([(R_LUKE * .98, LUKE + .050), (.36, LUKE + .064), (.26, LUKE + .084), (0, LUKE + .084)], 34, deckel=False)
     st.append((grube, S.glatt('#070605', .95), lambda h: None if h['auf'] > .12 else WEG))
     st.append((drehteil([(R_LUKE * .90, LUKE + .058), (R_LUKE * .98, LUKE + .062), (R_LUKE * 1.03, LUKE + .02)], 34, deckel=False), S.eisen(rost=.95), lambda h: None if h['auf'] > .12 else WEG))
     nb, nv, nu = 10, 17, 5

@@ -166,10 +166,33 @@ def fuer_karte(teile, k, ort=(0, 0, 0), drehung=0):
     return [(n.skaliert(k).gedreht('z', drehung).verschoben(*ort), s) for n, s in teile]
 
 
+def efeu(ort, r, von, bis, hoch, saat=0, dicht=900):
+    """Alter Efeu an einem runden Turm (Mitte ort, Halbmesser r) zwischen den Winkeln von und bis (Grad, 0 = vorn), bis hoch hinauf. → [(Netz, Stoff)]"""
+    rg = np.random.default_rng(saat)
+    a, t = np.radians(rg.uniform(von, bis, dicht)), rg.uniform(0, 1, dicht)
+    P = np.stack([np.sin(a), -np.cos(a), t * hoch], 1)
+    strang = np.cos((np.degrees(a) - von) / (bis - von) * TAU * 2.5 + np.sin(t * 5 + saat))          # wächst in Strängen, dazwischen bleibt Mauer frei
+    P = P[fraktal(P, 2.6, 3, saat) * 1.1 + .45 * strang + .22 - t * .42 > 0]
+    blaetter, hell = [], rg.uniform(0, 1, len(P)) < .30
+    for x, y, z in P:
+        g = rg.uniform(.040, .072)
+        b = Netz(np.array([[0, .010, 0], [.62 * g, 0, .25 * g], [.45 * g, 0, 1.0 * g], [0, -.012, 1.35 * g], [-.45 * g, 0, 1.0 * g], [-.62 * g, 0, .25 * g]]), [(0, 1, 2, 3), (0, 3, 4, 5)])
+        d = r + rg.uniform(.015, .055)
+        blaetter.append(b.gedreht('x', rg.uniform(8, 38)).gedreht('y', 180 + rg.normal() * 40).gedreht('z', np.degrees(np.arctan2(x, -y)) + rg.normal() * 18).verschoben(x * d, y * d, z))
+    ranken = []
+    for i in range(7):
+        w = np.radians(von + (bis - von) * (i + .5) / 7 + rg.normal() * 3)
+        h = hoch * rg.uniform(.45, .95)
+        ranken.append(rohr([((r + .012) * np.sin(w + .16 * np.sin(q * 5 + i)), -(r + .012) * np.cos(w + .16 * np.sin(q * 5 + i)), h * q) for q in np.linspace(0, 1, 12)], np.linspace(.024, .008, 12), 5))
+    T = [(summe([b for b, f in zip(blaetter, hell) if f]), S.fels('#4f5632', '#2f3520', 0., 2., 0.)), (summe([b for b, f in zip(blaetter, hell) if not f]), S.fels('#363c25', '#1d2114', 0., 2., 0.)), (summe(ranken), eiche(0))]
+    return [(n.verschoben(*ort), s) for n, s in T]
+
+
 # ------------------------------------------------------------ Tuch in Teamfarbe
 def zeichen(g=1.):
     """Zeichen von Runenfurt: aufrechter Stein über zwei Wellenbalken. Striche als [(Punkte (x, z), Breite)]."""
-    return [([(0, -.10 * g), (0, .42 * g)], .085 * g), ([(-.17 * g, .20 * g), (0, .42 * g), (.17 * g, .20 * g)], .070 * g),
+    stein_ = [(x * g, z * g) for x, z in ((0, .03), (-.11, .03), (-.12, .22), (-.09, .37), (-.01, .45), (.08, .36), (.13, .18), (.12, .03), (0, .03))]
+    return [(stein_, .072 * g), ([(0, .06 * g), (0, .39 * g)], .19 * g),
             ([(-.27 * g, -.20 * g), (-.13 * g, -.10 * g), (0, -.20 * g), (.13 * g, -.10 * g), (.27 * g, -.20 * g)], .062 * g), ([(-.21 * g, -.36 * g), (-.10 * g, -.27 * g), (0, -.36 * g), (.10 * g, -.27 * g), (.21 * g, -.36 * g)], .052 * g)]
 
 

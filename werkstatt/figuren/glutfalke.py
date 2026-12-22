@@ -34,7 +34,7 @@ def bau():
     q = w.netz
     a = Achse(q, [*rumpf, (0, -0.27, 0.68)], 0.24)
     asche, dunkel = glutfeder(von=None), glutfeder(von=None, farbe='#4a2c20', dunkel='#1a100c')
-    tfeder = glutfeder(von=None, farbe='#8e8e8e', dunkel='#4a4a4a', team=True)
+    tfeder = glutfeder(von=None, farbe='#b0b0b0', dunkel='#6c6c6c', team=True)
     rg = np.random.default_rng(4)
 
     def kleid(name, t0, t1, reihen, w0, w1, je, l, br, stoff, ab=0.004):
@@ -52,9 +52,12 @@ def bau():
 
     kleid('gefieder', 0.03, 0.78, 9, -170, 180, 14, 0.125, 0.070, asche)
     kleid('halsfedern', 0.72, 0.99, 6, -165, 180, 11, 0.085, 0.042, dunkel)
-    # Brustgeschirr eines Falkners: Tuch über Rücken und Brust, Riemen
-    w.teil('geschirr', geheftet(w, a.feld(0.30, 0.62, -76, 76, 0.030, 9, 21, 0.009, 2, 0.008, 4, 14)), S.tuch(team='haupt'))
-    w.teil('riemen', geheftet(w, a.ring(0.34, 0.030, 0.009, 0.034) + a.ring(0.60, 0.030, 0.009, 0.034)), S.leder('#2c1d14'))
+    # Brustgeschirr eines Falkners: zerschlissenes Tuch über dem Gefieder um Rücken und Brust, Halstuch, Riemen
+    tuch_ = a.feld(0.30, 0.64, -180, 180, (0.056, 0.018), 11, 41, 0.009, 2, 0.022, 4, 14) + a.feld(
+        0.76, 0.90, -180, 180, (0.038, 0.030), 7, 33, 0.009, 5, 0.016, 4, 14
+    )
+    w.teil('geschirr', geheftet(w, tuch_), S.tuch(team='haupt'))
+    w.teil('riemen', geheftet(w, a.ring(0.33, 0.026, 0.009, 0.056) + a.ring(0.58, 0.026, 0.009, 0.032)), S.leder('#2c1d14'))
 
     # Schwinge: Handschwingen fächern um das Handgelenk, Armschwingen am Unterarm, Schirmfedern am Oberarm; darüber zwei Lagen Deckfedern
     ix, K = w.ix, len(w.namen)

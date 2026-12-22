@@ -124,7 +124,7 @@ def _objekte(teile, sammlung):
 def _schnitt(rgba, m, ppu, cx, cy):
     """→ (Bild rgba 0..255, Maske, ox, oy): zugeschnitten, mit feiner dunkler Kontur."""
     from scipy.ndimage import maximum_filter, gaussian_filter; from .malerei import nachziehen
-    s, a = B.entwickeln(rgba); m = np.clip(m, 0, 1); grund = min(.5, float(np.percentile(np.r_[a[0], a[:, 0], a[:, -1]], 80)) + .03); a = np.clip((a - grund) / (1 - grund), 0, 1); fest = np.clip((a - .75) / .25, 0, 1); r = np.clip(gaussian_filter(maximum_filter(fest, 3), .55) - fest, 0, 1) * .55; al = np.maximum(a, a + r * (1 - a)); q = a / np.maximum(al, 1e-4); s = s * q[..., None] + np.array([.035, .03, .03]) * (1 - q)[..., None]; idx = np.argwhere(al > .03)
+    s, a = B.entwickeln(rgba); m = np.clip(m, 0, 1); grund = min(.5, float(np.percentile(np.r_[a[0], a[:, 0], a[:, -1]], 80)) + .03); a = np.clip((a - grund) / (1 - grund), 0, 1); a = np.where(a < .75, a * np.clip((a.shape[1] - 1 - np.arange(a.shape[1])) / 40, 0, 1), a); fest = np.clip((a - .75) / .25, 0, 1); r = np.clip(gaussian_filter(maximum_filter(fest, 3), .55) - fest, 0, 1) * .55; al = np.maximum(a, a + r * (1 - a)); q = a / np.maximum(al, 1e-4); s = s * q[..., None] + np.array([.035, .03, .03]) * (1 - q)[..., None]; from scipy.ndimage import median_filter; al = np.where(maximum_filter(median_filter(al, 3), 5) > .03, al, 0); idx = np.argwhere(al > .03)   # ohne verirrte Einzelpunkte
     if not len(idx): return np.zeros((2, 2, 4), np.uint8), np.zeros((2, 2, 3), np.uint8), 0., 0.
     (r0, c0), (r1, c1) = idx.min(0), idx.max(0) + 1; im = np.dstack([nachziehen(s[r0:r1, c0:c1], al[r0:r1, c0:c1]), al[r0:r1, c0:c1]]); return (np.clip(im, 0, 1) * 255 + .5).astype(np.uint8), (m[r0:r1, c0:c1] * 255 + .5).astype(np.uint8), c0 - cx, cy - r1
 ERDE = lambda: S.fels('#4a4031', '#29231a', 0., 2.5, .3)
@@ -132,7 +132,8 @@ def baubild(name, e, ziel, proben=32, faeden=0, breite=1024, nur=None, roh=False
     """Rendert Zustände und Oberteil eines Bauwerks → <name>.webp, _m.webp, .json (Feld 'bau'). roh=True: nur die Bilder zurückgeben (Vorschau)."""
     t0 = time.time(); sc = bpy.context.scene; sc.cycles.samples = proben; sc.render.use_persistent_data = True; B.sparsam(sc); ppu = PPU_BAU
     if faeden: sc.render.threads_mode = 'FIXED'; sc.render.threads = faeden
-    B.licht_figur(sc, gegen=False); R = {}; W = 6.4; cam = B.kamera(sc, W, int(W * ppu), int(W * ppu), (0, 0, 1.1), EL_BAU); cx = W * ppu / 2; cy = W * ppu / 2 + 1.1 * math.cos(EL_BAU) * ppu
+    B.licht_figur(sc, gegen=False); R = {}; W = 7.6; sx = .6; cam = B.kamera(sc, W, round(W * ppu), round(W * ppu), (sx, 0, 1.1), EL_BAU); cx = (W / 2 - sx) * ppu;   # nach rechts versetzt: dorthin fallen die Schatten
+    cy = W * ppu / 2 + 1.1 * math.cos(EL_BAU) * ppu
     me = bpy.data.meshes.new('grund'); me.from_pydata([(-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0)], [], [(0, 1, 2, 3)]); gr = bpy.data.objects.new('grund', me); sc.collection.objects.link(gr); gr.is_shadow_catcher = True
     for z in ('heil', 'schaden', 'truemmer'):
         if nur and z not in nur: continue
@@ -149,7 +150,7 @@ def baubild(name, e, ziel, proben=32, faeden=0, breite=1024, nur=None, roh=False
                 for i in range(n):
                     if roh and (i != n // 2 or d not in (0, 1, 3, 5)): continue
                     t = i / n if an[a]['loop'] else (i + .55) / n
-                    P = [v * O.k @ Rd.T + O.sitz for v in O.fig.punkte(fn(t), t)]; V = np.vstack(P); xx = V[:, 0] / W + .5; yy = ((V[:, 2] - 1.1) * math.cos(EL_BAU) + V[:, 1] * math.sin(EL_BAU)) / W + .5; sc.render.use_border = True; sc.render.border_min_x, sc.render.border_max_x = max(0, xx.min() - .02), min(1, xx.max() + .02); sc.render.border_min_y, sc.render.border_max_y = max(0, yy.min() - .02), min(1, yy.max() + .02)   # nur den Ausschnitt um das Oberteil rechnen
+                    P = [v * O.k @ Rd.T + O.sitz for v in O.fig.punkte(fn(t), t)]; V = np.vstack(P); xx = (V[:, 0] - sx) / W + .5; yy = ((V[:, 2] - 1.1) * math.cos(EL_BAU) + V[:, 1] * math.sin(EL_BAU)) / W + .5; sc.render.use_border = True; sc.render.border_min_x, sc.render.border_max_x = max(0, xx.min() - .02), min(1, xx.max() + .02); sc.render.border_min_y, sc.render.border_max_y = max(0, yy.min() - .02), min(1, yy.max() + .02)   # nur den Ausschnitt um das Oberteil rechnen
                     for T, v in zip(O.fig.teile, P): T.ob.data.vertices.foreach_set('co', v.astype(np.float32).ravel()); T.ob.data.update()
                     R[('oben', d, a, i)] = _schnitt(*B.rendere(sc, name), ppu, cx, cy)
         info_o = {'dirs': O.dirs, 'per': per, 'anims': an, 'sitz': [round(float(c), 2) for c in O.sitz]}

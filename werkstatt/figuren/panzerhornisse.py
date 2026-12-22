@@ -33,7 +33,7 @@ def bau():
         )
     )
     f = w.form
-    stein_ = S.fels('#696b70', '#2b2c30', 0.06, 3.4, 0.6)
+    stein_ = S.fels('#8a8c91', '#3c3d42', 0.06, 3.4, 0.6)
     tm = S.teammetall()
     ei = S.schwarzstahl(rost=0.6)
     f('brust', 'kugel', (0, 0.01, 0.70), (0.215, 0.165, 0.165))
@@ -138,7 +138,7 @@ def bau():
     w.starr('nasenring', ring(0.030, 0.006, 20, 7).gedreht('x', 80).verschoben(*o(0, -0.80, -0.09)), 'kopf', S.bronze())
     flughaut(
         w,
-        S.fels('#54565c', '#222327', 0.05, 4.0, 0.8),
+        S.fels('#6c6e74', '#2e2f34', 0.05, 4.0, 0.8),
         stein_,
         (0.09, 0.22, 0.44),
         0.026,
