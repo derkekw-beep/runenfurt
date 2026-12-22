@@ -79,7 +79,7 @@ export const HITS = {
     rauch(fx, ev.x, 0.35, ev.y, 0.26, { dur: 0.5, alpha: 0.5 });
     brocken(fx, ev.x, ev.y, 2, { gr: 0.55, kraft: 0.6 });
   },
-  // schwerer Schlag (Riese, Hammer, Rammbock): der Boden springt, Dreck fliegt, die Kamera wackelt
+  // schwerer Schlag (Riese, Hammer, Sturmbock): der Boden springt, Dreck fliegt, die Kamera wackelt
   slam(fx, ev, C) {
     fx.sheet('treffer', { x: ev.x, y: 0.7, z: ev.y, r: 0.55, dur: 0.2, color: '#ecd8b4', rot: turn() });
     staub(fx, ev.x, ev.y, 1.15, { dur: 0.7 });

@@ -200,7 +200,8 @@ export function createFx(look) {
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
       void main(){ float d = length(vP); if (d > 1.0) discard; vec2 q = vP + uSaat;
         float n = vn(q * 5.0) * 0.6 + vn(q * 13.0) * 0.4, e = d + (n - 0.5) * 0.16 * uRiss, voll = 1.0 - smoothstep(uVoll - 0.03, uVoll + 0.01, e);
-        float ring = smoothstep(1.0 - uW - 0.05 * uRiss, 1.0 - uW * 0.6, e) * (1.0 - smoothstep(0.96 - 0.05 * uRiss, 1.0 - 0.04 * uRiss, e)) * mix(1.0, smoothstep(0.18, 0.62, vn(q * 21.0) * 0.5 + n * 0.5), uRiss);
+        float a1 = 1.0 - 0.04 * uRiss, a0 = max(0.96 - 0.05 * uRiss, a1 - 0.012 - uW * 1.6), i1 = min(1.0 - uW * 0.6, mix(a0, a1, 0.3)), i0 = min(1.0 - uW - 0.05 * uRiss, i1 - uW * 0.6 - 0.01);   // Außenkante a0–a1; die Innenkante liegt immer davor, sonst löschen sie sich bei dünnen Ringen gegenseitig aus. uW 0,001: nur Fläche, kein Ring
+        float ring = uW < 0.004 ? 0.0 : smoothstep(i0, i1, e) * (1.0 - smoothstep(a0, a1, e)) * mix(1.0, smoothstep(0.18, 0.62, vn(q * 21.0) * 0.5 + n * 0.5), uRiss);
         if (uWeich > 0.5) { float b = (e - 1.0 + uW * 0.9) / (uW * 0.8); ring = exp(-b * b * 2.2) * (1.0 - smoothstep(0.9, 1.0, d)) * (0.35 + 0.9 * n); }   // weiches Band statt Linie
         if (uDash > 0.5) { float a = atan(vP.y, vP.x) + uSpin; ring *= smoothstep(0.35, 0.5, abs(fract(a * uDash / 6.2832) - 0.5) * 2.0 + 0.2); }
         float fill = uFill * (0.35 + 0.65 * d * d) * (1.0 - smoothstep(0.96 - 0.22 * uRiss, 1.0 - 0.04 * uRiss, e)) * mix(1.0, 0.55 + 0.9 * n, uRiss);
@@ -226,12 +227,12 @@ export function createFx(look) {
     live.push({ t: -(o.delay || 0), d: o.dur || 0.4, update(k) { const e = 1 - (1 - k) * (1 - k); const r = r0 + (r1 - r0) * e; m.scale.set(r, 1, r); u.uA.value = 0.6 * (o.alpha ?? 1) * (1 - k) * (k < 0 ? 0 : 1); m.visible = k >= 0; }, end() { drop(m); } });
   }
   // Ankündigung eines Zaubers: der Boden verdunkelt sich, darauf ein dünner, leicht flackernder Runenkreis in der Farbe der Seite.
-  // rune false: nur Schatten und ein dünner Rand (Flächen, die etwas anderes schon deutlich zeigt)
+  // rune false: nur Schatten und ein dünner Rand (Flächen, die etwas anderes schon deutlich zeigt) · rand: Farbe von Kreis und Rand, wenn sie von der Fläche abweicht
   function zone(o) {
-    const d = o.dur || 0.6, m = flat({ ...o, y: 0.03, riss: 0.5 }), u = m.material.uniforms, hell = Math.min(1.25, o.hdr || 1), blend = Math.min(0.16, d * 0.3); m.renderOrder = 6;
+    const d = o.dur || 0.6, m = flat({ ...o, y: 0.03, riss: 0.5 }), u = m.material.uniforms, hell = Math.min(1.25, o.hdr || 1), saum = o.rand || o.color || '#ffffff', blend = Math.min(0.16, d * 0.3); m.renderOrder = 6;
     const c = rgb(o.color || '#ffffff', 0.10); u.uCol.value.set(c[0], c[1], c[2]); u.uBody.value = 1; u.uW.value = 0.001; u.uFill.value = o.fill ?? 0.34; m.scale.set(o.r, 1, o.r);
-    if (o.rune !== false && SHEETS.kreis) sheet('kreis', { x: o.x, z: o.z, y: 0.045, r: o.r * 1.01, dur: d + 0.1, color: o.color, hdr: hell, add: 0.55, alpha: 0.9, rot: Math.random() * TAU, spin: 0.12, flacker: 0.4, fadeIn: blend, fadeOut: 0.16 });
-    else { const g = flat({ ...o, riss: 0.7 }), v = g.material.uniforms, q = rgb(o.color || '#ffffff', hell * 0.9); v.uCol.value.set(q[0], q[1], q[2]); v.uW.value = Math.max(0.025, 0.05 / o.r); g.scale.set(o.r, 1, o.r); live.push({ t: 0, d, update(k, dt, time) { v.uA.value = Math.min(1, k * 8, (1 - k) * 6) * (0.72 + 0.16 * Math.sin(time * 9)); }, end() { drop(g); } }); }
+    if (o.rune !== false && SHEETS.kreis) sheet('kreis', { x: o.x, z: o.z, y: 0.045, r: o.r * 1.01, dur: d + 0.1, color: saum, hdr: hell, add: 0.55, alpha: o.alpha ?? 0.9, rot: Math.random() * TAU, spin: 0.12, flacker: 0.4, fadeIn: blend, fadeOut: 0.16 });
+    else { const g = flat({ ...o, riss: 0.7 }), v = g.material.uniforms, q = rgb(saum, hell * 0.9); v.uCol.value.set(q[0], q[1], q[2]); v.uW.value = Math.max(0.025, 0.05 / o.r); g.scale.set(o.r, 1, o.r); live.push({ t: 0, d, update(k, dt, time) { v.uA.value = Math.min(1, k * 8, (1 - k) * 6) * (0.72 + 0.16 * Math.sin(time * 9)); }, end() { drop(g); } }); }
     live.push({ t: 0, d: d + 0.1, update(k) { u.uA.value = Math.min(1, k * d / blend, (1 - k) * 7); }, end() { drop(m); } });
   }
   // Warnkreis: Rand steht sofort, die Fläche füllt sich in dur Sekunden von der Mitte her bis an den Rand
@@ -241,10 +242,10 @@ export function createFx(look) {
     live.push({ t: 0, d, update(k, dt, time) { const an = Math.min(1, k * d * 7); u.uVoll.value = Math.min(1.12, k * 1.12); u.uA.value = an; v.uA.value = an * (0.62 + 0.38 * k + (k > 0.7 ? 0.3 * Math.sin(time * 26) : 0.08 * Math.sin(time * 8))); }, end() { drop(m); drop(g); } });
   }
   // Pfütze: farbige Scheibe, die sich kurz ausbreitet und dann langsam verblasst (Tod einer Runenform: violett, eines Helden: gold).
-  // Mit body: deckende Bodenfläche eines Zaubers (Gift, Schlund), hold = Anteil der Dauer, in dem sie voll steht.
+  // Mit body: deckende Bodenfläche eines Zaubers (Gift, Schlund), hold = Anteil der Dauer, in dem sie voll steht; fill über 1 deckt auch die Mitte.
   function puddle(o) {
     const m = flat({ riss: 0.9, ...o, y: 0.03 }), u = m.material.uniforms, c = rgb(o.color || '#ffffff', o.hdr || 1.15);
-    u.uCol.value.set(c[0], c[1], c[2]); u.uW.value = o.body ? 0.001 : 0.16; u.uFill.value = 0.9; u.uBody.value = o.body ? 1 : 0; m.renderOrder = 6;
+    u.uCol.value.set(c[0], c[1], c[2]); u.uW.value = o.body ? 0.001 : 0.16; u.uFill.value = o.fill ?? 0.9; u.uBody.value = o.body ? 1 : 0; m.renderOrder = 6;
     live.push({ t: 0, d: o.dur || 2.8, update(k) { const g = Math.min(1, k * 10), r = (o.r || 0.9) * (0.3 + 0.7 * (1 - (1 - g) * (1 - g))); m.scale.set(r, 1, r * 0.9); const h = o.hold ?? 0.5; u.uA.value = (o.alpha ?? 0.8) * (k < h ? 1 : 1 - (k - h) / (1 - h)); }, end() { drop(m); } });
   }
   // Flecken, die den Boden abdunkeln und langsam verblassen: art 'russ' (Vorgabe) | 'erde' (aufgewühlt) | 'blut'
@@ -335,6 +336,12 @@ export function createFx(look) {
         T.m.position.set(x, y, z); T.u.uGr.value.z = T.c.art === 'dreh' || T.c.art === 'ziel' ? rot : 0; if (T.c.n > 1) T.zeig(Math.floor(f)); T.u.uGr.value.w = Math.min(1, (1 - k) * 5); }, end() { T.weg(); } });
     }
   }
+  // Pfeil, der im Boden steckt: die Spitze (vorn, vk = Anteil) bleibt verborgen, der Schaft steht schräg und verblasst am Ende
+  function steckt(o) {
+    const T = tafel(o.bild || 'pfeil', o.k || 1, 1000 + Math.round(o.z * 24)); if (!T) return; const vk = o.vk ?? 0.3, l = T.b * (1 - vk), w = o.rot ?? -1.2 + rand(-0.22, 0.22), a = -Math.sin(w) * l * 0.5;
+    T.u.uRect.value.z *= 1 - vk; T.u.uGr.value.x = l; T.u.uGr.value.z = w; T.m.position.set(o.x - Math.cos(w) * l * 0.5, a / PITCH_COS, o.z);
+    live.push({ t: 0, d: o.dur || 2.4, update(k) { T.u.uGr.value.w = Math.min(1, (1 - k) * 4); T.u.uGr.value.z = w + (k < 0.12 ? Math.sin(k * 260) * 0.09 * (1 - k / 0.12) : 0); }, end() { T.weg(); } });
+  }
   // Kette zwischen zwei Punkten (Haken des Kerkermeisters)
   function kette(o) {
     const [ax, ay, az] = o.from, [bx, by, bz] = o.to, dx = bx - ax, dy = (by - ay) * PITCH_COS - (bz - az) * PITCH_SIN, l = Math.hypot(dx, dy), n = Math.max(1, Math.min(9, Math.round(l / 0.9))), rot = Math.atan2(dy, dx), l0 = [];
@@ -359,5 +366,5 @@ export function createFx(look) {
   }
   function clear() { for (const f of live) f.end(); live.length = 0; P.n = 0; geo.instanceCount = 0; sUp.list.length = sFlat.list.length = 0; }
 
-  return { burst, ring, zone, warn, puddle, decal, beam, bogen, blitz, debris, fall, wurf, kette, after, marker, sheet, bilder, loadSheets, sheets: SHEETS, update, clear, count: () => P.n, sheetCount: () => sUp.list.length + sFlat.list.length, CELL };
+  return { burst, ring, zone, warn, puddle, decal, beam, bogen, blitz, debris, fall, wurf, steckt, kette, after, marker, sheet, bilder, loadSheets, sheets: SHEETS, update, clear, count: () => P.n, sheetCount: () => sUp.list.length + sFlat.list.length, CELL };
 }

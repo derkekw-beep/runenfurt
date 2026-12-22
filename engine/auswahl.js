@@ -31,16 +31,17 @@ export function createAuswahl(look, fx, sprites) {
   const feld = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthTest: false, depthWrite: false })); feld.renderOrder = 31; feld.visible = false; world.add(feld);
   // ---- Vorschau der Figuren ----
   let geister = [], gKey = '';
+  const raeum = () => { for (const g of geister) if (g) { if (g.oben) sprites.remove(g.oben); sprites.remove(g); } geister = []; };   // auch die Besatzung oben auf einem Gebäude
   function geist(list, time, ok) {
     const k = list.map(s => s.unit).join();
-    if (k !== gKey) { for (const g of geister) if (g) sprites.remove(g); geister = []; gKey = k; }
+    if (k !== gKey) { raeum(); gKey = k; }
     list.forEach((s, i) => {
       const u = UNITS[s.unit], def = getUnit(u.model || s.unit); if (!def) return;
       let g = geister[i]; if (!g) { g = geister[i] = sprites.tafel(def, 0); if (def.info.bau && def.info.bau.oben) { g.oben = sprites.tafel(def, 0); sprites.setFrame(g.oben, def.info.bau.oben.base + (def.info.bau.oben.dirs > 1 ? def.info.bau.oben.dirs / 2 : 0) * def.info.bau.oben.per); } sprites.setFrame(g, def.info.bau ? 0 : sprites.frameOf(def.info, def.info.dirs / 2, 'idle', 0)); }
       for (const t of g.oben ? [g, g.oben] : [g]) { t.mesh.position.set(s.x, u.air ? flyH(def.name) : 0, s.y); t.mesh.renderOrder = 2500 + Math.round(s.y * 24) + (t === g ? 0 : 1); t.u.uAlpha.value = 0.62 + 0.06 * Math.sin(time * 4); t.u.uTint.value.set(ok ? '#ffffff' : '#ff8a78'); }
     });
   }
-  function leer() { for (const g of geister) if (g) { if (g.oben) sprites.remove(g.oben); sprites.remove(g); } geister = []; gKey = ''; kreis.hide(); weite.hide(); feld.visible = false; for (const p of plaetze) p.hide(); }
+  function leer() { raeum(); gKey = ''; kreis.hide(); weite.hide(); feld.visible = false; for (const p of plaetze) p.hide(); }
 
   // Liefert die Beschriftung { text, x, z, ok } oder null
   function update(g, ui, dt, time) {
@@ -64,7 +65,7 @@ export function createAuswahl(look, fx, sprites) {
     }
     for (let i = n; i < plaetze.length; i++) plaetze[i].hide();
     const lead = plan.spots[0] && UNITS[plan.spots[0].unit];
-    if (lead && lead.range >= 2) { weite.set(plan.x, plan.y, lead.range + lead.r, '#efe0bc', 0.8, 0.45); weite.spin(time * 0.1); } else weite.hide();
+    if (lead && lead.range >= 2) { weite.mesh.material.uniforms.uW.value = Math.min(0.02, 0.1 / (lead.range + lead.r)); weite.set(plan.x, plan.y, lead.range + lead.r, '#efe0bc', 0.8, 0.45); weite.spin(time * 0.1); } else weite.hide();
     return { text: CARDS[sel].mirror ? `${CARDS[sel].name}: ${card.name}` : card.name, x: plan.x, z: top - 0.2, ok };
   }
   function reset() { leer(); sicht = 0; flaeche.visible = false; key = ''; }

@@ -89,7 +89,7 @@ function unitVal(type, d) {
   return v;
 }
 
-export const TUNE = { press: 0, stein: 0.8 };   // Stellgrößen der Bewertung (tools/ki_messen.mjs kann sie zur Probe ändern: denk.press=0)
+export const TUNE = { press: 0, stein: 0.8, steinziel: 5 };   // Stellgrößen der Bewertung · steinziel: Wert eines Furtsteins in Einsätzen, die über die Steine entschieden werden
 // Stand aus Sicht von side. byHp: der nächste Turm entscheidet (Verlängerung, Plötzliches Ende) – ein Turm ist dann alles wert.
 export function evalGame(g, side, byHp, own = 1) {
   if (g.over) return g.winner === side ? 400 : g.winner === 'draw' ? 0 : -400;
@@ -124,7 +124,7 @@ export function evalGame(g, side, byHp, own = 1) {
   }
   // drei Türme je Seite: ein gefallener fehlt in der Summe oben (sein Bonus und sein Leben) – das ist der Verlust
   v += Math.min(MAX_KRAFT, g.sides[side].kraft);
-  if (g.takt) for (const q of g.takt.steine) v += q.seite === side ? TUNE.stein : q.seite === 1 - side ? -TUNE.stein : 0;   // ein gehaltener Furtstein bringt gut 0,4 Kraft in zehn Sekunden
+  if (g.takt) { const z = g.takt.steinziel, w = z ? TUNE.steinziel : TUNE.stein; for (const q of g.takt.steine) v += (q.seite === side ? w : q.seite === 1 - side ? -w : 0) + (z ? q.stand * (side === 0 ? 2 : -2) : 0); }   // ein gehaltener Furtstein bringt gut 0,4 Kraft in zehn Sekunden; zählt er Punkte, ist auch der halbe Weg dorthin etwas wert
   return v;
 }
 

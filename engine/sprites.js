@@ -6,13 +6,10 @@ import { anchor } from './halten.js';
 import { SUN } from './look.js';
 
 const TAU = Math.PI * 2;
-const BAKE_EL = 38 * Math.PI / 180;      // Blickwinkel, unter dem die Bilder gerendert wurden (tools/blender/rf_kit.py)
+const BAKE_EL = 38 * Math.PI / 180;      // Blickwinkel, unter dem die Bilder gerendert wurden (werkstatt/kit)
 export const SCALE = 0.8;                 // Größe der Figuren im Feld: ein Schläger ist damit rund anderthalb Felder hoch
-// Größe je Figur im Verhältnis zum Vorbild (recherche/vorbild/BERICHT.md, Abschnitt 3.2 – gemessen in Spielbildern, ein Feld = 82,5
-// Bildpunkte): Giant 2,6 breit und 2,8 hoch, P.E.K.K.A 2,8 hoch, Musketeer 1,0 × 1,35, Archers 0,7 × 1,2. Unsere Bildfolgen waren bei
-// den schweren Truppen rund 12 % kleiner (Steinhüter 2,28 × 2,50), bei den kleinen Bodentruppen rund 10 % größer (Bolzenschützin
-// 1,14 × 1,53). Gemessen sind nur diese vier; alle anderen Bodentruppen folgen ihrer Klasse (Kollisionsradius wie im Vorbild:
-// ab 0,75 schwer, bis 0,5 klein). Flieger und die Klasse dazwischen bleiben, wie sie sind – dafür gibt es keine Messung.
+// Größe je Klasse: schwere Bodentruppen (Kollisionsradius ab 0,75) stehen etwas größer im Feld, als sie gerechnet sind, kleine (bis 0,5) etwas kleiner.
+// Flieger und die Klasse dazwischen bleiben, wie sie sind.
 export const FIG_BIG = 1.12, FIG_SMALL = 0.9;
 const figMap = new Map();
 for (const [id, u] of Object.entries(UNITS)) {
@@ -44,13 +41,23 @@ async function tafeln(name) {
   await Promise.all(raw.map(t => (t.image && t.image.decode ? t.image.decode().catch(() => {}) : null)));
   return raw;
 }
+// Verzeichnis einer Figur (Lage und Größe ihrer Bilder). flaeche: Bildpunkte ihrer Tafel, vorab: schon geholt, loadUnit nimmt es sich
+const vorab = new Map(), flaeche = new Map();
+async function holeInfo(name) {
+  const info = await (await fetch(`${ASSETS}units/${name}.json${ver(name)}`)).json();
+  if (!info) throw new Error('Bildfolge nicht gespeichert: ' + name);   // Antwort des Service Workers ohne Netz
+  flaeche.set(name, info.size[0] * info.size[1]); return info;
+}
+// Wie viele Bildpunkte diese Figuren zusammen haben, voll aufgelöst. Danach richtet sich, wie weit sie verkleinert werden müssen (zeichner.js)
+export async function bildpunkte(names) {
+  await Promise.all(names.map(n => { if (flaeche.has(n)) return null; const p = holeInfo(n); vorab.set(n, p); return p.catch(() => vorab.delete(n)); }));
+  return names.reduce((s, n) => s + (flaeche.get(n) || 0), 0);
+}
 // Liefert null, wenn die Figur während des Ladens schon wieder freigegeben wurde (releaseUnits)
 export function loadUnit(name) {
   if (defs.has(name)) return defs.get(name);
   const auftrag = (async () => {
-    const info = await (await fetch(`${ASSETS}units/${name}.json${ver(name)}`)).json();
-    if (!info) throw new Error('Bildfolge nicht gespeichert: ' + name);   // Antwort des Service Workers ohne Netz
-    const raw = await tafeln(name);
+    const da = vorab.get(name); vorab.delete(name); const info = await (da || holeInfo(name)), raw = await tafeln(name);
     if (defs.get(name) !== auftrag) { for (const t of raw) t.dispose(); return null; }
     const mode = texMode, fit = (t, k) => { if (k >= 1) return t; const c = new THREE.CanvasTexture(shrink(t.image, k)); t.dispose(); return c; };
     const tex = fit(raw[0], mode.scale), mask = fit(raw[1], mode.mask);
@@ -107,10 +114,10 @@ export async function warmUnits(names, { force = false, pause = 250, onStep = nu
   return n;
 }
 
-// Bildfolgen freigeben, die im nächsten Kampf nicht vorkommen (keep: Menge der Namen, die bleiben)
-export function releaseUnits(keep) {
+// Bildfolgen freigeben, die im nächsten Kampf nicht vorkommen (keep: Menge der Namen, die bleiben; scale: und die nicht in diesem Maßstab geladen sind)
+export function releaseUnits(keep = new Set(), scale = 0) {
   for (const name of [...defs.keys()]) if (!keep.has(name) && !ready.has(name)) defs.delete(name);   // noch unterwegs: loadUnit verwirft sie bei der Ankunft
-  for (const [name, def] of ready) if (!keep.has(name)) verwirf(def);
+  for (const [name, def] of ready) if (!keep.has(name) || (scale && def.mode.scale !== scale)) verwirf(def);
 }
 function verwirf(def) { def.tex.dispose(); def.mask.dispose(); ready.delete(def.name); defs.delete(def.name); }
 

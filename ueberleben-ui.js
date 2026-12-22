@@ -1,6 +1,6 @@
 // Belagerung: Aufbruch, Lager, Morgenbericht und Ende auf einer eigenen Vollbildseite (#belager), dazu die Anzeige im Kampf.
 // Die Regeln stehen in ueberleben.js. Hier wird gezeigt, was lagerStand(L) liefert, und gerufen, was dort steht. Aussehen: stil/belagerung.css.
-// main.js ruft sheet() öffnen · start(g) die Nacht beginnt · update(g) je Bild · onEvent(ev) · pause() Zeilen fürs Pausenblatt ·
+// main.js ruft sheet() öffnen · start(g) die Nacht beginnt · update(g) je Bild · onEvent(ev) · satz() und kurz() Worte zum Laden und zum Kampfbeginn · pause() Zeilen fürs Pausenblatt ·
 // morgen(L, b, buch, res) nach der Nacht · open() Zahl wartender Belohnungen
 import { CARDS, UNITS, MAX_HEROES, heroCount } from './cards.js';
 import { FELDHERREN, RANG, WAFFEN, RUESTUNGEN, waffeVon, ruestungVon } from './taktik.js';
@@ -55,13 +55,19 @@ export function createSurvUi(ctx) {
   const tu = (fn, klang = '') => { const r = fn(); if (r === false) { sfx('error'); return r; } if (klang) sfx(klang); ctx.save(); zeig(); return r; };
 
   // ---- Öffnen und Schließen ----
-  function sheet() {
+  function sheet(knopf = false) {   // knopf: die Nacht wurde im Pausenblatt abgebrochen, nicht vom Telefon
     const L = lauf(); let wort = '';
-    if (L && L.phase === 'nacht') { const wie = U.unterbrochen(L); if (wie === 'verloren') bericht = { buch: buche(L) }; ctx.save(); wort = wie === 'verloren' ? 'Zweimal abgebrochen. Diese Nacht gilt als verloren.' : 'Die Nacht beginnt von vorn. Ein zweites Mal geht das nicht.'; }
+    if (L && L.phase === 'nacht') { const lief = L.laeuft, wie = U.unterbrochen(L, knopf); if (wie === 'verloren') bericht = { buch: buche(L) }; ctx.save(); wort = wie === 'verloren' ? 'Zu oft abgebrochen. Diese Nacht gilt als verloren.' : knopf ? 'Die Nacht beginnt von vorn. Ein zweites Mal geht das nicht.' : lief ? 'Der Kampf wurde unterbrochen. Die Nacht beginnt von vorn.' : ''; }
     griff = -1; blick = null; geh(!L ? 'aufbruch' : L.phase === 'ende' ? 'schluss' : L.beute ? 'beute' : L.kandidaten ? 'wahl' : 'wege');
     if (wort) melde(wort, 4200);
   }
-  function geh(neu) { sicht = neu; seite.style.setProperty('--ort', `url(${ctx.ortBild()})`); const da = !seite.hidden; seite.hidden = false; if (!da) { zuBlatt(); ctx.heim(); } zeig(); }
+  function geh(neu) {
+    const ort = s => (REITER.some(r => r[0] === s) ? 'lager' : s); if (seite.hidden || ort(neu) !== ort(sicht)) taub();
+    sicht = neu; seite.style.setProperty('--ort', `url(${ctx.ortBild()})`); const da = !seite.hidden; seite.hidden = false; if (!da) { zuBlatt(); ctx.heim(); } zeig();
+  }
+  // Die Haupttaste liegt auf jeder Seite an derselben Stelle: Nach dem Wechsel ist sie kurz taub, sonst handelt ein Doppeltipp ungesehen weiter
+  let taubT = 0;
+  function taub() { for (const q of [kopf, leib, fuss]) q.style.pointerEvents = 'none'; clearTimeout(taubT); taubT = setTimeout(() => { for (const q of [kopf, leib, fuss]) q.style.pointerEvents = ''; }, 350); }
   function fort() { sfx('click'); seite.hidden = true; frisch.clear(); tag = ''; ctx.modi(); }
   function zeig() {
     const L = lauf(), art = `${sicht}${tag}`, oben = art === zuletzt ? leib.scrollTop : 0; zuletzt = art; seite.className = `screen s-${sicht}`;
@@ -108,6 +114,7 @@ export function createSurvUi(ctx) {
     if (reif.length) { zuL(); const b = taste('blWartet press', `${ico('truhe')}<b>${reif.length === 1 ? 'Eine Belohnung wartet' : `${reif.length} Belohnungen warten`}</b>${ico('pfeilR')}`, () => leib.scrollTo({ top: l.offsetTop - 70, behavior: 'smooth' })); leib.prepend(b); }
     // Bestenliste
     if (s.liste.length) { dazu(sub('Deine besten Läufe')); const z = el('div', 'blListe'); s.liste.forEach((q, i) => z.append(taste('blRang press', `<i>${i + 1}</i><span class="fh ${q.feldherr}"></span><span><b>${fmt(q.punkte)}</b><small>${q.sieg ? 'Den Morgen gesehen' : `Gefallen in Nacht ${q.nacht + 1}`}, ${q.tag ? 'Tagesbelagerung' : `Grad ${q.grad}`}</small></span>${q.tafel.length ? ico('grab') : ''}`, () => tafelBlatt(q)))); dazu(z); }
+    if (s.alt) dazu(el('p', 'small dim blNeben', `Aus der früheren Fassung: Welle ${s.alt.welle}${s.alt.punkte ? `, ${fmt(s.alt.punkte)} Punkte` : ''}.`));
     if (!reif.length) zuL();
   }
   const zahlwort = n => ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sechs'][n] || String(n);
@@ -163,7 +170,7 @@ export function createSurvUi(ctx) {
   function spaeher(L, S, i, a, o) {
     const w = i === o ? S.wege.find(q => q.k === a.k) : null, d = el('section', 'blSpaeh'), boss = a.art === 'belagerer', B0 = boss ? U.BELAGERER[a.boss] : null, wt = a.wetter ? U.WETTER[a.wetter] : null;
     if (!boss) d.append(el('h4', '', a.artName));
-    if (w && L.versuche > 0) d.append(el('p', 'blWarn', 'Diese Nacht hast du schon einmal abgebrochen. Noch einmal, und sie ist verloren.'));
+    if (w && U.abbruchFrei(L) <= 2) d.append(el('p', 'blWarn', 'Diese Nacht wurde schon abgebrochen. Noch einmal, und sie ist verloren.'));
     if (boss) { d.append(gegner(B0.unit, B0.name, `Belagerer in Nacht ${S.karte.erste + i}`, B0.regel), el('p', 'blRat', `${ico('auge')}<span>${B0.rat}</span>`)); if (w && w.boss.eigenschaften.length) d.append(eigenListe(w.boss.eigenschaften)); if (w && w.boss.gestaerkt) d.append(el('p', 'blWarn', 'Die Ruhige Nacht hat ihm Zeit gelassen: ein Fünftel mehr Leben und zähes Blut.')); }
     else d.append(el('p', 'blText', U.ARTEN[a.art].text));
     if (w && w.herr) d.append(gegner(w.herr.unit, w.herr.name, `${U.einheitName(w.herr.unit)}, ${BRUECKE[w.herr.bruecke].replace(/^./, a => a.toLowerCase())}`, ''), eigenListe(w.herr.eigenschaften));
@@ -225,7 +232,7 @@ export function createSurvUi(ctx) {
       if (t.hp < 1) z.append(preis({ ...q, name: `${t.name} versorgen` }, () => tu(() => U.kaufe(L, q.id), 'heilquell'), 'Versorgen')); z.append(sicher('btn', 'Entlassen', 'Wirklich?', () => tu(() => U.entlasseGetreuen(L, t.nr)))); d.append(seg, z); dazu(d);
     }
     const frei = S.getreueMax - S.getreue.length; if (S.getreue.some(t => t.hp < 1)) dazu(el('p', 'small dim blNeben', 'Versorgen heilt die Hälfte. Wer eine Nacht ruht, kämpft nicht und ist danach gesund.'));
-    if (frei > 0) dazu(el('p', 'blFrei', S.getreue.length ? `Platz für ${frei === 1 ? 'einen' : 'zwei'} weitere.` : `Noch steht niemand fest bei dir. Bis zu ${zahlwort(S.getreueMax)} dürfen es sein.`));
+    if (frei > 0) dazu(el('p', 'blFrei', S.getreue.length ? `Platz für ${frei === 1 ? 'einen weiteren' : `${zahlwort(frei)} weitere`}.` : `Noch steht niemand fest bei dir. Bis zu ${zahlwort(S.getreueMax)} dürfen es sein.`));
     if (S.gefallene.length) dazu(sub('Gefallenentafel'), el('ul', 'blTafel', [...S.gefallene].reverse().map(gefallen).join('')));
   }
 
@@ -266,7 +273,13 @@ export function createSurvUi(ctx) {
   function nimm(fn) { if (fn() === false) { sfx('error'); return melde('Dafür ist kein Platz.', 1800); } sfx('chest'); griff = -1; ctx.save(); const L = lauf(); geh(L.beute ? 'beute' : L.kandidaten ? 'wahl' : 'wege'); }
   function tausch(L, i) {
     const S = U.lagerStand(L), neu = L.beute[i].id, d = el('div', 'blTausch'), g = el('div', 'grid blDeck'); d.append(ctx.kopf('Wer geht?', zuBlatt), el('p', '', `Das Deck ist voll. Für ${CARDS[neu].name} muss eine Karte weichen, mit allem, was sie gelernt hat.`));
-    for (const c of S.deck) { const e = karteMitKraft(c), geht = heroCount([...L.deck.filter(k => k !== c.id), neu]) <= MAX_HEROES; if (!geht) e.classList.add('zu'); e.addEventListener('click', () => { if (!geht) return sfx('error'); zuBlatt(); nimm(() => U.nimmBeute(L, i, c.id)); }); g.append(e); } d.append(g); blatt(d);
+    const taste0 = tauschTaste('Wähl eine Karte', id => nimm(() => U.nimmBeute(L, i, id)));
+    for (const c of S.deck) { const e = karteMitKraft(c), geht = heroCount([...L.deck.filter(k => k !== c.id), neu]) <= MAX_HEROES; if (!geht) e.classList.add('zu'); e.addEventListener('click', () => { if (!geht) return sfx('error'); taste0.waehl(g, e, c.id, `${CARDS[c.id].name} geht`); }); g.append(e); } d.append(g, taste0.reihe); blatt(d);
+  }
+  // Wer weicht, kommt nicht wieder: erst antippen, dann mit der Taste darunter bestätigen
+  function tauschTaste(leer, tun) {
+    let id = null; const b = taste('btn off', leer, () => { if (id == null) return sfx('error'); zuBlatt(); tun(id); }), reihe = el('div', 'btns one fzFuss'); reihe.append(b);
+    return { reihe, waehl(liste, e, neu, wort) { sfx('click'); id = neu; for (const q of liste.querySelectorAll('.on')) q.classList.remove('on'); e.classList.add('on'); b.className = 'btn primary'; b.textContent = wort; } };
   }
   const treuText = (t, neu) => `${bildnis(t.typ, 'hoch')}<span><small>${t.rekrut ? 'Rekrut aus dem Flüchtlingszug' : neu ? 'Hat sich hervorgetan' : ''}</small><b>${esc(t.name)}</b><span>${dienst(t)}</span>${leben(t)}${merkmale(t.merkmale)}</span>`;
   function wahl(L, S) {
@@ -276,7 +289,8 @@ export function createSurvUi(ctx) {
     if (S.getreue.length) dazu(sub('Bei dir stehen', `${S.getreue.length} von ${S.getreueMax}`), el('ul', 'blTafel hell', S.getreue.map(t => `<li>${bildnis(t.typ)}<span><b>${esc(t.name)}</b><small>${dienst(t)}, ${pz(t.hp)} Leben</small></span></li>`).join('')));
     fuss.append(taste(`btn primary blHaupt${griff < 0 ? ' off' : ''}`, griff < 0 ? 'Triff eine Wahl' : griff === NICHTS ? 'Niemanden aufnehmen' : `${esc(S.kandidaten[griff].name)} aufnehmen`, () => {
       if (griff < 0) return sfx('error'); if (griff === NICHTS) return nimm(() => U.nimmGetreuen(L, -1)); if (!voll) return nimm(() => U.nimmGetreuen(L, griff));
-      const g = griff, d = el('div', 'blTausch'); d.append(ctx.kopf('Wer geht dafür?', zuBlatt), el('p', '', `Mehr als ${zahlwort(S.getreueMax)} kannst du nicht versorgen.`)); for (const t of S.getreue) { const b = el('button', 'blWahl press', treuText(t)); b.addEventListener('click', () => { zuBlatt(); nimm(() => U.nimmGetreuen(L, g, t.nr)); }); d.append(b); } blatt(d);
+      const g = griff, d = el('div', 'blTausch'), taste0 = tauschTaste('Wähl, wer geht', nr => nimm(() => U.nimmGetreuen(L, g, nr))); d.append(ctx.kopf('Wer geht dafür?', zuBlatt), el('p', '', `Mehr als ${zahlwort(S.getreueMax)} kannst du nicht versorgen. Wer geht, kommt nicht wieder.`));
+      for (const t of S.getreue) { const b = el('button', 'blWahl press', treuText(t)); b.addEventListener('click', () => taste0.waehl(d, b, t.nr, `${t.name} geht für ${S.kandidaten[g].name}`)); d.append(b); } d.append(taste0.reihe); blatt(d);
     }));
   }
 
@@ -330,7 +344,7 @@ export function createSurvUi(ctx) {
     if (an && g.wetter) nR.innerHTML = `<small>${U.WETTER[g.wetter].name}</small>${ico(g.wetter)}`;
   }
   function update(g) {
-    if (!B.nacht || !g.regie || ++takt % 6) return; if (g.over) { if (!aus && !B.gaveUp) ctx.banner(g.winner === 0 ? 'Der Morgen graut' : 'Der Bergfried ist gefallen', g.winner === 0 ? 'gut' : 'boese'); aus = true; nZ.hidden = true; return; }
+    if (!B.nacht || !g.regie || ++takt % 6) return; if (!g.over && U.nachtLaeuft(B.nacht, g.time)) ctx.save(); if (g.over) { if (!aus && !B.gaveUp) ctx.banner(g.winner === 0 ? 'Der Morgen graut' : 'Der Bergfried ist gefallen', g.winner === 0 ? 'gut' : 'boese'); aus = true; nZ.hidden = true; return; }
     const s = g.regie.stand(g), bald = s.welle < s.von && s.naechste < 9.5 && s.naechste > 0 ? Math.ceil(s.naechste) : 0, name = ['Vorhut', 'Hauptmacht', 'Sturm', 'Nachzug'];
     const h = `${s.welle}|${bald}`; if (h !== altHud) { altHud = h; nK.innerHTML = Array.from({ length: s.von }, (_, i) => `<i class="${i < s.welle ? 'on' : ''}${i === s.welle - 1 ? ' jetzt' : ''}"></i>`).join(''); nN.textContent = bald ? `${name[s.welle]} in ${bald} s` : s.welle ? s.name : 'Stille'; nW.setAttribute('aria-label', `Welle ${s.welle} von ${s.von}`); }
     const A = $('#auftrag'); A.classList.toggle('eis', !!s.eis); A.classList.toggle('stumm', !s.boss && s.steine == null && !s.lager);   // ohne Belagerer, Steine oder Lager genügen Uhr und Wellenkerben
@@ -339,15 +353,19 @@ export function createSurvUi(ctx) {
     if (q && st[1] < 0 && !zielAlt) { zielAlt = 1; ctx.toast(`Zusatzziel verfehlt: ${q.name}`, 1800); }
     if (g.time > 6.5 && !p().surv.tipps.includes('linie') && g.linie) { p().surv.tipps.push('linie'); ctx.toast(HINWEIS.linie, 5200); }
   }
+  // Ladebildschirm: was der Kriegsherr kann (sonst der Satz aus ueberleben.js) · Kampfbeginn: ein kurzer Satz, wo der Auftrag vom Gewohnten abweicht
+  const jetzt = () => U.wegeHeute(B.nacht)[B.nacht.wahl], eigen = w => w.herr.eig.map(e => `${U.EIGENSCHAFTEN[e].name}: ${U.EIGENSCHAFTEN[e].text}`).join(' ');
+  const satz = () => (jetzt().herr ? eigen(jetzt()) : '');
+  const kurz = () => ({ fluechtlinge: 'Bring die drei Karren bis zum Morgen.', steinwacht: `Halt die Furtsteine, zusammen ${U.STEINWACHT_ZIEL} Sekunden.`, gegenstoss: 'Reiß drüben ihr Lager nieder.' }[jetzt().art] || '');
   // Was im Pausenblatt steht: Regel des Gegners, Wetter, Zusatzziel
   function pause(g) {
-    const L = B.nacht, s = g.regie.stand(g), w = U.wegeHeute(L)[L.wahl], l = []; if (w.boss) l.push(['knochen', U.BELAGERER[w.boss].name, U.BELAGERER[w.boss].regel]); else l.push([WEG[w.art][0], w.herr ? w.herr.name : U.ARTEN[w.art].name, w.herr ? w.herr.eig.map(e => U.EIGENSCHAFTEN[e].name).join(', ') : U.ARTEN[w.art].text]);
+    const L = B.nacht, s = g.regie.stand(g), w = U.wegeHeute(L)[L.wahl], l = []; if (w.boss) l.push(['knochen', U.BELAGERER[w.boss].name, U.BELAGERER[w.boss].regel]); else l.push([WEG[w.art][0], w.herr ? w.herr.name : U.ARTEN[w.art].name, w.herr ? eigen(w) : U.ARTEN[w.art].text]);
     if (g.wetter) l.push([g.wetter, U.WETTER[g.wetter].name, U.WETTER[g.wetter].text]); if (s.ziel) l.push([s.ziel.stand[1] < 0 ? 'zu' : 'ziel', s.ziel.name, `${punkt(s.ziel.text)}${s.ziel.stand[1] < 0 ? ' Verfehlt.' : s.ziel.stand[0] ? ` Bisher ${s.ziel.stand[0]}.` : ''}`]);
     return el('ul', 'blPause', l.map(([z, a, t]) => `<li>${ico(z)}<span><b>${a}.</b> ${punkt(t)}</span></li>`).join(''));
   }
   function onEvent(ev) {
     if (!B.nacht) return false;
-    if (ev.t === 'wave') { sfx(ev.boss ? 'horn' : 'wake'); ctx.banner(ev.name, 'boese'); return true; }
+    if (ev.t === 'wave') { sfx(ev.boss ? 'horn' : 'wake'); ctx.banner(ev.name, 'boese'); if (ev.boss) { const w = jetzt(); ctx.toast(w.boss ? U.BELAGERER[w.boss].regel : w.herr.eig.map(e => U.EIGENSCHAFTEN[e].name).join(', '), 3600); } return true; }
     if (ev.t === 'getreufall') { const t = B.nacht.getreue.find(q => q.nr === ev.nr); sfx('held_tod'); ctx.toast(`${t ? t.name : 'Ein Getreuer'} ist gefallen.`, 2600); return true; }
     if (ev.t === 'glocke') { sfx('horn'); return true; }
     if (ev.t === 'falle') { sfx('heavy'); return true; }
@@ -355,5 +373,5 @@ export function createSurvUi(ctx) {
     if (ev.t === 'phase') { if (ev.herr) ctx.toast('Der Kriegsherr ist gefallen.', 2200); else if (ev.belagerer) ctx.toast('Der Belagerer ist gefallen. Sein Heer wankt.', 2600); else if (ev.eis) ctx.toast('Sein Eispanzer wächst nach. Wucht und Magie brechen ihn.', 2400); return false; }
     return ev.t === 'poison' || ev.t === 'brand';
   }
-  return { sheet, morgen, onEvent, start, update, pause, open: () => U.wartend(p(), ctx.today()), offen: () => !seite.hidden };
+  return { sheet, morgen, onEvent, start, update, pause, satz, kurz, open: () => U.wartend(p(), ctx.today()), offen: () => !seite.hidden };
 }

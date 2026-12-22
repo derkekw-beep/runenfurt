@@ -4,7 +4,7 @@
 //
 // Schnittstelle für die Oberfläche (L = Laufstand, reines JSON; p = Profil):
 //   laufVon(p, tag)                der gespeicherte Lauf oder null (tag: der Lauf der Tagesbelagerung)
-//   unterbrochen(L)                nach dem Laden oder Abbrechen, wenn L.phase === 'nacht': erstes Mal zurück ins Lager, zweites Mal ist der Lauf aus
+//   unterbrochen(L, knopf)         nach dem Laden oder Abbrechen, wenn L.phase === 'nacht': zurück ins Lager, oder der Lauf ist aus (siehe ABBRUCH)
 //   neuerLauf(p, { grad, feldherr, keim, tag })   Aufbruch; liegt danach in p.surv.lauf (tag: Datum, in p.surv.tagLauf; null, wenn der Versuch des Tages vertan ist)
 //   gradOffen(p) · tagStand(p, tag) · tagJetzt(p, heute)   höchster wählbarer Grad · Stand der Tagesbelagerung · welche gerade gilt
 //   lagerStand(L)                  alles, was das Lager zeigt: { nacht, vorraete, mauern, wege, karte, waren, plaetze, deck, getreue, relikte, beute,
@@ -97,7 +97,7 @@ function erzeugeWeg(L, n, k, art, A) {
   for (let i = 0, k = n < 3 ? 0 : n < 6 ? (r() < 0.6 ? 1 : 0) : n < 10 ? 1 : 2; i < k; i++) weg.w[i ? 1 : 2].push(['x1', i ? 1 - seite : seite, 40]);
   if (boss && L.grad >= 4) weg.w.push(teile(v('h', 2, v3), S * 0.36, i => 1 - i));
   if (boss) { weg.boss = A.belagerer; weg.eig = L.grad >= 1 ? [wahl(r, EIGEN_IDS.filter(e => !['tarnung', 'hetzer', 'rufer', 'schildherr', 'erdstoss'].includes(e) && !(A.belagerer === 'geschuetz' && ['rasend', 'dornen', 'gift', 'eishauch'].includes(e)) && !(A.belagerer === 'jarl' && e === 'eishauch')))] : []; }
-  if (art === 'kriegsherr') { /* derselbe Name kommt frühestens nach acht Nächten wieder */ const eig = [], V = VOELKER[A.volk]; while (eig.length < (L.grad >= 1 ? 3 : 2)) { const e = wahl(r, EIGEN_IDS); if (!eig.includes(e)) eig.push(e); } r(); weg.herr = { name: V.herren[(hash(`${L.keim}|${A.volk}|herr`) + n) % V.herren.length], unit: wahl(r, V.fuehrer), eig, br: seite }; }
+  if (art === 'kriegsherr') { /* derselbe Name kommt frühestens nach acht Nächten wieder */ const eig = [], V = VOELKER[A.volk]; while (eig.length < (L.grad >= 1 ? 3 : 2)) { const e = wahl(r, EIGEN_IDS); if (!eig.includes(e)) eig.push(e); } r(); r(); const [name, unit] = V.herren[(hash(`${L.keim}|${A.volk}|herr`) + n) % V.herren.length]; weg.herr = { name, unit, eig, br: seite }; }
   const z = Object.keys(ZIELE).filter(id => id !== 'bau' && id !== 'getreue' && id !== 'zauber' && ZIELE[id].geht({ bauten: [], getreue: [], deck: [] }, weg)), offen = [...z, 'bau', 'getreue', 'zauber'];
   weg.ziele = [wahl(r, offen), wahl(r, offen), wahl(r, z)];   // das erste, das zum Lager passt, gilt (zielVon)
   return weg;
@@ -143,19 +143,20 @@ const NAMEN = {
   mensch: ['Wenzel', 'Hagen', 'Dietmar', 'Rurik', 'Konstantin', 'Albrecht', 'Lorenz', 'Matthis', 'Veit', 'Gernot', 'Ruprecht', 'Jost', 'Tilman', 'Bertram', 'Kuno', 'Eckart', 'Falk', 'Leonhard'],
   frau: ['Adelheid', 'Mechthild', 'Runa', 'Irmgard', 'Tilda', 'Hedwig', 'Gerlinde', 'Sunna', 'Walburga', 'Elsbeth', 'Kunigunde', 'Britta', 'Frieda', 'Marta', 'Oda', 'Wiebke'],
   nord: ['Asgeir', 'Bjarne', 'Halvar', 'Ketil', 'Orm', 'Sigurd', 'Thorleif', 'Vidar', 'Yngvar', 'Snorre', 'Leif', 'Grettir', 'Hakon', 'Skjold', 'Arvid'],
-  goblin: ['Snik', 'Grottel', 'Fizz', 'Morg', 'Quietsch', 'Zahnlos', 'Pocke', 'Rübe', 'Knarz', 'Schieler', 'Dreck', 'Nagel', 'Wurst', 'Kniff', 'Spucker'],
-  tot: ['Der Alte Kaspar', 'Rippe', 'Schwester Asche', 'Namenlos', 'Klapper', 'Der Dritte von links', 'Bleiche Berta', 'Hohlwang', 'Kreide', 'Der Küster', 'Moder', 'Graf Nirgendwo'],
+  goblin: ['Snik', 'Grottel', 'Splint', 'Morg', 'Schorf', 'Zahnlos', 'Pocke', 'Galgen', 'Knarz', 'Schieler', 'Dreck', 'Nagel', 'Krätze', 'Kniff', 'Spucker'],
+  tot: ['Der Alte Kaspar', 'Rippe', 'Schwester Asche', 'Namenlos', 'Klapper', 'Der Ungezählte', 'Berta Kalkhand', 'Hohlwang', 'Kreide', 'Der Küster', 'Moder', 'Vogt Niemand'],
   stein: ['Brocken', 'Alter Grimm', 'Der Stumme', 'Mühlstein', 'Granit', 'Findling', 'Klotz', 'Schwelle'],
   tier: ['Aschzahn', 'Rauch', 'Krähenfuß', 'Schwinge', 'Der Beißer', 'Glut', 'Nebel', 'Räudig'],
 };
-const FRAUEN = new Set(['bolzenschuetzin', 'bundschuetzin', 'klingentaenzerin', 'feldheilerin', 'sternschuetzin', 'wegelagerin', 'falterhueterin', 'weitschuetzin', 'wurzelmutter', 'fluchweberin', 'steinwerferin']);
+const FRAUEN = new Set(['bolzenschuetzin', 'bundschuetzin', 'klingentaenzerin', 'feldheilerin', 'sternschuetzin', 'falterhueterin', 'runenhuene', 'weitschuetzin', 'wurzelmutter', 'fluchweberin', 'steinwerferin']);
 const GOBLINS = new Set(['wicht', 'dornwerfer', 'blasrohrwicht', 'astriese', 'stelzenkessel', 'knallfrosch', 'pulverwicht', 'segelwicht', 'rankenreiterin', 'zitterling']), TIERE = new Set(['keiler', 'nachtfalter', 'glutfalke']);
 const NORD = new Set(['raeuber', 'sturmbruder', 'wueterich', 'sichelwerfer', 'hornbulle', 'torknacker', 'trommelschlaeger', 'panzerbaer', 'steinhueter']);
 export function namensArt(unit) {
   const m = (UNITS[unit] || {}).model || unit, a = ruestungVon(unit);
   return FRAUEN.has(unit) || FRAUEN.has(m) ? 'frau' : TIERE.has(m) ? 'tier' : GOBLINS.has(m) ? 'goblin' : NORD.has(m) ? 'nord' : a === 'knochen' || a === 'geist' ? 'tot' : a === 'stein' ? 'stein' : UNITS[unit].air ? 'tier' : 'mensch';
 }
-function neuerName(L, r, unit) { const weg = new Set([...L.getreue, ...L.gefallene].map(t => t.name)), l = NAMEN[namensArt(unit)], frei = l.filter(n => !weg.has(n)); return frei.length ? wahl(r, frei) : `${wahl(r, l)} der Jüngere`; }
+function neuerName(L, r, unit, auch = []) { const weg = new Set([...L.getreue, ...L.gefallene, ...(L.beute || []), ...auch].map(t => t.name)),   // auch: wer in derselben Auswahl steht
+    l = NAMEN[namensArt(unit)], frei = l.filter(n => !weg.has(n)); return frei.length ? wahl(r, frei) : `${wahl(r, l)} der Jüngere`; }
 // Wer als Getreuer taugt: Fußvolk und Flieger mit eigenem Schlag; keine Geschosse auf Beinen, keine Winzlinge
 export const taugt = unit => { const u = UNITS[unit]; return !!u && !u.building && !u.tower && !u.kamikaze && !u.hero && u.dmg > 0 && u.hp >= 60; };
 function neuesMerkmal(r, hat, { gut = true, spur = {} } = {}) {
@@ -186,7 +187,7 @@ export function neuerLauf(p, { grad = 0, feldherr = '', keim = 1, tag = '' } = {
   const h = hash('belagerung' + tag);
   const L = {
     v: 1, id: tag || `${(keim >>> 0).toString(36)}`, keim: tag ? h || 1 : keim >>> 0 || 1, tag, grad: tag ? 2 : clamp(Math.floor(grad) || 0, 0, gradOffen(p)), feldherr: FELDHERREN[feldherr] ? feldherr : 'konrad',
-    turm: !tag && TOWER_IDS.includes(p.towerSel) ? p.towerSel : DEFAULT_TOWER, nacht: 1, phase: 'lager', wahl: -1, pfad: [], versuche: 0, druck: 0, endlos: false, gewonnen: false, ende: '', soeldner: false,
+    turm: !tag && TOWER_IDS.includes(p.towerSel) ? p.towerSel : DEFAULT_TOWER, nacht: 1, phase: 'lager', wahl: -1, pfad: [], versuche: 0, laeuft: false, abend: false, druck: 0, endlos: false, gewonnen: false, ende: '', soeldner: false,
     vorraete: 30, gekauft: {}, mauer: {}, zweige: {}, deck: [], pool: [], runen: [], formen: [], stufen: {}, kraefte: {}, relikte: [], bauten: [null, null, null, null], getreue: [], gefallene: [], nr: 1,
     beute: null, kandidaten: null, bericht: null, punkte: 0, stat: { besiegt: 0, eigene: 0, herren: 0, belagerer: 0, ziele: 0, karten: 0, zeit: 0, tuerme: 0 }, gezaehlt: false,
   };
@@ -320,7 +321,7 @@ export function lagerStand(L) {
     getreue: L.getreue.map(t => ({ ...t, einheit: einheitName(t.typ), rangName: RANG.name[t.rang], merkmale: t.mk.map(m => ({ id: m, ...MERKMALE[m], an: undefined })) })), getreueMax: getreueMax(L), gefallene: L.gefallene,
     relikte: L.relikte.map(id => ({ id, name: RELIKTE[id].name, gut: RELIKTE[id].gut, schlecht: RELIKTE[id].schlecht })),
     beute: L.beute ? L.beute.map(b => ({ ...b, ...beuteText(b) })) : null, kandidaten: L.kandidaten ? L.kandidaten.map(k => ({ ...k, einheit: einheitName(k.typ), rangName: RANG.name[k.rang || 0], merkmale: k.mk.map(m => ({ id: m, name: MERKMALE[m].name, text: MERKMALE[m].text, gut: MERKMALE[m].gut })) })) : null,
-    abgebrochen: L.versuche > 0, hindernis: hindernis(L),
+    abbruchFrei: abbruchFrei(L), hindernis: hindernis(L),
   };
 }
 export function waehleWeg(L, k) {
@@ -347,16 +348,24 @@ export function aufstellung(L) {
 export const KRAFT = 1.35;   // Kraftfluss einer Nacht (Vielfaches des gewöhnlichen)
 export function beginne(L) {
   if (!L || hindernis(L)) return null;
-  L.versuche++; L.phase = 'nacht';
-  if (L.versuche === 1) { // Rechnungen des Abends, nur beim ersten Versuch
+  L.phase = 'nacht'; L.laeuft = false;
+  if (!L.abend) { // Rechnungen des Abends, nur beim ersten Versuch
+    L.abend = true;
     L.soeldner = L.relikte.includes('soeldner') && L.vorraete >= 4; if (L.soeldner) L.vorraete -= 4;
     if (L.relikte.includes('schuldschein')) { if (L.vorraete >= 5) L.vorraete -= 5; else L.mauer.berg = Math.max(1, L.mauer.berg - 300); }
   }
   return aufstellung(L);
 }
-export function unterbrochen(L) {
+// Wer eine Nacht mittendrin verlässt, beginnt sie von vorn. Der Knopf im Pausenblatt wiegt schwer: Beim zweiten Mal ist sie verloren. Schließt das Telefon die App,
+// zählt das halb und nur, wenn der Kampf schon läuft (nachtLaeuft): Dafür kann niemand etwas, aber umsonst wäre es ein Ausweg aus jeder verlorenen Nacht.
+const ABBRUCH = 4;
+export const nachtLaeuft = (L, zeit) => L.phase === 'nacht' && !L.laeuft && zeit > 10 && (L.laeuft = true);   // true genau einmal: dann speichern
+export const abbruchFrei = L => ABBRUCH - L.versuche;   // bis 2: Der nächste Druck auf den Knopf beendet den Lauf, bei 1 auch die nächste Unterbrechung
+export const vorbei = L => L.phase === 'ende' || (L.phase === 'nacht' && L.laeuft && abbruchFrei(L) <= 1);   // zu Ende, auch wenn noch niemand im Lager nachgesehen hat
+export function unterbrochen(L, knopf = false) {
   if (L.phase !== 'nacht') return 'nichts';
-  if (L.versuche >= 2) { ende(L, 'verlassen'); return 'verloren'; }
+  L.versuche += knopf ? 2 : L.laeuft ? 1 : 0; L.laeuft = false;
+  if (L.versuche >= ABBRUCH) { ende(L, 'verlassen'); return 'verloren'; }
   L.phase = 'lager'; return 'lager';
 }
 function ende(L, wie) { L.phase = 'ende'; L.ende = wie; L.wahl = -1; L.beute = L.kandidaten = null; }
@@ -370,7 +379,7 @@ function heileGetreue(L, teil, bericht) {
 }
 const leererBericht = (L, weg) => ({ nacht: L.nacht, art: weg.art, name: weg.boss ? BELAGERER[weg.boss].name : weg.herr ? weg.herr.name : ARTEN[weg.art].name, sieg: true, dauer: 0, lohn: [], vorraete: 0, ziel: null, mauer: { vor: { ...L.mauer }, nach: null }, bauten: [], gefallen: [], befoerdert: [], merkmale: [], geheilt: [], besiegt: 0, notiz: [], ende: '', punkte: 0 });
 function weiter(L, weg, b) { // in den nächsten Morgen
-  b.mauer.nach = { ...L.mauer }; b.vorraete = L.vorraete; L.versuche = 0; L.wahl = -1; L.bericht = b;
+  b.mauer.nach = { ...L.mauer }; b.vorraete = L.vorraete; L.versuche = 0; L.laeuft = L.abend = false; L.wahl = -1; L.bericht = b;
   const letzte = !L.endlos && L.nacht >= naechteVon(L);
   if (ORT(L.nacht) === 3 || L.nacht > NAECHTE && !L.endlos) L.pfad = []; else L.pfad.push(weg.k);
   if (letzte) { L.gewonnen = true; L.punkte += 500; b.ende = 'sieg'; ende(L, 'sieg'); L.nacht++; return; }
@@ -417,8 +426,8 @@ export function nachNacht(L, g) {
   L.beute = sorte ? wuerfleBeute(L, sorte) : null;
   // Wer sich hervorgetan hat, bietet sich an: Dienstgrad vor Zahl der Bezwungenen
   const kand = g.ents.filter(e => e.side === 0 && e.kind === 'unit' && e.hp > 0 && !e.getreu && !e.gerufen && !e.clone && !e.wieder && taugt(e.type) && ((e.rank || 0) > 0 || (e.siege || 0) > 0)).sort((x, y) => (y.rank || 0) - (x.rank || 0) || (y.siege || 0) - (x.siege || 0)), arten = new Set(), l = [];
-  for (const e of kand) { if (l.length >= 2 || arten.has(e.type)) continue; arten.add(e.type); const m = r() < 0.7 ? neuesMerkmal(r, [], { gut: r() < 0.7, spur: { luft: e.nLuft || 0, riese: e.nRiese || 0, fern: istFern(e.type) } }) : ''; l.push({ typ: e.type, name: neuerName(L, r, e.type), rang: Math.min(3, e.rank || 0), xp: Math.round((e.xp || 0) * 10) / 10, siege: e.siege || 0, hp: Math.round(clamp(e.hp / e.maxHp, 0.1, 1) * 100) / 100, mk: m ? [m] : [] }); }
-  if (b.rekrut) { const typ = wahl(r, REKRUTEN); l.unshift({ typ, name: neuerName(L, r, typ), rang: 0, xp: 0, siege: 0, hp: 1, mk: [neuesMerkmal(r, [], { gut: r() < 0.75, spur: { fern: istFern(typ) } })], rekrut: true }); }
+  for (const e of kand) { if (l.length >= 2 || arten.has(e.type)) continue; arten.add(e.type); const m = r() < 0.7 ? neuesMerkmal(r, [], { gut: r() < 0.7, spur: { luft: e.nLuft || 0, riese: e.nRiese || 0, fern: istFern(e.type) } }) : ''; l.push({ typ: e.type, name: neuerName(L, r, e.type, l), rang: Math.min(3, e.rank || 0), xp: Math.round((e.xp || 0) * 10) / 10, siege: e.siege || 0, hp: Math.round(clamp(e.hp / e.maxHp, 0.1, 1) * 100) / 100, mk: m ? [m] : [] }); }
+  if (b.rekrut) { const typ = wahl(r, REKRUTEN); l.unshift({ typ, name: neuerName(L, r, typ, l), rang: 0, xp: 0, siege: 0, hp: 1, mk: [neuesMerkmal(r, [], { gut: r() < 0.75, spur: { fern: istFern(typ) } })], rekrut: true }); }
   L.kandidaten = l.length ? l : null;
   heileGetreue(L, 0.25 + (L.bauten.some(q => q && q.art === 'lazarett') ? 0.25 : 0), b);
   weiter(L, weg, b); return b;
@@ -432,7 +441,7 @@ export function ausharren(L) {
 // ---- Meilensteine: einmalige Belohnungen nach Nächten und Graden. alt: Welle, altG: Gefahrenstufe der früheren Fassung – wer die Belohnung dort schon geholt hat,
 // bekommt sie nicht noch einmal; wer sie dort verdient, aber nicht geholt hat, kann sie noch abholen. Die Werte schreibt progress.js gut.
 export const MEILEN = [
-  { id: 'n2', nacht: 2, alt: 5, t: 'gold', n: 150 }, { id: 'n4', nacht: 4, alt: 10, t: 'lucky', s: 2 }, { id: 'n6', nacht: 6, alt: 15, t: 'gems', n: 10 }, { id: 'n8', nacht: 8, alt: 20, t: 'jk', r: 'selten', n: 6, grow: true },
+  { id: 'n2', nacht: 2, alt: 5, t: 'gold', n: 100, grow: true }, { id: 'n4', nacht: 4, alt: 10, t: 'lucky', s: 2 }, { id: 'n6', nacht: 6, alt: 15, t: 'gems', n: 10 }, { id: 'n8', nacht: 8, alt: 20, t: 'jk', r: 'selten', n: 6, grow: true },
   { id: 'n10', nacht: 10, alt: 25, t: 'hero', n: 20 }, { id: 'n12', nacht: 12, alt: 30, t: 'runebox' }, { id: 'g0', grad: 0, alt: 35, t: 'lucky', s: 3 }, { id: 'g1', grad: 1, alt: 40, t: 'gems', n: 15, wild: 1 },
   { id: 'g2', grad: 2, altG: 1, t: 'gold', crate: 4 }, { id: 'g3', grad: 3, altG: 2, t: 'lucky', s: 2 }, { id: 'g4', grad: 4, altG: 3, t: 'gems', n: 15 }, { id: 'g5', grad: 5, alt: 50, t: 'hero', n: 40 },
   { id: 'g6', grad: 6, altG: 4, t: 'lucky', s: 4 }, { id: 'g7', grad: 7, altG: 5, t: 'hero', n: 30 }, { id: 'g8', grad: 8, alt: 60, t: 'lucky', s: 5 }, { id: 'g9', grad: 9, t: 'jk', r: 'episch', n: 4, grow: true }, { id: 'g10', grad: 10, t: 'runebox', wild: 2 },
@@ -492,7 +501,7 @@ export function laden(d) {
   const phase = ['lager', 'nacht', 'ende'].includes(d.phase) ? d.phase : null; if (!phase) return null;
   const L = {
     v: 1, id: text(d.id, 16) || '1', keim: d.keim >>> 0 || 1, tag: datum(d.tag), grad: ganz(d.grad, 0, GRAD_MAX), feldherr: Object.hasOwn(FELDHERREN, d.feldherr) ? d.feldherr : 'konrad', turm: TOWER_IDS.includes(d.turm) ? d.turm : DEFAULT_TOWER, nacht: ganz(d.nacht, 1, 999), phase, wahl: -1, pfad: [],
-    versuche: ganz(d.versuche, 0, 2), druck: zahl(d.druck, 0, 0.5), endlos: !!d.endlos, gewonnen: !!d.gewonnen, ende: phase === 'ende' ? text(d.ende, 12) || 'gefallen' : '', soeldner: !!d.soeldner, vorraete: ganz(d.vorraete, 0, 9999), gekauft: {}, mauer: {}, zweige: {}, deck,
+    versuche: ganz(d.versuche, 0, ABBRUCH), laeuft: !!d.laeuft, abend: !!d.abend, druck: zahl(d.druck, 0, 0.5), endlos: !!d.endlos, gewonnen: !!d.gewonnen, ende: phase === 'ende' ? text(d.ende, 12) || 'gefallen' : '', soeldner: !!d.soeldner, vorraete: ganz(d.vorraete, 0, 9999), gekauft: {}, mauer: {}, zweige: {}, deck,
     pool: [...new Set(liste(d.pool).filter(id => karteDa(id) && brauchbar(id)))], runen: liste(d.runen).filter(id => Object.hasOwn(RUNES, id)), formen: liste(d.formen).filter(id => HERO_FORM_IDS.includes(id)), stufen: {}, kraefte: {}, relikte: [...new Set(liste(d.relikte).filter(id => RELIKT_IDS.includes(id)))],
     bauten: [0, 1, 2, 3].map(i => { const b = objekt(liste(d.bauten)[i]); return BAU_IDS.includes(b.art) ? { art: b.art, hp: zahl(b.hp, 0.01, 1, 1), seit: ganz(b.seit, 1, 999), preis: ganz(b.preis, 0, 99) } : null; }), getreue: [], gefallene: [], nr: 1, beute: null, kandidaten: null, bericht: null, punkte: ganz(d.punkte, 0, 9999999),
     stat: Object.fromEntries(['besiegt', 'eigene', 'herren', 'belagerer', 'ziele', 'karten', 'zeit', 'tuerme'].map(k => [k, ganz(objekt(d.stat)[k], 0, 9999999)])), gezaehlt: !!d.gezaehlt,
@@ -516,14 +525,21 @@ export function laden(d) {
   return L;
 }
 // Alles unter profile.surv. best, got, runs, danger, dgot, high und top stammen aus der früheren Fassung (Wellen und Gefahrenstufen): best, danger und runs bleiben
-// als Nachweis erreichter Meilensteine, got und dgot werden in hol übertragen.
+// als Nachweis erreichter Meilensteine, got und dgot werden in hol übertragen, die alte Bestenliste (top, high) steht in alt weiter. Eine verdiente, nicht geholte
+// Tagesbelohnung (daily) legt progress.js beim ersten Laden als Truhe ins Lager.
+export const altTag = raw => { const d = objekt(objekt(raw).daily); return ganz(d.wave, 0, 9999) >= 10 && !d.got; };
+function altLaden(d) {
+  const a = objekt(d.alt), top = liste(a.top || d.top).map(q => { q = objekt(q); return { punkte: ganz(q.punkte ?? q.score, 0, 99999999), welle: ganz(q.welle ?? q.wave, 0, 9999), gefahr: ganz(q.gefahr ?? q.danger, 0, 5) }; }).filter(q => q.welle > 0).slice(0, 8);
+  const punkte = Math.max(ganz(a.punkte ?? d.high, 0, 99999999), ...top.map(q => q.punkte)), welle = Math.max(ganz(d.best, 0, 9999), ...top.map(q => q.welle));
+  return welle > 0 ? { welle, punkte, top } : null;
+}
 export function survLoad(raw) {
   const d = objekt(raw), hol = new Set(liste(d.hol).filter(id => MEILEN.some(m => m.id === id)));
   for (const m of MEILEN) if ((m.alt && liste(d.got).includes(m.alt)) || (m.altG && liste(d.dgot).includes(m.altG))) hol.add(m.id);
   const t = objekt(d.tag), sieg = ganz(d.sieg, -1, GRAD_MAX, -1);
   const zeile = q => { q = objekt(q); return { id: text(q.id, 16), keim: ganz(q.keim, 0, 4294967295), punkte: ganz(q.punkte, 0, 99999999), nacht: ganz(q.nacht, 0, 999), grad: ganz(q.grad, 0, GRAD_MAX), sieg: !!q.sieg, tag: datum(q.tag), feldherr: Object.hasOwn(FELDHERREN, q.feldherr) ? q.feldherr : 'konrad', wann: ganz(q.wann, 0, 9e15), tafel: liste(q.tafel).filter(f => f && einheitDa(f.typ)).slice(0, 8).map(f => ({ name: text(f.name, 32), typ: f.typ, rang: ganz(f.rang, 0, 3), siege: ganz(f.siege, 0, 9999), nacht: ganz(f.nacht, 0, 999), von: text(f.von, 40) })) }; };
   return {
-    best: ganz(d.best, 0, 9999), danger: ganz(d.danger, 0, 5), runs: ganz(d.runs, 0, 999999), hol: [...hol], nacht: ganz(d.nacht, 0, 999), sieg, grad: ganz(Math.max(sieg + 1, Number.isFinite(d.grad) ? d.grad : 0), 0, GRAD_MAX), punkte: ganz(d.punkte, 0, 99999999),
+    best: ganz(d.best, 0, 9999), danger: ganz(d.danger, 0, 5), runs: ganz(d.runs, 0, 999999), alt: altLaden(d), hol: [...hol], nacht: ganz(d.nacht, 0, 999), sieg, grad: ganz(Math.max(sieg + 1, Number.isFinite(d.grad) ? d.grad : 0), 0, GRAD_MAX), punkte: ganz(d.punkte, 0, 99999999),
     liste: liste(d.liste).map(zeile).filter(q => q.nacht > 0 || q.punkte > 0).sort((a, b) => b.punkte - a.punkte).slice(0, TOP_LAEUFE), feldherr: Object.hasOwn(FELDHERREN, d.feldherr) ? d.feldherr : '',
     tipps: [...new Set(liste(d.tipps).filter(q => typeof q === 'string' && q.length < 16))].slice(0, 40),   // einmalige Hinweise, die schon zu lesen waren
     tag: datum(t.tag) ? { tag: t.tag, punkte: ganz(t.punkte, 0, 99999999), nacht: ganz(t.nacht, 0, 999), los: !!t.los, geholt: !!t.geholt } : null, lauf: laden({ ...objekt(d.lauf), tag: '' }), tagLauf: datum(objekt(d.tagLauf).tag) ? laden(d.tagLauf) : null,

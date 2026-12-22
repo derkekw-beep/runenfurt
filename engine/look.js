@@ -165,7 +165,8 @@ export function createLook(canvas, opt = {}) {
   });
   const grund = new THREE.Mesh(new THREE.PlaneGeometry(BODEN_B, BODEN_H), boden); grund.rotation.x = -Math.PI / 2; grund.position.set(W / 2, 0, H / 2); grund.renderOrder = 0; grund.frustumCulled = false; world.add(grund);
 
-  // Nebelschwaden: ein Schleier über Feld und Figuren, der langsam zieht
+  // Nebelschwaden, die langsam ziehen: dicht am Boden, unter Figuren, Türmen und Warnkreisen – was man für eine Entscheidung braucht, bleibt lesbar.
+  // Darüber nur ein dünner Schleier, in dem alles ein wenig versinkt.
   let wetter = '', geladen = -1;
   const dunst = new THREE.Mesh(grund.geometry, new THREE.ShaderMaterial({ uniforms: { uTime: boden.uniforms.uTime, uDicht: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false,
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -175,7 +176,9 @@ export function createLook(canvas, opt = {}) {
       ${FB}
       void main(){ vec2 p = vP * vec2(0.16, 0.24) + vec2(uTime * 0.03, 0.0); float w = fb(p * 0.8 + 7.0), n = fb(p + vec2(w * 1.3, w * 0.8 - uTime * 0.012));
         gl_FragColor = vec4(mix(vec3(0.13, 0.155, 0.165), vec3(0.27, 0.30, 0.31), n), smoothstep(0.24, 0.72, n) * uDicht); }` }));
-  dunst.rotation.copy(grund.rotation); dunst.position.set(W / 2, 0.02, H / 2); dunst.renderOrder = 6100; dunst.frustumCulled = false; dunst.visible = false; world.add(dunst);
+  const schleier = new THREE.Mesh(grund.geometry, new THREE.ShaderMaterial({ uniforms: { uTime: boden.uniforms.uTime, uDicht: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: dunst.material.vertexShader,
+    fragmentShader: dunst.material.fragmentShader.replace('i < 5', 'i < 2').replace('smoothstep(0.24, 0.72, n)', 'smoothstep(0.12, 0.62, n)') }));   // deckt den ganzen Schirm: zwei Lagen Rauschen genügen
+  for (const [m, rang] of [[dunst, 8], [schleier, 6100]]) { m.rotation.copy(grund.rotation); m.position.set(W / 2, 0.02, H / 2); m.renderOrder = rang; m.frustumCulled = false; m.visible = false; world.add(m); }
 
   const L = new THREE.TextureLoader(), nr = i => String(i + 1).padStart(2, '0');
   function ladeBoden(i) {
@@ -191,7 +194,7 @@ export function createLook(canvas, opt = {}) {
   function buildArena() {
     if (motes) { scene.remove(motes.pts); motes.pts.geometry.dispose(); motes.pts.material.dispose(); motes = null; }
     stormT = 4; flashT = 0; const w = WETTER[wetter] || null, ton = (w && w.ton) || [1, 1, 1]; A = { ...(ARENEN[arenaIdx] || ARENEN[0]), ...w };
-    boden.uniforms.uTon.value.set(...ton); boden.uniforms.uEis.value = (w && w.eis) || 0; dunst.material.uniforms.uDicht.value = (w && w.dunst) || 0; dunst.visible = !!(w && w.dunst);
+    boden.uniforms.uTon.value.set(...ton); boden.uniforms.uEis.value = (w && w.eis) || 0; const D = (w && w.dunst) || 0; dunst.material.uniforms.uDicht.value = D; schleier.material.uniforms.uDicht.value = D * 0.3; dunst.visible = schleier.visible = D > 0;
     lightTint.set(A.figuren || '#ffffff'); lightTint.r *= ton[0]; lightTint.g *= ton[1]; lightTint.b *= ton[2]; shadowTint.set(...(A.schatten || [0.42, 0.45, 0.52])); bg.set(A.rand || '#0c0d0a');
     const u = boden.uniforms; u.uSchaum.value.set(A.schaum || '#9fb0a8'); u.uZug.value = A.zug ?? 0.5; u.uGlut.value = A.glut || 0; u.uHell.value = A.hell || 1;
     let seed = 7 + arenaIdx * 13; const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);

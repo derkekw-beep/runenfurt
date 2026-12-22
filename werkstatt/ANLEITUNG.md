@@ -27,7 +27,7 @@ Datei `karten/<kartenid>.py` mit `szene() → dict(...)` (Beispiele: `karten/wur
 - Stimmung wechseln (`gruft wald burg glut frost gift nacht sturm sonne`), passende Kulissen über `extra`.
 
 ## Ansehen und prüfen (Pflicht)
-`./zeig.sh figur <id>` → `$AUS/<id>.png`: oben vier Haltungen groß, unten 8 Richtungen in Spielgröße mit Feldlinien. `./zeig.sh karte <kartenid>` → `$AUS/k_<id>.webp`. Aufruf mit Bash-`timeout` 600000 (es gibt eine Warteschlange, höchstens drei laufen gleichzeitig). Mehrere Namen in einem Aufruf sind besser als viele Aufrufe. `POSEN=die:1,walk:.6,idle:0,strike:.2` zeigt andere Haltungen, `WINKEL=60` andere Blickwinkel, `PX=300` geht schneller.
+`./zeig.sh figur <id>` → `$AUS/<id>.png`: oben vier Haltungen groß, unten 8 Richtungen in Spielgröße mit Feldlinien. `./zeig.sh karte <kartenid>` → `$AUS/k_<id>.webp`. Aufruf mit Bash-`timeout` 600000 (es gibt eine Warteschlange, höchstens zwei laufen gleichzeitig). Mehrere Namen in einem Aufruf sind besser als viele Aufrufe. `POSEN=die:1,walk:.6,idle:0,strike:.2` zeigt andere Haltungen, `WINKEL=60` andere Blickwinkel, `PX=300` geht schneller.
 Bild mit dem Read-Werkzeug ansehen und streng urteilen:
 1. Erkennt man die Figur in der unteren Reihe sofort? Unterscheidet sie sich von den anderen?
 2. Steht sie auf dem Boden, greifen die Hände die Waffe, durchdringt nichts sichtbar (Kleidung/Körper/Waffe), ist nichts nackt oder löchrig?

@@ -1,7 +1,7 @@
 /* Karten: das eigene Heer, die Sammlung, das Kartenblatt, das Aufwerten und die Truhen */
 
 /* ---- Karten allgemein: Name füllt das Schild je nach Länge ---- */
-.card .name { font-size: min(12.6cqw, calc(160cqw / var(--n, 12))); }
+.card .name { font-size: min(12.6cqw, calc(184cqw / var(--n, 12))); }
 .card .runeMark, .card .runeMark.off { left: 5.5%; min-width: 0; width: 15cqw; height: 18cqw; padding: 3cqw 0 0; background: linear-gradient(to top, #6a49ae calc(var(--f, 1) * 100%), #211d2b 0); } .card .runeMark i { display: none; }
 .card .runeMark::before, .card .runeMark.off::before { content: ''; width: 9.5cqw; height: 11cqw; background: #efe5ff; -webkit-mask: var(--zk) center / contain no-repeat; mask: var(--zk) center / contain no-repeat; --zk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M14 3h5v42h-5zM19 5l15 10v5.500L19 11zM19 18l15 10v5.500L19 24z'/%3E%3C/svg%3E"); } .card .runeMark.off::before { background: #a093bd; }
 

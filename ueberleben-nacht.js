@@ -16,7 +16,7 @@ export const wahl = (r, l) => l[Math.floor(r() * l.length)];
 // Name einer Einheit: eigener Eintrag oder die Karte, die sie allein bringt
 const KARTENNAME = new Map(); for (const id in CARDS) { const c = CARDS[id]; if (c.unit && (c.count || 1) === 1 && !c.mix && !KARTENNAME.has(c.unit)) KARTENNAME.set(c.unit, c.name); }
 // Mehrzahl, wo sie vom Kartennamen abweicht: [Einheit]: Endung oder ganzes Wort
-const MEHRZAHL = { knallfrosch: '+s', blasrohrwicht: '+s', pulverwicht: '+s', segelwicht: '+', stelzenkessel: '+n', stammlaeufer: 'Rammböcke', eisbrocken: '+s', glutofen: '+s', panzerbaer: 'Minotauren', zuendler: '+e', fasstraeger: '+e', wurzelmutter: '+n', wurzelkoenig: 'Totenkönige', bolzenschuetzin: '+nen', feldheilerin: '+nen', rochen: '+n', erzritter: 'Schwarze Ritter' };
+const MEHRZAHL = { knallfrosch: '+s', pulverwicht: '+s', segelwicht: '+', stelzenkessel: '+n', stammlaeufer: 'Sturmböcke', glutofen: '+s', panzerbaer: 'Minotauren', zuendler: '+e', fasstraeger: '+n', wurzelmutter: '+n', wurzelkoenig: 'Totenkönige', bolzenschuetzin: '+nen', feldheilerin: '+nen', rochen: '+n', erzritter: 'Schwarze Ritter' };
 export const einheitName = (u, n = 1) => { if (UNIT_NAMES[u]) return UNIT_NAMES[u][n === 1 ? 0 : 1]; const e = KARTENNAME.get(u) || KARTENNAME.get((UNITS[u] || {}).model) || KARTENNAME.get(u.replace(/_.*/, '')) || u, m = n === 1 ? '' : MEHRZAHL[u] || ''; return m[0] === '+' ? e + m.slice(1) : m || e; };
 // Wert einer Einheit in Kraft: ihr Anteil an der billigsten Karte, die sie bringt
 const WERT = new Map(); for (const id in CARDS) { const c = CARDS[id]; if (!c.unit && !c.mix) continue; const l = c.mix || [[c.unit, c.count || 1]], n = l.reduce((s, m) => s + m[1], 0); for (const [u] of l) if (c.type === 'troop' && (!WERT.has(u) || WERT.get(u) > c.cost / n)) WERT.set(u, c.cost / n); const R = RUNES[id]; if (R && R.unit && !WERT.has(R.unit)) WERT.set(R.unit, c.cost / (R.count || c.count || 1)); }
@@ -24,34 +24,34 @@ WERT.set('steinwerfer', 4);
 export const wertVon = u => Math.max(0.3, WERT.get(u) ?? WERT.get((UNITS[u] || {}).model) ?? 2);
 
 // ---- Völker und ihre Verbände ---------------------------------------------------------------------------------------------------------------------------
-// l: [Einheit, Anzahl, Reihe (0 vorn … 2 hinten), Aufgabe] · welle: wo der Verband hingehört (v Vorhut, h Hauptmacht, s Sturm) · ab: früheste Nacht
+// herren: Kriegsherren mit der Gestalt, in der sie kommen · l: [Einheit, Anzahl, Reihe (0 vorn … 2 hinten), Aufgabe] · welle: wo der Verband hingehört (v Vorhut, h Hauptmacht, s Sturm) · ab: früheste Nacht
 // Aufgaben: pluendern (geht auf Bauten und Karren), schuetze (hält Abstand, nimmt sich Bauten zuerst vor), spaeher (nimmt Furtsteine),
 //           schamane (treibt und heilt die Eigenen); Rammen brauchen keine: Sie gehen von Natur aus auf Gebäude.
 export const VOELKER = {
   goblins: { name: 'Goblins', adj: 'der Goblins', text: 'Schnell, viele, überall. Plündern lieber, als dass sie kämpfen.', grundton: 'wicht', wache: 'rankenreiterin',
-    fuehrer: ['astriese', 'stelzenkessel', 'rankenreiterin', 'blasrohrwicht'], herren: ['Schrak Rattenzahn', 'Mogg Pfahlträger', 'Zikk Zweimesser', 'Oma Grindel', 'Der Fette Nurz', 'Kratz Halbohr', 'Yipp der Taube', 'Bolg Rostnagel'],
+    herren: [['Zikk Zweimesser', 'rankenreiterin'], ['Nurz der Schlächter', 'astriese'], ['Muhme Grindel', 'stelzenkessel'], ['Yipp der Taube', 'blasrohrwicht'], ['Kratz Halbohr', 'rankenreiterin'], ['Grutz Pfahlbrecher', 'astriese'], ['Bolg Rostnagel', 'stelzenkessel'], ['Nessel Fingerlang', 'blasrohrwicht']],
     verbaende: [
       { id: 'g1', name: 'Späherrudel', welle: 'v', text: 'Läuft zu den Furtsteinen, bevor du dort stehst.', l: [['wicht', 3, 0, 'spaeher'], ['dornwerfer', 2, 1]] },
       { id: 'g2', name: 'Plünderer', welle: 'vh', text: 'Lassen deine Truppen links liegen und gehen auf Bauten und Karren.', l: [['wicht', 5, 0, 'pluendern'], ['knallfrosch', 1, 2, 'schuetze']] },
       { id: 'g3', name: 'Speerregen', welle: 'h', text: 'Ein dünner Schirm vorn, dahinter Speere und Blasrohre.', l: [['wicht', 3, 0], ['dornwerfer', 5, 1], ['blasrohrwicht', 1, 2, 'schuetze']] },
       { id: 'g4', name: 'Keilerjagd', welle: 'vhs', ab: 2, text: 'Schweine und Wolfsreiter, die nur deine Mauern sehen.', l: [['keiler', 4, 0], ['rankenreiterin', 1, 1]] },
       { id: 'g5', name: 'Ogersturm', welle: 'hs', ab: 3, text: 'Ein Oger bricht das Tor auf, die Kleinen laufen hinterher.', l: [['astriese', 1, 0], ['wicht', 4, 1], ['dornwerfer', 3, 2]] },
-      { id: 'g6', name: 'Rammbock mit Begleitung', welle: 's', ab: 2, text: 'Eine Ramme für den Wehrturm, gedeckt von Sprengmeistern.', l: [['stammlaeufer', 1, 0], ['wicht', 4, 1], ['pulverwicht', 1, 2]] },
+      { id: 'g6', name: 'Sturmbock mit Begleitung', welle: 's', ab: 2, text: 'Eine Ramme für den Wehrturm, gedeckt von Sprengmeistern.', l: [['stammlaeufer', 1, 0], ['wicht', 4, 1], ['pulverwicht', 1, 2]] },
       { id: 'g7', name: 'Gleiterstaffel', welle: 'hs', ab: 4, text: 'Kommt über die Köpfe. Nur Schützen und Türme erreichen sie.', l: [['segelwicht', 2, 1, 'schuetze'], ['nachtfalter', 4, 0]] },
     ] },
   nord: { name: 'Nordleute', adj: 'der Nordleute', text: 'Wenige, schwer, in geschlossener Reihe.', grundton: 'raeuber', wache: 'sturmbruder',
-    fuehrer: ['trommelschlaeger', 'hornbulle', 'panzerbaer', 'sturmbruder'], herren: ['Hallgrim Eisbart', 'Signy Steinbrecher', 'Ulf Dreifinger', 'Ragna Schwarzzopf', 'Jarl Torvald', 'Eskil der Stille', 'Gunnhild Zahn', 'Sven Krähenfutter'],
+    herren: [['Ulf Dreifinger', 'trommelschlaeger'], ['Jarl Torvald', 'hornbulle'], ['Der Rote Stier', 'panzerbaer'], ['Egil der Stille', 'sturmbruder'], ['Gunnar Zahn', 'trommelschlaeger'], ['Ragnar Schwarzzopf', 'hornbulle'], ['Vater Horn', 'panzerbaer'], ['Sven Krähenfutter', 'sturmbruder']],
     verbaende: [
       { id: 'n1', name: 'Vorläufer', welle: 'v', text: 'Berserker ohne Plan. Der Plan kommt hinter ihnen.', l: [['wueterich', 2, 0], ['frostling', 1, 1]] },
-      { id: 'n2', name: 'Schildwall', welle: 'h', text: 'Barbaren in Reihe, Axtwerfer dahinter. Die Reihe zählt, nicht der Einzelne.', l: [['raeuber', 5, 0], ['sichelwerfer', 1, 2, 'schuetze']] },
+      { id: 'n2', name: 'Schildwall', welle: 'h', text: 'Flussräuber in Reihe, Axtwerfer dahinter. Die Reihe zählt, nicht der Einzelne.', l: [['raeuber', 5, 0], ['sichelwerfer', 1, 2, 'schuetze']] },
       { id: 'n3', name: 'Reiterkeil', welle: 'vhs', ab: 2, text: 'Eberreiter auf die Türme, der Trommler treibt sie an.', l: [['torknacker', 2, 0], ['trommelschlaeger', 1, 1]] },
-      { id: 'n4', name: 'Eiszug', welle: 'h', ab: 2, text: 'Eisgolems tragen die Schläge, der Frostmagier lähmt deine Linie.', l: [['eisbrocken', 2, 0], ['frostschamane', 1, 1], ['wueterich', 1, 1]] },
+      { id: 'n4', name: 'Eiszug', welle: 'h', ab: 2, text: 'Firnwächter tragen die Schläge, der Frostmagier lähmt deine Linie.', l: [['eisbrocken', 2, 0], ['frostschamane', 1, 1], ['wueterich', 1, 1]] },
       { id: 'n5', name: 'Nordgarde', welle: 'hs', ab: 3, text: 'Die besten Kämpfer des Zuges. Schwer gerüstet, kurzer Prozess.', l: [['sturmbruder', 2, 0], ['splitterjaeger', 1, 1, 'schuetze']] },
       { id: 'n6', name: 'Lanzenstoß', welle: 's', ab: 4, text: 'Lanzenreiter springen über den Fluss, wo sie wollen.', l: [['hornbulle', 2, 0], ['wueterich', 2, 1]] },
-      { id: 'n7', name: 'Rammzug', welle: 's', ab: 3, text: 'Rammbock voran, Barbaren im Holz und dahinter.', l: [['stammlaeufer', 1, 0], ['raeuber', 4, 1]] },
+      { id: 'n7', name: 'Rammzug', welle: 's', ab: 3, text: 'Der Sturmbock voran, Flussräuber am Holz und dahinter.', l: [['stammlaeufer', 1, 0], ['raeuber', 4, 1]] },
     ] },
   untote: { name: 'Untote', adj: 'der Toten', text: 'Sie hören nicht auf. Einzeln sind sie nichts.', grundton: 'kiesel', wache: 'schildknappe',
-    fuehrer: ['wurzelkoenig', 'fasstraeger', 'wurzelmutter', 'distelritter'], herren: ['Gruftwächter Oswald', 'Die Schweigende', 'Aldric der Erste', 'Schwester Morwen', 'Der Hohle Vogt', 'Edda Ohnehaut', 'Junker Bleich', 'Die Wäscherin'],
+    herren: [['Der Hohle Vogt', 'wurzelkoenig'], ['Schwester Morwen', 'wurzelmutter'], ['Junker Bleich', 'distelritter'], ['Der Lange Tote', 'fasstraeger'], ['Graf Ohneland', 'wurzelkoenig'], ['Edda Ohnehaut', 'wurzelmutter'], ['Ritter Mordwin', 'distelritter'], ['Klaas Bruchbein', 'fasstraeger']],
     verbaende: [
       { id: 'u1', name: 'Knochenspähe', welle: 'v', text: 'Klappert zu den Steinen und bleibt dort stehen.', l: [['kiesel', 5, 0, 'spaeher'], ['zuendler', 1, 1]] },
       { id: 'u2', name: 'Totenflut', welle: 'vh', text: 'So viele, dass das Zählen nicht lohnt. Fläche räumt sie ab.', l: [['kiesel', 12, 0], ['fasstraeger', 1, 1]] },
@@ -62,11 +62,11 @@ export const VOELKER = {
       { id: 'u7', name: 'Aus dem Boden', welle: 'hs', ab: 3, text: 'Sie kommen nicht über die Brücke. Sie stehen hinter dir auf.', graeber: true, l: [['kiesel', 8, 0], ['schildknappe', 1, 0]] },
     ] },
   orden: { name: 'Orden der Flamme', adj: 'des Ordens', text: 'Ritter, Priester und Feuer. Gut gerüstet, gut geführt.', grundton: 'eisenwaechter', wache: 'eisenwaechter',
-    fuehrer: ['erzritter', 'distelritter', 'windlaeufer', 'feldheilerin'], herren: ['Bruder Anselm', 'Schwester Kordula', 'Burgvogt Reinmar', 'Baumeister Hadrian', 'Der Büßer', 'Abt Lucan', 'Ritterin Isolde', 'Bruder Aschhand'],
+    herren: [['Vogt Lucan', 'erzritter'], ['Schwester Kordula', 'feldheilerin'], ['Komtur Reinhold', 'hornbulle'], ['Der Büßer', 'windlaeufer'], ['Meister Ansgar', 'erzritter'], ['Priorin Isolde', 'feldheilerin'], ['Ritter Baldrich', 'hornbulle'], ['Bruder Aschhand', 'windlaeufer']],
     verbaende: [
-      { id: 'o1', name: 'Feuerboten', welle: 'v', text: 'Brennende Schädel. Kurz, heiß, vorbei.', l: [['glutling', 3, 0], ['waldlaeufer', 1, 1]] },
+      { id: 'o1', name: 'Feuerboten', welle: 'v', text: 'Die Schädel der Verbrannten, neu entfacht. Kurz, heiß, vorbei.', l: [['glutling', 3, 0], ['waldlaeufer', 1, 1]] },
       { id: 'o2', name: 'Schildwall des Ordens', welle: 'h', text: 'Grenzwachen mit Schild, Armbrüste dahinter.', l: [['speerwache', 4, 0], ['bolzenschuetzin', 1, 2, 'schuetze']] },
-      { id: 'o3', name: 'Ritterkeil', welle: 'hs', ab: 2, text: 'Ein Todesritter reitet voran, Ritter schließen auf.', l: [['distelritter', 1, 0], ['eisenwaechter', 2, 1]] },
+      { id: 'o3', name: 'Ritterkeil', welle: 'hs', ab: 2, text: 'Ein Lanzenreiter voran, Ritter schließen auf.', l: [['hornbulle', 1, 0], ['eisenwaechter', 2, 1]] },
       { id: 'o4', name: 'Prozession', welle: 'h', ab: 2, text: 'Die Priesterin heilt mit jedem Hieb. Wer sie stehen lässt, kämpft zweimal.', l: [['eisenwaechter', 2, 0], ['feldheilerin', 1, 1, 'schamane']] },
       { id: 'o5', name: 'Brandwagen', welle: 'hs', ab: 3, text: 'Ein Ballistenwagen und ein Feuermagier. Sie nehmen sich erst deine Bauten vor.', l: [['armbrustwagen', 1, 0, 'schuetze'], ['funkenweberin', 1, 2, 'schuetze']] },
       { id: 'o6', name: 'Drachen', welle: 'hs', ab: 4, text: 'Jungdrachen und Gargoyles. Sie brauchen keine Brücke.', l: [['rochen', 1, 1], ['kraehe', 3, 0]] },
@@ -352,7 +352,7 @@ export function regie(N) {
     const basis = { welle: Z.i, von: wellen.length, name: Z.i ? wellen[Z.i - 1].name : 'Stille', naechste: Z.i < wellen.length ? Math.max(0, Z.naechste - g.time) : 0, rest: Math.max(0, schluss - g.time), ziel: z ? { id: z.id, name: ZIELE[z.id].name, text: zielText(z), stand: ZIELE[z.id].stand(g, Z, z.n) } : null, art: weg.art,
       steine: weg.art === 'steinwacht' ? Math.min(1, Z.steinT / STEINWACHT_ZIEL) : null, karren: weg.art === 'fluechtlinge' ? g.ents.filter(o => o.karren && o.hp > 0).length : null, lager: Z.lager ? (Z.lagerTot ? 0 : Math.max(0, (g.byId.get(Z.lager) || { hp: 0 }).hp / lagerLeben(N.nacht))) : null, eis: e && e.eisN > 0 };
     if (e) return { ...basis, text: e.fuehrerName, b: Math.max(0, e.hp / e.maxHp), boss: true };
-    if (basis.steine !== null) return { ...basis, text: `Steinwacht ${Math.floor(Z.steinT)} von ${STEINWACHT_ZIEL}`, a: basis.steine };
+    if (basis.steine !== null) return { ...basis, text: `Steinwacht ${Math.min(STEINWACHT_ZIEL, Math.floor(Z.steinT))} von ${STEINWACHT_ZIEL}`, a: basis.steine };
     if (basis.lager !== null && !Z.lagerTot) return { ...basis, text: 'Belagerungslager', b: basis.lager };
     return { ...basis, text: Z.i < 1 ? 'Sie kommen' : Z.i < wellen.length ? `${basis.name} (${Z.i} von ${wellen.length})` : wellen[wellen.length - 1].name, a: g.time / schluss };
   };

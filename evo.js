@@ -1,8 +1,6 @@
-// Runenformen der zweiten Gruppe (2026-11-10): die übrigen Evolutionen des Vorbilds. Ihre Regeln stehen als Felder an der
+// Runenformen der zweiten Gruppe. Ihre Regeln stehen als Felder an der
 // Runen-Einheit (cards.js) oder am Runen-Zauber (RUNES[id].spell); hier steht, was diese Felder im Kampf tun.
 // Der Spielkern (sim.js) ruft evoTick, evoWorld, evoShot, evoImpact, evoStrike, evoHurt und evoDeath an wenigen Stellen auf.
-// Quelle der Werte: Wiki-Seiten „<Karte>/Evolution“ (tools/abgleich/evo-details.txt); was dort fehlt, ist in
-// VORBILD-ABGLEICH.md als „angesetzt“ vermerkt.
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fwd = side => (side === 0 ? -1 : 1);
@@ -25,7 +23,7 @@ export function evoTick(api, g, u, dt) {
   }
   if (u.gustT > 0) u.gustT -= dt;
   if (u.veilT > 0) u.veilT -= dt;
-  if (u.venom) { // Gift des Blasrohrgoblins: schadet allem um den Vergifteten, je mehr Pfeile, desto stärker
+  if (u.venom) { // Gift des Dornbläsers: schadet allem um den Vergifteten, je mehr Pfeile, desto stärker
     const v = u.venom;
     v.tick -= dt;
     if (v.tick <= 1e-9) { v.tick += 0.5; const row = v.def.levels.filter(([n]) => v.n >= n).pop(); api.areaDamage(g, v.side, u.x, u.y, v.def.r, Math.round(row[1] * 0.5 * v.mult), true, v.def.towerF); api.emit(g, { t: 'aura', x: u.x, y: u.y, r: v.def.r, dur: 0.5, kind: 'gift' }); }
@@ -92,7 +90,7 @@ export function evoTick(api, g, u, dt) {
       if (u.cageT <= 1e-9) { u.cageT += d.cage.atk; u.anim = 0.3; api.emit(g, { t: 'hit', from: 'zwingerwolf', x: u.x, y: u.y }); api.damage(g, c, Math.round(d.cage.dmg * m), u.side); }
     }
   }
-  if (d.chargeHit) { // Rammbock: wer dem Anlauf im Weg steht, wird getroffen und weggestoßen
+  if (d.chargeHit) { // Sturmbock: wer dem Anlauf im Weg steht, wird getroffen und weggestoßen
     if (!u.charging) u.rammed = null;
     else for (const e of g.ents) {
       if (!foe(u, e) || e.kind !== 'unit' || e.air || (u.rammed && u.rammed.has(e.id)) || edge(u, e) > 0.15) continue;
@@ -181,7 +179,7 @@ export function evoImpact(api, g, p, t) {
     const bx = p.tx - p.sx, by = p.ty - p.sy, L = Math.hypot(bx, by) || 1;
     g.projs.push({ ...p, done: false, x: p.tx, y: p.ty, ox: p.tx, oy: p.ty, sx: p.tx, sy: p.ty, tx: clamp(p.tx + bx / L * E.step, 0.3, api.W - 0.3), ty: clamp(p.ty + by / L * E.step, 0.3, api.H - 0.3), targetId: 0, air: false, evo: { ...E, bounce: E.bounce - 1 } });
   }
-  if (E.venom && alive(t)) { // Blasrohrgoblin: jeder Pfeil vergiftet stärker
+  if (E.venom && alive(t)) { // Dornbläser: jeder Pfeil vergiftet stärker
     const n = (t.venom ? t.venom.n : 0) + 1;
     t.venom = { side: p.side, def: E.venom, n, mult: api.cardMult(lvl), tick: t.venom ? t.venom.tick : 0.5, t: E.venom.dur };
   }
@@ -207,7 +205,7 @@ export function evoStrike(api, g, u, t, cloaked) {
     api.emit(g, { t: 'impact', x: t.x, y: t.y, r: d.ambush.r });
   }
   if (d.arc && u.chainN >= d.arc.after && u.chainLast) (g.arcs ||= []).push({ side: u.side, def: d.arc, mult: m, at: u.chainLast, t: d.arc.every, n: 0 });
-  if (d.ramBack && u.hp > 0 && alive(t)) { // Rammbock: prallt zurück und rammt wieder, jedes Mal mit voller Wucht
+  if (d.ramBack && u.hp > 0 && alive(t)) { // Sturmbock: prallt zurück und rammt wieder, jedes Mal mit voller Wucht
     const dx = u.x - t.x, dy = u.y - t.y, L = Math.hypot(dx, dy) || 1, ny = clamp(u.y + dy / L * d.ramBack, 0.5, api.H - 0.5);
     u.x = clamp(u.x + dx / L * d.ramBack, 0.5, api.W - 0.5); if (api.offRiver(ny) === ny) u.y = ny;
     u.ox = u.x; u.oy = u.y; u.inRange = false; u.charging = true; u.runT = d.charge.after; u.rammed = null; u.rt = null;

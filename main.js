@@ -11,7 +11,7 @@ import * as offline from './offline.js';
 import { ARENEN, WETTER } from './engine/arenen.js';
 import { rollDeck, applyDeck, avgCost as deckAvg } from './deckwuerfel.js';
 import { META_STAND } from './metadecks.js';
-import { STORY, explain } from './lore.js';
+import { STORY, explain, FEIND_BEFEHL } from './lore.js';
 import { createStage } from './arenabild.js';
 import { createPreview } from './vorschau.js';
 import { PROJECTILES, MELEE } from './engine/registry.js';
@@ -31,7 +31,8 @@ const params = new URLSearchParams(location.search);
 let profile, kaputt = '';   // kaputt: Spielstand, der sich nicht lesen ließ. Er wird aufgehoben, bevor der neue ihn überschreibt
 try { const roh = localStorage.getItem(KEY); if (roh) { kaputt = roh; JSON.parse(roh); } profile = P.loadProfile(roh); kaputt = ''; } catch { profile = P.newProfile(); }
 if (kaputt) try { localStorage.setItem(`${KEY}-sicherung`, kaputt); } catch { /* kein Platz: er steht noch im Hinweis beim Start */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(profile)); } catch { /* privater Modus: dann eben ohne Speichern */ } };
+let speicherNot = 0;   // 1: Speichern schlägt fehl, das Blatt dazu kommt beim nächsten Blick ins Lager (speicherNote) · 2: ist gesagt
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(profile)); if (speicherNot === 1) speicherNot = 0; } catch { speicherNot ||= 1; } };
 const today = () => { const d = new Date(); return P.tagVon(profile, `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); };
 const dayCheck = () => { if (P.ensureDay(profile, today())) save(); };
 dayCheck();
@@ -60,9 +61,9 @@ const field = $('#arena');
 const stage = createStage($('#stageCv')); // Bild der eigenen Arena im Hauptmenü
 
 // Grafikgüte, die dieses Gerät flüssig schafft – höchstens die eingestellte. Sie wird im Kampf gemessen (frame) und für das Gerät gemerkt.
-let fit = 0;
+let fit = 0; const GUETE = 'runenfurt-guete2';
 try {
-  const kept = localStorage.getItem('runenfurt-guete');
+  const kept = localStorage.getItem(GUETE); localStorage.removeItem('runenfurt-guete');   // der alte Schlüssel gehört zum Zeichner vor v23: Seine Messung gilt hier nicht
   // Handys mit dreifacher Bildschirmauflösung fangen eine Stufe tiefer an: dreifache Auflösung mit vierfacher Kantenglättung überfordert sie, zu sehen ist der Unterschied kaum
   fit = kept != null ? Math.min(2, Math.max(0, Number(kept) || 0)) : matchMedia('(pointer: coarse)').matches && devicePixelRatio > 2 ? 1 : 0;
 } catch { /* ohne Speicher: jedes Mal neu messen */ }
@@ -95,15 +96,16 @@ function art(id) {
   if (!artCache.has(id)) { const i = new Image(); i.decoding = 'async'; i.src = artUrl(id); artCache.set(id, i); }
   return artCache.get(id);
 }
+const kurzName = n => (n.length > 18 ? n.split('-').pop() : n);   // auf dem schmalen Schild: „Kriegsmaschine“ statt „Goblin-Kriegsmaschine“ in sechs Punkten
 function cardEl(id, opt = {}) {
   const c = CARDS[id];
   const rar = P.rarity(id);
   const e = el(opt.tag || 'button', `card r-${rar}${c.hero ? ' hero' : ''}`);
-  const cv = el('span', 'bild'), im = new Image(); art(id); im.src = artUrl(id); im.alt = ''; im.draggable = false; im.decoding = 'sync';
+  const cv = el('span', 'bild'), im = new Image(); art(id); im.src = artUrl(id); im.alt = ''; im.draggable = false; im.decoding = 'sync'; im.onerror = () => im.remove();   // fehlt es (ohne Netz), bleibt der dunkle Grund mit dem Namen
   cv.append(im); e.append(cv);
   if (c.type !== 'tower') e.append(el('span', 'cost', opt.cost != null ? opt.cost : c.mirror ? '+1' : c.cost)); // Türme kosten keine Kraft
-  e.append(el('span', 'name', c.name));
-  e.lastChild.style.setProperty('--n', Math.max(10, c.name.length));   // Schriftgröße nach Länge des Namens (stil/karten.css)
+  const kurz = kurzName(c.name); e.append(el('span', 'name', kurz));
+  e.lastChild.style.setProperty('--n', Math.max(10, kurz.length));   // Schriftgröße nach Länge des Namens (stil/karten.css)
   if (opt.locked != null) { e.classList.add('locked'); e.append(el('span', 'lv', `Arena ${opt.locked + 1}`)); }
   else if (opt.lvl) e.append(el('span', 'lv', `<i>Stufe</i> ${opt.lvl}`));
   if (opt.meter) {
@@ -118,6 +120,7 @@ function cardEl(id, opt = {}) {
   // Beschriftete Marken: „Rune“ violett, „Held“ gold; blass heißt: die Karte hat diese Form, sie ist aber noch nicht freigeschaltet
   if (rune) { const m = el('span', rune.done ? 'runeMark' : 'runeMark off', rune.done ? '' : `<i>${rune.have}/${rune.need}</i>`); m.style.setProperty('--f', rune.have / rune.need); m.title = rune.done ? 'Runenform erweckt' : `Runenform: ${rune.have} von ${rune.need} Scherben`; e.append(m); }
   if (HERO_FORMS[id] && opt.rune !== null) e.append(el('span', opt.locked == null && profile.cards[id] && P.hasForm(profile, id) ? 'formMark' : 'formMark off', ''));
+  const w = opt.waffe && waffeVon(c.mix ? c.mix[0][0] : c.unit); if (w) { const z = el('span', 'waffe', `<i class="ico ${w}"></i>`); z.title = WAFFEN[w].name; e.append(z); }   // in der Hand: womit sie schlägt
   if (opt.ability) e.append(el('span', 'abil', `<b>${opt.ability.cost}</b>${opt.ability.name}`)); // Held in der Hand: Fähigkeit und ihre Kosten
   if (opt.wish) e.append(el('span', 'wishMark', 'Wunschkarte'));
   // Glanz (seit 2026-11-18): erweckte Runenform violett, Held und erweckte Heldenform golden – Holo-Schimmer, Funkeln, laufender Rahmen.
@@ -188,7 +191,7 @@ function stageSync() {
   const on = screen === 'menu' && tab === 'home' && overlay.hidden && fxLayer.hidden && !document.hidden && $('#belager').hidden;
   if (on) { stage.setArena(profile.arena); stage.start(); } else stage.stop();
 }
-// Entfernte Karten ohne Vorbild (cards.js: GONE): einmal sagen, was zurückerstattet wurde
+// Entfernte Karten (cards.js: GONE): einmal sagen, was zurückerstattet wurde
 const GONE_NAMES = { raufbold: 'Raufbold', ballistenturm: 'Ballistenturm', eisenmarschall: 'Eisenmarschall', sturmrufer: 'Sturmrufer' };
 function goneNote() {
   const n = profile.gone;
@@ -198,9 +201,30 @@ function goneNote() {
   simpleSheet(names.length === 1 ? 'Eine Karte ist weg' : `${names.length} Karten sind weg`, el('div', 'nachricht', `<p>${undListe(names)} ${names.length === 1 ? 'gehört' : 'gehören'} nicht mehr zum Spiel. Deine Decks sind aufgefüllt, sieh sie dir im Reiter „Karten“ einmal an.</p><p>Zurück bekommst du:</p><div class="lohnZeile"><span class="ico coin"></span><b>${fmt(n.gold)} Gold</b></div>${n.shards ? `<div class="lohnZeile"><span class="ico shard"></span><b>${n.shards} freie Runenscherben</b></div>` : ''}`));
   return true;
 }
+// Das Speichern schlägt fehl (Speicher voll oder gesperrt): einmal je Sitzung sagen, bevor jemand einen Abend verliert
+function speicherNote() {
+  if (speicherNot !== 1 || !overlay.hidden || !fxLayer.hidden) return false;
+  speicherNot = 2;
+  const d = el('div', 'nachricht', '<h3>Dein Spielstand lässt sich nicht speichern</h3><p>Der Speicher dieses Geräts ist voll oder für die Seite gesperrt. Du kannst weiterspielen, aber was du ab jetzt gewinnst, ist nach dem Schließen fort.</p><p>Schaff Platz und öffne das Spiel neu, oder sichere den Stand vorher als Text.</p>'), row = el('div', 'btns'), text = el('button', 'btn primary', 'Als Text sichern');
+  text.addEventListener('click', () => { sfx('click'); showTransfer(); });
+  row.append(closeBtn('Weiterspielen'), text); d.append(row); sheetDismiss = null; openSheet(d, true);
+  return true;
+}
+// Wer aus der Zeit vor den Feldherren kommt, erfährt einmal, was jetzt anders ist (progress.js setzt profile.neues beim Laden eines alten Stands)
+function neuesNote() {
+  if (!profile.neues || !overlay.hidden || !fxLayer.hidden) return false;
+  profile.neues = false; save();
+  const d = el('div', 'neues', '<h3>An der Furt ist vieles anders</h3>'), row = el('div', 'btns'), los = el('button', 'btn primary', 'Zur Einweisung');
+  d.append(el('ul', 'beute', [['klinge', 'Waffe und Rüstung', 'Speere durchbohren Stahl, Hämmer brechen Knochen. Beides steht im Blatt jeder Karte.'], ['furtstein', 'Furtsteine', 'Neben jeder Brücke steht einer. Wer ihn hält, bekommt schneller Kraft.'], ['befehl', 'Feldherren und Dienstgrade', 'Ein Feldherr führt dein Heer und gibt einen Befehl. Truppen, die Gegner fällen, steigen auf.'],
+    ['feldzug', 'Ein Feldzug', `${Feld.EINSAETZE.length} Einsätze mit eigenen Regeln. Unterwegs schließen sich weitere Feldherren an.`], ['zelt', 'Belagerung', 'Aus dem Überleben sind zwölf zusammenhängende Nächte geworden. Was fällt, bleibt gefallen.']].map(([i, b, t]) => `<li><span class="ico ${i}"></span><span><b>${b}</b><small>${t}</small></span></li>`).join('')),
+    el('p', 'small', 'Dein Spielstand ist vollständig übernommen. Viele Karten tragen neue Namen und neue Bilder, und deine Runensplitter heißen jetzt Bernstein.'));
+  los.addEventListener('click', () => { sfx('click'); showHelp(); });
+  row.append(closeBtn('Später'), los); d.append(row); sheetDismiss = () => { closeSheet(); sheetDismiss = null; }; openSheet(d, true);
+  return true;
+}
 // Saisonwechsel: einmal sagen, was aus der alten Saison gutgeschrieben wurde
 function seasonNote() {
-  if (goneNote()) return;
+  if (speicherNote() || neuesNote() || goneNote()) return;
   const n = profile.note;
   if (!overlay.hidden || !fxLayer.hidden) return;
   if (!n) { modiUi.altePreise(); return; }
@@ -215,15 +239,18 @@ function render() {
   else if (tab === 'road') renderRoad();
   else renderMore();
 }
-for (const pill of document.querySelectorAll('.bar .pill:not(#lvlPill)')) pill.addEventListener('click', () => { if (screen === 'menu') { sfx('tab'); show('shop'); } });   // das Plus an Gold und Splittern führt in den Laden
+for (const pill of document.querySelectorAll('.bar .pill:not(#lvlPill)')) pill.addEventListener('click', () => { if (screen === 'menu') { sfx('tab'); show('shop'); } });   // das Plus an Gold und Bernstein führt in den Laden
 $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sfx('click'); swap = null; roadSeen = false; show(b.dataset.tab); });
 
 const overlay = $('#overlay'), sheet = $('#sheet'), fxLayer = $('#fx');
 new MutationObserver(() => stageSync()).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
 new MutationObserver(() => stageSync()).observe(fxLayer, { attributes: true, attributeFilter: ['hidden'] });
 window.addEventListener('resize', () => stage.resize());
-function openSheet(node, center) { sheet.replaceChildren(node); overlay.classList.toggle('center', !!center); overlay.hidden = false; sheet.scrollTop = 0; }
-function closeSheet() { overlay.hidden = true; sheet.replaceChildren(); }
+// Ein neues Blatt ist kurz taub: Seine Haupttaste liegt oft dort, wo eben noch die alte lag, und ein Doppeltipp träfe sie ungesehen. sofort: Blätter, die sich während des Tippens nur neu zeichnen
+const taub = (n, ms = 350) => { n.style.pointerEvents = 'none'; setTimeout(() => { n.style.pointerEvents = ''; }, ms); return n; };
+let blattAuge = null;   // Beobachter des offenen Blatts (showCard): ohne Trennung hielte er das geschlossene samt Vorschau im Speicher
+function openSheet(node, center, sofort = false) { if (blattAuge) { blattAuge.disconnect(); blattAuge = null; } sheet.replaceChildren(sofort ? node : taub(node)); overlay.classList.toggle('center', !!center); overlay.hidden = false; sheet.scrollTop = 0; }
+function closeSheet() { overlay.hidden = true; if (blattAuge) { blattAuge.disconnect(); blattAuge = null; } sheet.replaceChildren(); }
 let sheetDismiss = null; // Tippen neben das Blatt schließt es, wenn erlaubt
 overlay.addEventListener('click', e => { if (e.target === overlay && sheetDismiss) sheetDismiss(); });
 const closeBtn = (label = 'Schließen', then) => { const b = el('button', 'btn', label); b.addEventListener('click', () => { sfx('click'); closeSheet(); sheetDismiss = null; if (then) then(); }); return b; };
@@ -265,7 +292,7 @@ function simpleSheet(title, body, center = true) {
 const canUpgradeAny = () => Object.keys(profile.cards).some(id => P.upgradeInfo(profile, id).can);
 const untilMidnight = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const min = Math.max(1, Math.ceil((m - n) / 60000)); return `${Math.floor(min / 60)} Std. ${min % 60} Min.`; };
 
-// Was der Bergfried für die nächste Stufe braucht (wie im Vorbild: so viele Karten auf mindestens dieser Stufe)
+// Was der Bergfried für die nächste Stufe braucht (so viele Karten auf mindestens dieser Stufe)
 const towerNext = () => { const t = P.towerInfo(profile); return t.max ? 'höchste Stufe erreicht' : `Stufe ${t.lvl + 1}: ${t.have} von ${t.need} Karten auf Stufe ${t.at} oder höher`; };
 function renderTop() {
   const ti = P.towerInfo(profile);   // Stufe des Bergfrieds; der Balken zeigt, wie viele Karten für die nächste schon hoch genug sind
@@ -287,9 +314,9 @@ const JOKER_SHORT = { gewoehnlich: 'gewöhnliche Joker', selten: 'seltene Joker'
 // Eine Belohnung beschreiben: Symbol, kurzer Name (für enge Felder) und ganzer Satz
 function rewardParts(r, arena = profile.arena) {
   if (r.t === 'gold') return r.crate ? { ico: `<span class="chestIco goldkiste${r.crate > 1 ? ' voll' : ''}"></span>`, short: `${fmt(P.crateGold(arena, r.crate > 1))} Gold`, name: `${r.crate > 1 ? 'Volle Goldkiste' : 'Goldkiste'} mit ${fmt(P.crateGold(arena, r.crate > 1))} Gold` } : { ico: '<span class="ico coin"></span>', short: `${fmt(P.goldCount(r, arena))} Gold`, name: `${fmt(P.goldCount(r, arena))} Gold` };
-  if (r.t === 'gems') return { ico: '<span class="ico gem"></span>', short: `${r.n} Splitter${r.wild ? ' + 1' : ''}`, name: `${fmt(r.n)} Runensplitter${r.wild ? ` und ${r.wild === 1 ? 'eine Wanderscherbe' : `${r.wild} Wanderscherben`}` : ''}` };
+  if (r.t === 'gems') return { ico: '<span class="ico gem"></span>', short: `${r.n} Bernstein${r.wild ? ' + 1' : ''}`, name: `${fmt(r.n)} Bernstein${r.wild ? ` und ${r.wild === 1 ? 'eine Wanderscherbe' : `${r.wild} Wanderscherben`}` : ''}` };
   if (r.t === 'lucky') return { ico: `<span class="chestIco los f${r.s}"></span>`, short: fates(r.s), name: `Schicksalstruhe ${fates(r.s)}` };
-  if (r.t === 'runebox') return { ico: '<span class="chestIco runenkiste"></span>', short: 'Runenkiste', name: 'Runenkiste' };
+  if (r.t === 'runebox') return { ico: '<span class="chestIco runenkiste"></span>', short: 'Runenkiste', name: `Runenkiste${r.wild ? ` und ${r.wild === 1 ? 'eine Wanderscherbe' : `${r.wild} Wanderscherben`}` : ''}` };
   if (r.t === 'jk') return { ico: `<span class="ico joker r-${r.r}"></span>`, short: `${P.jokerCount(r, arena)} Joker`, name: P.jokerCount(r, arena) === 1 ? P.JOKER_NAME[r.r] : `${P.jokerCount(r, arena)} ${JOKER_SHORT[r.r]}` };
   if (r.t === 'hero') return { ico: '<span class="ico heldm"></span>', short: `${r.n} Heldenmünzen`, name: `${r.n} Heldenmünzen` };
   if (r.t === 'wild') return { ico: '<span class="ico wild"></span>', short: r.n > 1 ? `${r.n} Wanderscherben` : 'Wanderscherbe', name: r.n > 1 ? `${r.n} Wanderscherben` : 'Wanderscherbe' };
@@ -300,8 +327,10 @@ function rewardParts(r, arena = profile.arena) {
 }
 // Aufzählung in einem Satz: „a, b und c“
 const undListe = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}`);
+// Inhalt eines Pakets in einem Satz, gleiche Kisten zusammengezählt: „300 Bernstein und 2 Runenkisten“
+const inhalt = give => { const n = new Map(); for (const r of give) for (const t of rewardParts(r).name.split(' und ')) n.set(t, (n.get(t) || 0) + 1); return undListe([...n].map(([t, k]) => (k < 2 ? t : t === 'Runenkiste' ? `${k} Runenkisten` : `${k}-mal ${t}`))); };
 
-// Einsammeln: Münzen, Splitter, Joker … fliegen vom angetippten Feld in die Leiste, dort hüpft das Ziel
+// Einsammeln: Münzen, Bernstein, Joker … fliegen vom angetippten Feld in die Leiste, dort hüpft das Ziel
 const navBtn = t => $(`#nav [data-tab="${t}"]`);
 const calm = () => document.body.classList.contains('calm') || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 function bump(node) { node.classList.remove('bump'); void node.offsetWidth; node.classList.add('bump'); }
@@ -346,14 +375,14 @@ function collected(src, loot, title = 'Schicksalstruhe', dann) {
   render(); if (dann) dann();
 }
 
-// Beute zeigen: Gold, Runensplitter, Karten
+// Beute zeigen: Gold, Bernstein, Karten
 const RAR_ORDER = { gewoehnlich: 0, selten: 1, episch: 2, legendaer: 3, held: 4 };
 const byRarity = (a, b) => RAR_ORDER[P.rarity(a.id)] - RAR_ORDER[P.rarity(b.id)];
 function lootBox(title, loot) {
   const box = el('div', 'chest'); if (title) box.append(el('h3', 't', title));
   const row = el('div', 'loot'), ding = (ico, n, name, eins = name) => row.append(el('div', 'item goldItem', `<span class="ico ${ico}"></span><span><b>+${fmt(n)}</b><small>${n === 1 ? eins : name}</small></span>`));
   if (loot.gold) ding('coin', loot.gold, 'Gold');
-  if (loot.gems) ding('gem', loot.gems, 'Runensplitter');
+  if (loot.gems) ding('gem', loot.gems, 'Bernstein');
   for (const r of P.RARITIES) if (loot.jk && loot.jk[r]) ding(`joker r-${r}`, loot.jk[r], JOKER_SHORT[r], P.JOKER_NAME[r]);
   if (loot.potions) ding('trank', loot.potions, 'Stärkungstränke', 'Stärkungstrank');
   if (loot.marks) ding('marke', loot.marks, 'Furtmarken', 'Furtmarke');
@@ -440,7 +469,7 @@ function openChest(kind, title, loot, done) {
       sfx('rune');
     } else {
       node.innerHTML = `<span class="ico ${icoOf(it)}"></span><b>${fmt(it.n)}</b>`;
-      const [name, text] = it.t === 'hero' ? ['Heldenmünzen', `Du hast jetzt ${fmt(profile.heroCoins)}, eine Heldenform kostet ${P.HERO_FORM_PRICE}`] : it.t === 'wild' ? [it.n > 1 ? 'Wanderscherben' : 'Wanderscherbe', 'Passt auf jede Karte mit Runenform'] : it.t === 'joker' ? [it.n > 1 ? JOKER_SHORT[it.r].replace(/^./, z => z.toUpperCase()) : P.JOKER_NAME[it.r], 'Ersetzen beim Aufwerten fehlende Karten'] : it.t === 'gold' ? ['Gold', ''] : ['Runensplitter', ''];
+      const [name, text] = it.t === 'hero' ? ['Heldenmünzen', `Du hast jetzt ${fmt(profile.heroCoins)}, eine Heldenform kostet ${P.HERO_FORM_PRICE}`] : it.t === 'wild' ? [it.n > 1 ? 'Wanderscherben' : 'Wanderscherbe', 'Passt auf jede Karte mit Runenform'] : it.t === 'joker' ? [it.n > 1 ? JOKER_SHORT[it.r].replace(/^./, z => z.toUpperCase()) : P.JOKER_NAME[it.r], 'Ersetzen beim Aufwerten fehlende Karten'] : it.t === 'gold' ? ['Gold', ''] : ['Bernstein', ''];
       info.innerHTML = `<h3>${name}</h3>${text ? `<p>${text}</p>` : ''}`;
       sfx(it.t === 'gold' || it.t === 'gem' || (it.t === 'joker' && RAR_ORDER[it.r] < 2) ? 'coin' : 'rune');
     }
@@ -460,7 +489,7 @@ const icoOf = it => (it.t === 'gold' ? 'coin' : it.t === 'hero' ? 'heldm' : it.t
 // Was in einer alten Truhe steckt, in einem Satz
 function chestText(kind, arena = profile.arena) {
   const i = P.chestInfo(kind, arena);
-  return `${i.cards} Karten, rund ${fmt(i.gold)} Gold, ${i.jokers} Joker${i.gems ? `, ${i.gems} Runensplitter` : ''}`;
+  return `${i.cards} Karten, rund ${fmt(i.gold)} Gold, ${i.jokers} Joker${i.gems ? `, ${i.gems} Bernstein` : ''}`;
 }
 // Tagessiege: vier Plätze für die Schicksalstruhen der ersten vier Siege des Tages (geholt, als Nächstes, offen)
 function renderDayRow() {
@@ -543,7 +572,7 @@ function showFate() {
   simpleSheet('Tagessiege', d, false);
 }
 
-// Sonderdinge: alles, was man außer Gold und Runensplittern sammelt – mit Vorrat, Zweck und Fundort
+// Sonderdinge: alles, was man außer Gold und Bernstein sammelt – mit Vorrat, Zweck und Fundort
 function showItems() {
   const d = el('div', 'vorrat');
   const row = (ico, name, count, text) => { const r = el('div', 'mile', `<span class="wb">${ico}</span><span class="what"><span>${name}</span><small>${text}</small></span><em class="zahl">${count}</em>`); d.append(r); return r; };
@@ -1041,7 +1070,7 @@ function showCard(id) {
     const zeilen = el('div', 'bestand'), zeile = (ico, name, text, btn, hell) => { const z = el('div', hell ? 'hell' : '', `<span class="ico ${ico}"></span><span><b>${name}</b><small>${text}</small></span>`); if (btn) z.append(btn); zeilen.append(z); return z; };
     const m = P.masteryInfo(profile, id); let mb = null;
     if (m.can) { mb = el('button', 'btn primary', `${fmt(m.next.gold)}<span class="ico coin"></span>`); mb.setAttribute('aria-label', `${m.next.gold} Gold abholen`); mb.addEventListener('click', () => { const r = P.claimMastery(profile, id); if (!r) return; save(); collectFx(mb, r); render(); showCard(id); }); }
-    zeile('rang', `Meisterschaft ${m.step} von ${P.MASTERY.length}`, m.next ? `${fmt(Math.min(m.played, m.next.need))} von ${m.next.need}-mal ausgespielt${m.can ? '' : `, bringt ${fmt(m.next.gold)} Gold`}` : `Gemeistert, ${fmt(m.played)}-mal ausgespielt`, mb, m.can);
+    zeile('rang', `Bewährung ${m.step} von ${P.MASTERY.length}`, m.next ? `${fmt(Math.min(m.played, m.next.need))} von ${m.next.need}-mal ausgespielt${m.can ? '' : `, bringt ${fmt(m.next.gold)} Gold`}` : `Bewährt, ${fmt(m.played)}-mal ausgespielt`, mb, m.can);
     // Stärkungstrank: drei Stunden lang zählt die Karte im Kampf mit der Stufe des Bergfrieds
     const now = Date.now(), on = P.boosted(profile, id, now), tl = P.towerLevel(profile);
     if (on || profile.potions > 0) {
@@ -1097,7 +1126,7 @@ function showCard(id) {
   pick(view);
   sheetDismiss = closeSheet;
   openSheet(d, false);
-  new IntersectionObserver(([e]) => d.classList.toggle('weg', e.intersectionRatio < 0.98 && e.boundingClientRect.top < e.rootBounds.top), { root: sheet, rootMargin: '-56px 0px 0px 0px', threshold: [0, 0.25, 0.5, 0.75, 1] }).observe(d.querySelector('.bName'));   // Name aus dem Bild gescrollt: Er steht dann in der Leiste
+  blattAuge = new IntersectionObserver(([e]) => d.classList.toggle('weg', e.intersectionRatio < 0.98 && e.boundingClientRect.top < e.rootBounds.top), { root: sheet, rootMargin: '-56px 0px 0px 0px', threshold: [0, 0.25, 0.5, 0.75, 1] }); blattAuge.observe(d.querySelector('.bName'));   // Name aus dem Bild gescrollt: Er steht dann in der Leiste
 }
 
 // Glut: Funken auf einer Zeichenfläche im Element host. art „schlag“: ein Hieb, die Funken stieben und fallen · „auf“: Glut steigt eine Weile auf · „staub“: Staub weicht am Boden zur Seite.
@@ -1177,8 +1206,7 @@ function playUpgrade(id, from, to, changes, notes, done, title) {
     };
     requestAnimationFrame(tick);
   }, 520);
-  const close = () => { if (closed) return; closed = true; clearTimeout(t1); clearTimeout(t2); fxLayer.hidden = true; fxLayer.replaceChildren(); fxLayer.onclick = null; done(); };
-  const t2 = setTimeout(close, 4300 + notes.length * 900);
+  const close = () => { if (closed) return; closed = true; clearTimeout(t1); fxLayer.hidden = true; fxLayer.replaceChildren(); fxLayer.onclick = null; done(); };
   const armed = performance.now();
   fxLayer.onclick = () => { if (performance.now() - armed > 700) close(); };
 }
@@ -1208,12 +1236,12 @@ function simCheckout(o, src) {
   yes.addEventListener('click', () => {
     if (yes.disabled) return;
     yes.disabled = no.disabled = true; yes.innerHTML = '<span class="spin"></span>Einen Moment'; sfx('click');
-    setTimeout(() => { const got = P.buySim(profile, o.id); closeSheet(); if (got) { toast(`Gekauft: ${o.pack ? o.name : `${fmt(o.give[0].n)} Runensplitter`}`, 1800); sfx('kasse'); bought($(`[data-sim="${o.id}"]`) || src, got); } }, 1100);
+    setTimeout(() => { const got = P.buySim(profile, o.id); closeSheet(); if (got) { toast(`Gekauft: ${o.pack ? o.name : `${fmt(o.give[0].n)} Bernstein`}`, 1800); sfx('kasse'); bought($(`[data-sim="${o.id}"]`) || src, got); } }, 1100);
   });
   btns.append(no, yes); d.append(btns);
   openSheet(d);
 }
-// Drei Stände: der Krämer (Gold und Splitter), der Saisonmarkt (Furtmarken) und die Schatzkammer (Kauf-Simulation)
+// Drei Stände: der Krämer (Gold und Bernstein), der Saisonmarkt (Furtmarken) und die Schatzkammer (Kauf-Simulation)
 let shopView = 'kraemer';
 const LAEDEN = { kraemer: 'Krämer', markt: 'Saisonmarkt', schatz: 'Schatzkammer' };
 $('#shopSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sfx('tab'); shopView = b.dataset.laden; renderShop(); $('#shopBody').scrollTop = 0; });
@@ -1237,7 +1265,7 @@ function renderKraemer(body) {
   // Tagesgeschenk: solange es daliegt, die Hauptsache des Ladens; danach nur noch eine Zeile
   if (profile.shop.gift) body.append(el('p', 'gabeWeg', `<span class="ico haken"></span>Das Tagesgeschenk ist abgeholt. Das nächste liegt in ${untilMidnight()} bereit.`));
   else {
-    const gift = el('div', 'gabe', `<span class="chestIco los f1"></span><span><b>Heute liegt bereit</b><small>${P.giftGold(profile)} Gold, ${P.GIFT_GEMS} Runensplitter und eine Schicksalstruhe</small></span>`), b = el('button', 'btn primary', 'Abholen');
+    const gift = el('div', 'gabe', `<span class="chestIco los f1"></span><span><b>Heute liegt bereit</b><small>${P.giftGold(profile)} Gold, ${P.GIFT_GEMS} Bernstein und eine Schicksalstruhe</small></span>`), b = el('button', 'btn primary', 'Abholen');
     b.addEventListener('click', () => { const r = P.claimGift(profile); if (!r) return; save(); collectFx(gift, { gold: r.gold, gems: r.gems }); lootSheet('Schicksalstruhe', r.lucky, 'aus dem Tagesgeschenk', 'los'); });
     gift.append(b); body.append(gift);
   }
@@ -1256,7 +1284,7 @@ function renderKraemer(body) {
   const regal = el('div', 'regal');
   P.SHOP_BOXES.forEach((x, i) => {
     const b = el('button', 'fach', `${rewardParts(x).ico}<span class="brett"></span><small>${x.t === 'runebox' ? 'Runenkiste' : fates(x.s, 5)}</small>${preis('gem', x.gems, profile.gems < x.gems)}`);
-    b.setAttribute('aria-label', x.t === 'runebox' ? `Runenkiste mit 1, 2 oder 6 Runenscherben für ${x.gems} Runensplitter` : `Schicksalstruhe mit ${x.s} Funken für ${x.gems} Runensplitter`);
+    b.setAttribute('aria-label', x.t === 'runebox' ? `Runenkiste mit 1, 2 oder 6 Runenscherben für ${x.gems} Bernstein` : `Schicksalstruhe mit ${x.s} Funken für ${x.gems} Bernstein`);
     b.addEventListener('click', () => { if (profile.gems < x.gems) { sfx('error'); flash(b); return; } collected(b, P.buyBox(profile, i)); });
     regal.append(b);
   });
@@ -1266,14 +1294,14 @@ function renderKraemer(body) {
   const voll = profile.wild >= P.WILD_CAP, pvoll = profile.potions >= P.POTION_CAP, dann = f => b => { const r = zahlt(f()); if (!r) return null; collectFx(b, r); render(); return r; };
   const wild = ware('<span class="ico wild"></span>', 'Wanderscherbe', profile.shop.wild ? 'Morgen gibt es wieder eine.' : voll ? 'Mehr kannst du nicht tragen.' : `Passt auf jede Karte mit Runenform. Eine am Tag, du hast ${profile.wild}.`, profile.shop.wild ? vergeben('Gekauft') : voll ? vergeben('Voll') : preis('gem', P.WILD_PRICE, profile.gems < P.WILD_PRICE), profile.shop.wild || voll ? null : dann(() => P.buyWild(profile))); wild.id = 'wildOffer';
   const potion = ware('<span class="ico trank"></span>', 'Stärkungstrank', pvoll ? 'Mehr kannst du nicht tragen.' : `Hebt eine Karte ${P.POTION_HOURS} Stunden lang auf die Stufe deines Bergfrieds. Du hast ${profile.potions}.`, pvoll ? vergeben('Voll') : preis('gem', P.POTION_PRICE, profile.gems < P.POTION_PRICE), pvoll ? null : dann(() => P.buyPotion(profile))); potion.id = 'potionOffer';
-  body.append(wild, potion, ware('<span class="ico coin"></span>', `${P.GOLD_PACK.gold} Gold`, 'Für Aufwertungen und Angebote.', preis('gem', P.GOLD_PACK.gems, profile.gems < P.GOLD_PACK.gems), dann(() => P.buyGold(profile))));
+  body.append(wild, potion, ware('<span class="ico coin"></span>', `${fmt(P.packGold(profile))} Gold`, 'Für Aufwertungen und Angebote.', preis('gem', P.GOLD_PACK.gems, profile.gems < P.GOLD_PACK.gems), dann(() => P.buyGold(profile))));
 
   shopHead(body, 'Pakete');
   for (const o of P.PACKS) {
     const parts = o.give.map(r => rewardParts(r, profile.arena)), bild = parts.find(pt => pt.ico.includes('chestIco')) || parts[0];
-    body.append(ware(bild.ico, o.name, `${undListe(parts.map(pt => pt.name))}`, preis('gem', o.gems, profile.gems < o.gems), b => { if (profile.gems < o.gems) { toast('Dafür fehlen dir Runensplitter'); return null; } bought(b, P.buyPack(profile, o.id)); return true; }));
+    body.append(ware(bild.ico, o.name, inhalt(o.give), preis('gem', o.gems, profile.gems < o.gems), b => { if (profile.gems < o.gems) { toast('Dafür fehlt dir Bernstein'); return null; } bought(b, P.buyPack(profile, o.id)); return true; }));
   }
-  body.append(el('p', 'fine', 'Runensplitter findest du auf dem Runenpfad, dem Trophäenweg, für Sammlungsstufen, Aufgaben und neue Arenen.'));
+  body.append(el('p', 'fine', 'Bernstein findest du auf dem Runenpfad, dem Trophäenweg, für Sammlungsstufen, Aufgaben und neue Arenen.'));
 }
 // Saisonmarkt: Furtmarken aus Spielmodi und Bosskämpfen gegen Sonderdinge; die besten Stücke öffnen sich erst nach und nach
 function renderMarkt(body) {
@@ -1299,10 +1327,10 @@ function renderSchatz(body) {
   body.append(el('div', 'schatzKopf', `<b>Hier fließt kein Geld</b><small>Die Schatzkammer spielt einen echten Laden nur nach. Nichts wird abgebucht. ${profile.sim.spent ? `Bisher hast du ${P.euro(profile.sim.spent)} „ausgegeben“.` : ''}</small>`));
   const all = P.storeInfo(profile), marke = o => (o.tag ? ` <i class="tag">${o.tag}</i>` : '');
   const zeile = (o, ico, name, text) => { const w = ware(ico, name, text, o.sold ? vergeben('Gekauft') : preis('', P.euro(o.cents)), o.sold ? null : b => { sfx('click'); simCheckout(o, b); return true; }); w.dataset.sim = o.id; return w; };
-  shopHead(body, 'Runensplitter');
+  shopHead(body, 'Bernstein');
   all.filter(o => !o.pack).forEach((o, i) => body.append(zeile(o, `<span class="haufen h${i}">${'<span class="ico gem"></span>'.repeat(i + 1)}</span>`, `<span class="menge">${fmt(o.give[0].n)}</span>`, `${o.name}${marke(o)}`)));
   shopHead(body, 'Ausrüstung');
-  for (const o of all.filter(q => q.pack)) { const parts = o.give.map(r => rewardParts(r, profile.arena)); body.append(zeile(o, parts[parts.length - 1].ico, `${o.name}${marke(o)}`, undListe(parts.map(pt => pt.name)))); }
+  for (const o of all.filter(q => q.pack)) { const parts = o.give.map(r => rewardParts(r, profile.arena)); body.append(zeile(o, parts[parts.length - 1].ico, `${o.name}${marke(o)}`, inhalt(o.give))); }
 }
 function flash(node) { node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); }
 
@@ -1398,7 +1426,7 @@ function renderPass(body) {
     const rune = el('div', 'runenspur'), t = el('div', '', `<b>Die Runenspur</b><small>Stufe 1 erweckt die Runenform von ${CARDS[runeId].name}. Weiter hinten liegen Joker aller Seltenheiten, Truhen mit drei und fünf Funken und volle Goldkisten. Erreichte Stufen zählen mit.</small>`);
     const b = el('button', 'btn rune', `Freischalten <span class="ico gem"></span>${P.PASS_PRICE}`); b.id = 'passBuy'; b.disabled = profile.gems < P.PASS_PRICE;
     b.addEventListener('click', () => { if (P.buyPass(profile)) { save(); sfx('rune'); roadSeen = false; render(); } else sfx('error'); });
-    t.append(b); if (profile.gems < P.PASS_PRICE) t.append(el('small', 'dim', `Dir fehlen ${P.PASS_PRICE - profile.gems} Runensplitter. Die freie Spur bringt je Saison ${P.PASS_PRICE}.`));
+    t.append(b); if (profile.gems < P.PASS_PRICE) t.append(el('small', 'dim', `Dir fehlen ${P.PASS_PRICE - profile.gems} Bernstein. Die freie Spur bringt je Saison ${P.PASS_PRICE}.`));
     rune.append(cardEl(runeId, { tag: 'div', rune: { done: true, have: P.RUNE_SHARDS, need: P.RUNE_SHARDS } }), t); body.append(rune);
   }
   body.append(el('p', 'small dim', `Jede Krone aus einem Kampf zählt, auch wenn du verlierst. Die ersten ${P.BONUS_WINS} Siege des Tages bringen ${P.BONUS_CROWNS} zusätzlich.`));
@@ -1510,7 +1538,7 @@ function showSettings() {
   gruppe('Bild');
   const q = el('div', 'setRow col', '<span><b>Grafik</b><small>Niedrig spart Akku: Das Bild wird gröber, und im Menü bewegt sich nichts.</small></span>');
   const seg = el('div', 'seg small');
-  for (const k of P.QUALITIES) { const b = el('button', s.quality === k ? 'on' : '', k[0].toUpperCase() + k.slice(1)); b.addEventListener('click', () => { s.quality = k; fit = 0; try { localStorage.setItem('runenfurt-guete', '0'); } catch { /* egal */ } save(); applySettings(); layout(); sfx('click'); for (const o of seg.children) o.classList.toggle('on', o === b); }); seg.append(b); }
+  for (const k of P.QUALITIES) { const b = el('button', s.quality === k ? 'on' : '', k[0].toUpperCase() + k.slice(1)); b.addEventListener('click', () => { s.quality = k; fit = 0; try { localStorage.setItem(GUETE, '0'); } catch { /* egal */ } save(); applySettings(); layout(); sfx('click'); for (const o of seg.children) o.classList.toggle('on', o === b); }); seg.append(b); }
   q.append(seg); body.append(q);
   toggle('Blut', 'Wunden spritzen, Gefallene hinterlassen Lachen', () => s.blut, v => { s.blut = v; });
   toggle('Bildschirmwackeln', 'Bei schweren Treffern', () => s.shake, v => { s.shake = v; });
@@ -1522,7 +1550,7 @@ function showSettings() {
   body.append(name);
   const reset = el('button', 'textBtn warnung', 'Spielstand löschen');
   reset.addEventListener('click', () => {
-    const d = el('div', '', '<h3>Wirklich alles löschen?</h3><p>Trophäen, Karten, Gold und Runensplitter sind danach weg. Zurückholen lässt sich nichts.</p>');
+    const d = el('div', '', '<h3>Wirklich alles löschen?</h3><p>Trophäen, Karten, Gold und Bernstein sind danach weg. Zurückholen lässt sich nichts.</p>');
     const row = el('div', 'btns'), yes = el('button', 'btn danger', 'Alles löschen');
     yes.addEventListener('click', () => { const keep = profile.set, snd = profile.sound; profile = P.newProfile(); profile.set = keep; profile.sound = snd; profile.seenHelp = true; P.ensureDay(profile, today()); save(); closeSheet(); sheetDismiss = null; show('home'); });
     row.append(closeBtn('Behalten', showSettings), yes); d.append(row);
@@ -1576,7 +1604,7 @@ function showSoundTest() {
 
 // Alles freischalten und auf Höchststufe setzen (zum Ausprobieren) – mit Rückfrage, weil es sich nicht zurücknehmen lässt
 function showUnlockAll() {
-  const d = el('div', '', `<h3>Alles freischalten?</h3><p>Du bekommst die letzte Arena, <b>alle Karten und Türme auf Stufe ${P.MAX_LEVEL}</b>, alle Runen- und Heldenformen, alle Grade der Belagerung und reichlich Gold, Runensplitter und Heldenmünzen.</p><p class="small">Zurücknehmen lässt sich das nicht. Willst du den jetzigen Stand behalten, sichere ihn vorher unter „Spielstand sichern“.</p>`);
+  const d = el('div', '', `<h3>Alles freischalten?</h3><p>Du bekommst die letzte Arena, <b>alle Karten und Türme auf Stufe ${P.MAX_LEVEL}</b>, alle Runen- und Heldenformen, alle Feldherren, alle Grade der Belagerung und reichlich Gold, Bernstein und Heldenmünzen.</p><p class="small">Zurücknehmen lässt sich das nicht. Willst du den jetzigen Stand behalten, sichere ihn vorher unter „Spielstand sichern“.</p>`);
   const row = el('div', 'btns'), yes = el('button', 'btn primary', 'Freischalten');
   yes.addEventListener('click', () => {
     const n = P.unlockAll(profile);
@@ -1587,6 +1615,12 @@ function showUnlockAll() {
   sheetDismiss = null; openSheet(d, true);
 }
 
+// Ein Spielstand, der sich nicht lesen ließ, liegt unter eigenem Schlüssel weiter bereit: beim Start gezeigt, später über „Spielstand sichern“
+const alterText = () => { let t = kaputt; try { t = t || localStorage.getItem(`${KEY}-sicherung`) || ''; } catch { /* gesperrt */ } return t; };
+function showAlt() {
+  const d = el('div', 'transfer', `<p>${kaputt ? 'Der gespeicherte Spielstand ließ sich nicht lesen, das Spiel beginnt von vorn. Der alte Text ist aufgehoben und steht hier zum Kopieren.' : 'Dieser Spielstand ließ sich früher einmal nicht lesen. Sein Text ist aufgehoben.'}</p><p>Hast du früher unter „Spielstand sichern“ einen Text kopiert, setze ihn dort wieder ein.</p>`), ta = el('textarea');
+  ta.value = alterText(); ta.readOnly = true; ta.rows = 6; ta.setAttribute('aria-label', 'Alter Spielstand als Text'); d.append(ta); simpleSheet(kaputt ? 'Spielstand nicht lesbar' : 'Alter Spielstand', d);
+}
 function showTransfer() {
   const body = el('div', 'transfer');
   const code = btoa(unescape(encodeURIComponent(JSON.stringify(profile))));
@@ -1610,6 +1644,7 @@ function showTransfer() {
     } catch { msg.textContent = 'Das ist kein vollständiger Spielstand. Kopiere den Text noch einmal ganz, vom ersten bis zum letzten Zeichen.'; sfx('error'); }
   });
   row.append(copy, load); body.append(msg, row);
+  if (alterText()) { const alt = el('button', 'textBtn', 'Text eines unlesbaren Spielstands zeigen'); alt.addEventListener('click', () => { sfx('click'); showAlt(); }); body.append(alt); }
   simpleSheet('Spielstand sichern', body);
 }
 
@@ -1620,22 +1655,24 @@ function showOffline() {
   const zeig = (da, alle) => { fill.style.width = `${alle ? Math.round(100 * da / alle) : 0}%`; text.textContent = `${fmt(da)} von ${fmt(alle)} Bildern gespeichert`; bar.classList.toggle('voll', alle > 0 && da >= alle); };
   const stand = s => {
     zeig(s.da, s.alle); const voll = s.da >= s.alle; go.disabled = voll; go.textContent = voll ? 'Alles gespeichert' : s.da ? 'Rest laden' : 'Jetzt laden';
-    note.textContent = voll ? 'Du kannst jetzt ganz ohne Netz spielen.' : `Es fehlen noch etwa ${Math.max(1, Math.round((s.alle - s.da) * offline.MB_JE_BILD))} MB.`;
+    note.textContent = voll ? 'Du kannst jetzt ganz ohne Netz spielen.' : `Es fehlen noch etwa ${Math.max(1, Math.round(s.mb))} MB.`;
     return voll;
   };
   go.disabled = true;
   if (!offline.bereit()) { text.textContent = 'Der Speicher ist noch nicht bereit'; note.textContent = 'Schließe das Spiel einmal ganz und öffne es neu. Danach lässt sich hier alles laden.'; }
+  else if (offline.laeuft()) hole();   // das Blatt war zu, das Laden lief weiter
   else offline.stand().then(stand, () => { text.textContent = 'Der Stand lässt sich gerade nicht lesen'; go.disabled = false; });
-  go.addEventListener('click', async () => {
-    if (go.disabled) return;
-    go.disabled = true; go.innerHTML = '<span class="spin"></span>Lädt'; note.textContent = 'Lass das Spiel so lange offen. Schon Geladenes bleibt, auch wenn es abbricht.'; sfx('click');
+  go.addEventListener('click', () => { if (go.disabled) return; sfx('click'); hole(); });
+  async function hole() {
+    go.disabled = true; go.innerHTML = '<span class="spin"></span>Lädt'; note.textContent = 'Lass das Spiel so lange offen. Schon Geladenes bleibt, auch wenn es abbricht.'; offline.stand().then(s => zeig(s.da, s.alle), () => {});
     try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch { /* ohne Zusage geht es auch */ }
     wakeLock(true);   // schläft der Bildschirm ein, hält das Handy das Laden an
     let s = null; try { s = await offline.laden(zeig); } catch { /* unten gemeldet */ }
     if ($('#battle').hidden) wakeLock(false);
+    if (!d.isConnected) return;   // das Blatt ist zu
     if (s && stand(s)) sfx('upgrade');
-    else { go.disabled = false; go.textContent = 'Weiterladen'; note.textContent = 'Einiges kam nicht an. Prüfe die Verbindung und tippe noch einmal.'; sfx('error'); }
-  });
+    else { go.disabled = false; go.textContent = 'Weiterladen'; note.textContent = s && s.voll ? 'Der Speicher des Geräts ist voll. Schaffe Platz und tippe noch einmal.' : 'Einiges kam nicht an. Prüfe die Verbindung und tippe noch einmal.'; sfx('error'); }
+  }
   d.append(el('p', '', 'Bilder kommen sonst erst, wenn du sie zum ersten Mal siehst. Hier holst du alle auf einmal, am besten im WLAN. Danach läuft das Spiel ohne Netz.'), text, bar, note, go);
   simpleSheet('Für unterwegs laden', d);
 }
@@ -1680,14 +1717,14 @@ function startDraft(extra = {}) {   // extra: weitere Angaben für startBattle (
       const row = el('div', 'draftRow');
       pairs[i].forEach((id, k) => {
         const b = el('button', 'draftPick press');
-        b.append(cardEl(id, { tag: 'div' }), el('small', '', CARDS[id].role.replace(/ · /g, ', ')));
+        b.append(cardEl(id, { tag: 'div' }), modiUi.zettel(id));
         b.addEventListener('click', () => { sfx('click'); picks.push(k); step(); });
         row.append(b);
       });
       d.append(row, modiUi.reihe('Du nimmst', picks.map((k, j) => pairs[j][k]), 4), modiUi.reihe('Der Gegner bekommt', picks.map((k, j) => pairs[j][1 - k]), 4, 'foe'));
       const row2 = el('div', 'btns one'); row2.append(closeBtn('Abbrechen')); d.append(row2);
     }
-    sheetDismiss = null; openSheet(modiUi.taub(d), false);
+    sheetDismiss = null; openSheet(d, false);
   };
   step();
 }
@@ -1709,7 +1746,9 @@ function layout() {
   const vw = window.innerWidth, vh = appHeight(sat);
   const root = getComputedStyle(document.documentElement);
   const hud = parseFloat(root.getPropertyValue('--hud')) || 44, panel = parseFloat(root.getPropertyValue('--panel')) || 148;
-  rand.oben = sat + hud + (B.g && B.g.regie && B.g.regie.stand(B.g) ? (B.nacht ? 42 : 24) : 0); rand.unten = sab + panel - 6;
+  // Der feindliche Bergfried trägt Stufe und Leben über dem Dach: Die Zeile unter der Uhr und die Auftragsleiste (feldzug-ui.js) brauchen ihren Platz darüber, auch wenn der Anführer erst später kommt
+  const m = B.g && B.g.regie && B.g.regie.m, leiste = B.nacht ? 42 : !m ? 10 : m.boss ? 52 : m.art === 'steine' ? 46 : m.wellen ? 28 : 10;
+  rand.oben = sat + hud + leiste; rand.unten = sab + panel - 6;
   renderer.resize(vw, vh, Math.min(3, window.devicePixelRatio || 1), B.arena ?? profile.arena);   // das Bild füllt den Schirm, das Feld liegt zwischen Anzeige und Hand
   renderer.setInset(rand.oben + rand.mehr, rand.unten);
 }
@@ -1786,15 +1825,16 @@ function startBattle(opts) {
   const g0 = B.g, go = () => {
     if (B.g !== g0 || !B.loading) return;
     B.loading = false; B.last = performance.now(); B.fps = null; ladeWeg();
-    banner(einsatz ? einsatz.name : boss != null ? `${B.foe}` : opts.training ? 'Übungskampf' : B.label || 'Kampf!');
-    if (nacht || einsatz || boss != null) toast(nacht ? nacht.satz : einsatz ? Feld.ART[einsatz.art][1] : P.BOSSES[boss].text, 4500);   // Ort, Gegner und Stufe standen schon auf dem Ladebildschirm
+    banner(einsatz ? einsatz.name : boss != null ? `${B.foe}` : opts.training ? 'Übungskampf' : B.label || 'Die Furt ruft');
+    const kurz = nacht ? survUi.kurz() : einsatz ? feldUi.kurz(einsatz) : boss != null ? P.BOSSES[boss].text : '';   // Der ganze Satz stand schon auf dem Ladebildschirm und steht im Pausenblatt
+    if (kurz) toast(kurz, 3600);
     if (renderer.fehlend()) toast('Einige Bilder sind noch nicht geladen. Dafür stehen Scheiben im Feld.', 4500);
     sfx('horn');
   };
   B.loading = true;
   if (renderer.prepare) {
     const t0 = performance.now(), kurz = SPEED > 1 || AUTO ? 0 : 1100, dann = () => setTimeout(go, Math.max(0, kurz - (performance.now() - t0)));   // steht mindestens gut eine Sekunde, sonst blitzt er nur auf
-    ladeBild({ ort: B.arena, titel: einsatz ? einsatz.name : nacht ? B.label : '', gegner: nacht ? nacht.gegner : B.foe, feldherr: levels[1].feldherr || '', satz: einsatz ? Feld.ART[einsatz.art][1] : boss != null ? P.BOSSES[boss].text : nacht ? nacht.satz : `Seine Karten stehen auf Stufe ${opp.lvl}.` });
+    ladeBild({ ort: B.arena, titel: einsatz ? einsatz.name : nacht ? B.label : '', gegner: nacht ? nacht.gegner : B.foe, feldherr: levels[1].feldherr || '', banner: einsatz ? einsatz.banner : '', satz: einsatz ? Feld.ART[einsatz.art][1] : boss != null ? P.BOSSES[boss].text : nacht ? survUi.satz() || nacht.satz : `Die Karten drüben stehen auf Stufe ${opp.lvl}.` });
     Promise.resolve(renderer.prepare(B.g, (n, of) => { if (B.g === g0 && B.loading) ladeStand(n / of); })).then(dann, dann);
     setTimeout(go, 20000);   // hängt das Netz, geht es trotzdem los; fehlende Figuren erscheinen dann, sobald sie da sind
   } else go();
@@ -1824,15 +1864,15 @@ const RAT = [   // Ratschläge zum Lesen beim Laden: alles steht so in taktik.js
   'Stich durchbohrt schwere Rüstung. An Knochen gleitet er ab.', 'Wucht zertrümmert Knochen und Stein. Durch Geister geht sie hindurch.', 'Klingen gehen durch Leder und Stoff. An schwerem Stahl werden sie stumpf.', 'Magie zerreißt Geister. Stein lässt sie kalt.',
   'Jeder gehaltene Furtstein bringt dir zwölf Prozent mehr Kraft.', 'Wer Feinde bezwingt, steigt auf. Ein Veteran schlägt härter und hält mehr aus.', 'Der Befehl deines Feldherrn lädt sich mit der Kraft auf, die du ausgibst.',
 ];
-function ladeBild({ ort, titel, gegner, feldherr, satz }) {
+function ladeBild({ ort, titel, gegner, feldherr, banner = '', satz }) {
   const L = $('#lade');
   L.className = ''; L.hidden = false;
-  L.innerHTML = `${gemaelde(ort)}<div class="ladeText"><p class="ladeOrt">${titel ? P.ARENAS[ort].name : 'Dein Heer rückt aus nach'}</p><h2>${titel || P.ARENAS[ort].name}</h2>${gegner ? `<div class="ladeFeind">${feldherr ? `<span class="fh ${feldherr}"></span>` : ''}<span><small>Gegner</small><b>${esc(gegner)}</b>${feldherr ? `<small>unter dem Banner von ${FELDHERREN[feldherr].name}</small>` : ''}</span></div>` : ''}${satz ? `<p class="ladeSatz">${satz}</p>` : ''}<div class="ladeZug" role="progressbar" aria-label="Figuren werden geladen"><i></i></div><p class="ladeRat">${RAT[Math.floor(Math.random() * RAT.length)]}</p></div>`;
+  L.innerHTML = `${gemaelde(ort)}<div class="ladeText"><p class="ladeOrt">${titel ? P.ARENAS[ort].name : 'Dein Heer rückt aus nach'}</p><h2>${titel || P.ARENAS[ort].name}</h2>${gegner ? `<div class="ladeFeind"><small>Gegner</small><b>${esc(gegner)}</b></div>` : ''}${satz ? `<p class="ladeSatz">${satz}</p>` : ''}${feldherr ? `<div class="ladeBanner">${banner ? '' : `<span class="fh ${feldherr}"></span>`}<p><b>Unter dem Banner ${banner || `von ${FELDHERREN[feldherr].name}`}</b><strong>${FELDHERREN[feldherr].befehl}.</strong> ${FEIND_BEFEHL[feldherr]}</p></div>` : ''}<div class="ladeZug" role="progressbar" aria-label="Figuren werden geladen"><i></i></div><p class="ladeRat">${RAT[Math.floor(Math.random() * RAT.length)]}</p></div>`;
 }
 const ladeStand = q => { const b = $('#lade .ladeZug i'); if (b) b.style.transform = `scaleX(${q})`; };
 function ladeWeg() { const L = $('#lade'); if (L.hidden) return; ladeStand(1); L.classList.add('weg'); setTimeout(() => { if (L.classList.contains('weg')) { L.hidden = true; L.replaceChildren(); } }, calm() || SPEED > 1 ? 0 : 320); }
 let bannerT = 0;
-// Die letzten zehn Sekunden (der Spielzeit und der Verlängerung): jede Sekunde springt als große Zahl in die Bildmitte, wie im Vorbild
+// Die letzten zehn Sekunden (der Spielzeit und der Verlängerung): jede Sekunde springt als große Zahl in die Bildmitte
 let countT = 0;
 function countdown(n) { const c = $('#count'); c.hidden = true; void c.offsetWidth; c.textContent = n; c.classList.toggle('last', n <= 3); c.hidden = false; clearTimeout(countT); countT = setTimeout(() => { c.hidden = true; }, 940); }
 function banner(text, art = '') { const b = $('#banner'); b.className = art; b.hidden = true; void b.offsetWidth; b.textContent = text; b.hidden = false; clearTimeout(bannerT); bannerT = setTimeout(() => { b.hidden = true; }, 2000); }
@@ -1893,10 +1933,12 @@ function handleEvents() {
     else if (ev.t === 'cast') sfx(ev.fx != null ? 'launch' : 'cast');
     else if (ev.t === 'aura') sfx('aura');
     else if (ev.t === 'banner') sfx('rune');
+    else if (ev.t === 'rise') sfx('erde', null, at);   // etwas gräbt sich aus dem Boden
     else if (ev.t === 'die' && ev.kind !== 'tower') { sfx(dieSound(ev), 'pop', at); if (ev.rune) sfx('rune_tod', null, at); else if (ev.hero) sfx('held_tod', null, at); }
     else if (ev.t === 'spell') sfx(ev.spell, null, at);
     else if (ev.t === 'hit') sfx(hitSound(ev), 'hit', at);
     else if (ev.t === 'shoot') sfx(shootSound(ev), 'shoot', at);
+    else if (ev.t === 'waffe') sfx(ev.gut ? 'sitzt' : 'prallt', null, at);   // Waffe gegen Rüstung
     else if (ev.t === 'charge') sfx('charge', null, at);
     else if (ev.t === 'beam') sfx('strahl', null, at);
     else if (ev.t === 'bless') sfx('bless');
@@ -1910,8 +1952,8 @@ function handleEvents() {
     else if (ev.t === 'wake') sfx('wake');
     else if (ev.t === 'shield' || ev.t === 'fuse') sfx(ev.t);
     else if (ev.t === 'kraft') { if (ev.side === 0) sfx('kraft'); }
-    else if (ev.t === 'overtime') { sfx('horn'); banner('Verlängerung – der nächste Turm gewinnt!'); }
-    else if (ev.t === 'rang') { if (ev.side === 0) { sfx('upgrade', null, at); if (ev.n >= 2) toast(`${RANG.name[ev.n]}!`, 900); } }
+    else if (ev.t === 'overtime') { sfx('horn'); banner('Verlängerung. Der nächste Turm entscheidet'); }
+    else if (ev.t === 'rang') { if (ev.side === 0) { sfx('upgrade', null, at); if (ev.n >= 2) toast(`${RANG.name[ev.n]}`, 900); } }
     else if (ev.t === 'stein') { sfx(ev.side < 0 ? 'click' : 'rune', null, at); if (ev.side === 0 && !B.flags.stein) { B.flags.stein = true; toast('Furtstein gehalten: deine Kraft fließt schneller', 2200); } else if (ev.side === 1) toast('Der Feind hält einen Furtstein', 1500); }
     else if (ev.t === 'befehl') { sfx('horn'); banner(FELDHERREN[ev.id].befehl, ev.side ? 'boese' : 'gut'); }
     else if (ev.t === 'befehlbereit') { if (ev.side === 0) sfx('rune_bereit'); }
@@ -1920,8 +1962,8 @@ function handleEvents() {
     else if (ev.t === 'wave') { sfx('wake'); if (ev.n) banner(ev.n === ev.of ? 'Letzte Welle' : `Welle ${ev.n}`, 'boese'); }
   }
   g.events.length = 0;
-  if (!B.flags.double && !g.kraftFixed && !g.kraftPlan && g.phase === 'main' && g.time >= g.duration - 60) { B.flags.double = true; banner('Doppelte Kraft!'); sfx('horn'); }
-  if (!B.flags.triple && !g.kraftFixed && !g.kraftPlan && g.phase === 'over' && g.time >= g.duration + g.overtime - 60) { B.flags.triple = true; banner('Dreifache Kraft!'); sfx('horn'); }
+  if (!B.flags.double && !g.kraftFixed && !g.kraftPlan && g.phase === 'main' && g.time >= g.duration - 60) { B.flags.double = true; banner('Doppelte Kraft'); sfx('horn'); }
+  if (!B.flags.triple && !g.kraftFixed && !g.kraftPlan && g.phase === 'over' && g.time >= g.duration + g.overtime - 60) { B.flags.triple = true; banner('Dreifache Kraft'); sfx('horn'); }
   const left = Math.ceil(sim.timeLeft(g));
   if (left <= 10 && left > 0 && left !== B.flags.tick && !g.over) { B.flags.tick = left; sfx(left <= 3 ? 'tick_hoch' : 'tick'); countdown(left); }
 }
@@ -1939,7 +1981,7 @@ function frame(now) {
     if (f.t >= 3) {
       const fps = f.n / f.t, capped = fps > 27 && fps < 33 && f.max < 0.045;   // gleichmäßige 30 Bilder: der Stromsparmodus bremst, nicht die Grafik
       B.fps = { n: 0, t: 0, max: 0, skip: 60 };
-      if (fps < 45 && !capped && P.QUALITIES.indexOf(fitted()) < 2) { fit = P.QUALITIES.indexOf(fitted()) + 1; try { localStorage.setItem('runenfurt-guete', String(fit)); } catch { /* egal */ } applySettings(); layout(); }
+      if (fps < 45 && !capped && P.QUALITIES.indexOf(fitted()) < 2) { fit = P.QUALITIES.indexOf(fitted()) + 1; try { localStorage.setItem(GUETE, String(fit)); } catch { /* egal */ } applySettings(); layout(); }
     }
   }
   if (!B.paused && !B.loading && !g.over) {
@@ -1982,6 +2024,10 @@ function updateHud(force) {
   if (force || B.flags.bt !== bt) { B.flags.bt = bt; $('#kraftPlus').textContent = bt; }
   const bf = g.takt && g.takt.feld[0], bb = $('#befehl'); if (force) { bb.hidden = !bf; if (bf) { bb.className = ''; bb.children[0].className = `fh ${bf.id}`; bb.children[2].textContent = FELDHERREN[bf.id].befehl; bb.setAttribute('aria-label', `Befehl: ${FELDHERREN[bf.id].befehl}`); } }
   if (bf) { const l = (bf.ladung / FELDHERREN[bf.id].ladung).toFixed(2); if (force || B.flags.bl !== l) { B.flags.bl = l; bb.style.setProperty('--l', l); bb.classList.toggle('bereit', befehlBereit(g, 0)); } }
+  // Der Feldherr drüben: sein Bild und wie weit sein Befehl geladen ist. Kurz davor pulst der Rahmen
+  const ff = g.takt && g.takt.feld[1], fb = $('#befehlFeind'); if (force) { fb.hidden = !ff; if (ff) { const wer = B.opts.feld ? Feld.einsatz(B.opts.feld).banner : ''; fb.className = ''; fb.children[0].className = wer ? 'ico befehl' : `fh ${ff.id}`; fb.setAttribute('aria-label', `Befehl des Gegners: ${FELDHERREN[ff.id].befehl}`); } }
+  if (ff) { const l = Math.min(1, ff.ladung / FELDHERREN[ff.id].ladung).toFixed(2); if (force || B.flags.fl !== l) { B.flags.fl = l; fb.style.setProperty('--l', l); fb.classList.toggle('droht', l >= 0.85); } }
+  const zielt = B.sel != null && !g.over; if (force || B.flags.zielt !== zielt) { B.flags.zielt = zielt; $('#battle').classList.toggle('zielt', zielt); }   // Karte gewählt: Befehl und Fähigkeiten lassen das Tippen aufs Feld durch
   const hand = $('#hand');
   for (let i = 0; i < 4; i++) {
     const id = S.hand[i];
@@ -1997,9 +2043,9 @@ function updateHud(force) {
       const fresh = !B.hand[i] || B.hand[i].split('|')[0] !== id;
       if (!force && R && (S.cycle[id] || 0) >= R.cycles && !g.over) sfx('rune_bereit');   // diese Karte kommt jetzt in Runenform
       B.hand[i] = key;
-      const e = cardEl(id, { lvl: S.levels[id] || sim.STD_LEVEL, rune: null, pips: R ? { n: Math.min(R.cycles, S.cycle[id] || 0), of: R.cycles } : null, cost: echo ? (Number.isFinite(price) ? price : '?') : null, ability: CARDS[id].hero ? CARDS[id].ability : S.forms.has(id) ? HERO_FORMS[id].ability : null });
+      const e = cardEl(id, { waffe: true, lvl: S.levels[id] || sim.STD_LEVEL, rune: null, pips: R ? { n: Math.min(R.cycles, S.cycle[id] || 0), of: R.cycles } : null, cost: echo ? (Number.isFinite(price) ? price : '?') : null, ability: CARDS[id].hero ? CARDS[id].ability : S.forms.has(id) ? HERO_FORMS[id].ability : null });
       if (S.forms.has(id)) e.classList.add('hero');
-      if (echo && S.last) { const n = e.querySelector('.name'); n.textContent = `Wie ${CARDS[S.last].name}`; n.style.setProperty('--n', n.textContent.length); }
+      if (echo && S.last) { const n = e.querySelector('.name'); n.textContent = `Wie ${kurzName(CARDS[S.last].name)}`; n.style.setProperty('--n', n.textContent.length); }
       e.dataset.i = i;
       if (!force && fresh) e.classList.add('new');
       if (hand.children[i]) hand.replaceChild(e, hand.children[i]); else hand.append(e);
@@ -2010,7 +2056,7 @@ function updateHud(force) {
     e.classList.toggle('poor', price > S.kraft);
     e.classList.toggle('sel', B.sel === i);
   }
-  if (force || B.next !== S.next) { B.next = S.next; if (S.next) $('#nextCard').replaceChildren(cardEl(S.next, { tag: 'div', rune: null })); else $('#nextCard').replaceChildren(); }
+  if (force || B.next !== S.next) { B.next = S.next; if (S.next) $('#nextCard').replaceChildren(cardEl(S.next, { tag: 'div', rune: null, waffe: true })); else $('#nextCard').replaceChildren(); }
   // Heldenfähigkeiten
   const abl = g.over ? [] : sim.abilities(g, 0), akey = abl.map(a => a.cardId).join();
   const box = $('#abilities');
@@ -2057,6 +2103,10 @@ $('#befehl').addEventListener('pointerdown', e => {
   if (sim.gibBefehl(B.g, 0)) return;
   toast(!befehlBereit(B.g, 0) ? `${FELDHERREN[F.id].befehl}: noch ${Math.ceil(FELDHERREN[F.id].ladung - F.ladung)} Kraft ausgeben` : F.id === 'ysolde' ? 'Hier ist eben niemand gefallen' : F.id === 'malachar' ? 'Kein Feind in deiner Hälfte' : 'Dafür braucht es Truppen auf dem Feld', 1700); sfx('error');
 });
+$('#befehlFeind').addEventListener('pointerdown', e => {
+  const F = B.g && B.g.takt && B.g.takt.feld[1]; if (!F || B.g.over || B.paused) return;
+  e.preventDefault(); e.stopPropagation(); unlock(); sfx('click'); toast(`${FELDHERREN[F.id].befehl}: ${FEIND_BEFEHL[F.id]}`, 3600);
+});
 // Hängt schon eine Karte am Finger, gelten weitere Finger und der Handballen nicht (ein erster Finger gilt immer, falls ein Loslassen verloren ging)
 const zweiter = e => !!(B.drag && B.drag.moved && !e.isPrimary);
 $('#hand').addEventListener('pointerdown', e => {
@@ -2069,7 +2119,7 @@ $('#hand').addEventListener('pointerdown', e => {
   B.sel = i; B.ghost = null;
   sfx('click');
 });
-// Ziehen wie beim Vorbild: Die Karte hängt am Finger, solange er über der Kartenleiste ist. Über dem Feld wird sie zur Vorschau,
+// Ziehen: Die Karte hängt am Finger, solange er über der Kartenleiste ist. Über dem Feld wird sie zur Vorschau,
 // die auf Kacheln einrastet und ein Feld über dem Finger sitzt, damit man sie sieht. Loslassen über dem Feld spielt aus
 // (auf dem nächsten erlaubten Feld), Loslassen über den Karten legt sie zurück – sie bleibt gewählt. Als Feld gilt der Finger erst
 // über der Hand und ein Stück über der Stelle, an der er die Karte gefasst hat (eine gewählte Karte ragt über die Hand hinaus).
@@ -2113,7 +2163,10 @@ field.addEventListener('pointerup', e => { if (B.fieldPtr !== e.pointerId) retur
 field.addEventListener('pointercancel', () => { B.fieldPtr = null; B.ghost = null; });
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
 document.addEventListener('gesturestart', e => e.preventDefault());
-document.addEventListener('touchmove', e => { if (screen === 'battle') e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (screen === 'battle' && overlay.hidden) e.preventDefault(); }, { passive: false });   // nur das Feld: Pausenblatt und Abrechnung rollen
+// Quer gehalten bleibt vom Feld ein Streifen: Der Kampf hält an, und #quer (index.html) bittet ums Drehen
+const quer = matchMedia('(min-aspect-ratio: 3/2) and (max-height: 480px) and (pointer: coarse)');
+quer.addEventListener('change', () => { if (quer.matches) pause(); });
 
 function pause() {
   if (screen !== 'battle' || B.g.over || B.paused) return;
@@ -2130,11 +2183,17 @@ function pause() {
   go.addEventListener('click', () => { sfx('click'); closeSheet(); sheetDismiss = null; B.paused = false; B.last = performance.now(); });
   quit.addEventListener('click', () => { sfx('click'); closeSheet(); sheetDismiss = null; B.paused = false; B.g.over = true; B.g.winner = 1; B.g.phase = 'end'; B.gaveUp = true; B.endAt = performance.now(); });
   row.append(quit, go);
-  d.append(row, el('p', 'small pauseFolge', B.training ? 'Der Übungskampf zählt nicht, Aufgeben kostet dich nichts.' : m ? 'Wer abzieht, muss den Einsatz von vorn beginnen.' : B.nacht ? (B.nacht.versuche > 1 ? 'Diese Nacht hast du schon einmal abgebrochen. Brichst du wieder ab, ist sie verloren und der Lauf zu Ende.' : 'Brichst du ab, beginnt diese Nacht von vorn. Das geht einmal.') : o.series ? 'Aufgeben zählt in der Serie als Niederlage.' : !o.mode && o.boss == null && verlust > 0 ? `Aufgeben kostet dich ${verlust} Trophäen.` : 'Aufgeben zählt als Niederlage.'));
+  d.append(row, el('p', 'small pauseFolge', B.training ? 'Der Übungskampf zählt nicht, Aufgeben kostet dich nichts.' : m ? 'Wer abzieht, muss den Einsatz von vorn beginnen.' : B.nacht ? (U.abbruchFrei(B.nacht) <= 2 ? 'Diese Nacht wurde schon abgebrochen. Brichst du wieder ab, ist sie verloren und der Lauf zu Ende.' : 'Brichst du ab, beginnt diese Nacht von vorn. Das geht einmal.') : o.series ? 'Aufgeben zählt in der Serie als Niederlage.' : !o.mode && o.boss == null && verlust > 0 ? `Aufgeben kostet dich ${verlust} Trophäen.` : 'Aufgeben zählt als Niederlage.'));
   sheetDismiss = null;
   openSheet(d, true);
 }
 $('#pauseBtn').addEventListener('click', () => { sfx('click'); pause(); });
+// Entzieht das Gerät dem Spiel die Grafik, hält der Kampf an. Meist kommt sie nach einem Augenblick wieder; sonst hilft nur Neuladen (Kasten aus boot.js)
+let grafikT = 0;
+renderer.onGrafik(da => {
+  clearTimeout(grafikT); window.__kasten(null); if (da) return;
+  pause(); const warte = () => { grafikT = setTimeout(() => (document.hidden ? warte() : window.__kasten('Das Gerät hat dem Spiel die Grafik entzogen. Dein Spielstand ist sicher. Lade neu, dann geht es weiter.')), 6000); }; warte();
+});
 document.addEventListener('visibilitychange', () => { stageSync(); if (document.hidden) pause(); else if (screen === 'battle' && !B.g.over) wakeLock(true); else if (screen === 'menu' && overlay.hidden) show(tab); });
 
 // ---- Abrechnung nach dem Kampf -----------------------------------------------------------------------------------------------
@@ -2145,7 +2204,7 @@ const karteVon = typ => CARD_IDS.find(id => CARDS[id].unit === typ) || CARD_IDS.
 // Belagerung: Die Nacht wird in den Laufstand geschrieben, der Bericht gehört ins Lager
 function nachtEnde() {
   const L = B.nacht, auf = B.gaveUp; B.gaveUp = false; B.nacht = null;
-  if (auf) { survUi.sheet(); return; }   // abgebrochen: unterbrochen() entscheidet dort
+  if (auf) { survUi.sheet(true); return; }   // abgebrochen: unterbrochen() entscheidet dort
   const b = U.nachNacht(L, B.g), buch = U.buche(profile, L, { wann: Date.now() }), res = P.applyResult(profile, { winner: b.sieg ? 0 : 1, nacht: !buch.zaehlt, level: B.level, ki: '', crowns: 0, foe: B.foe, when: Date.now(), mode: 'ansturm', dayMode: Modi.eventOfDay(today()) === 'ansturm', ...B.count });
   save(); sfx(b.sieg ? 'win' : 'lose'); survUi.morgen(L, b, buch, res);
 }
@@ -2203,7 +2262,7 @@ function finishBattle() {
     });
   }
   if (res.arenaUp) {
-    const z = el('div', 'abrGebiet', `${gemaelde(profile.arena)}<small>Der Weg ist frei nach</small><b>${res.arenaUp}</b><span><span class="ico gem"></span>${res.gems} Runensplitter</span>`);
+    const z = el('div', 'abrGebiet', `${gemaelde(profile.arena)}<small>Der Weg ist frei nach</small><b>${res.arenaUp}</b><span><span class="ico gem"></span>${res.gems} Bernstein</span>`);
     leib.append(z);
     if (res.newCards.length) {
       const neu = el('div', 'abrKarten', `<p>${res.newCards.length === 1 ? 'Eine neue Karte' : `${res.newCards.length} neue Karten`}</p>`), grid = el('div', 'grid');
@@ -2223,7 +2282,7 @@ function finishBattle() {
     });
     slot.append(cb); leib.append(slot);
   };
-  if (res.chest) chestButton('runen', 'Bosstruhe', 'runen', res.chest, `mit ${P.BOSS_REWARD.gems} Runensplittern, ${P.BOSS_REWARD.wild} Wanderscherben und Karten`);
+  if (res.chest) chestButton('runen', 'Bosstruhe', 'runen', res.chest, `mit ${P.BOSS_REWARD.gems} Bernstein, ${P.BOSS_REWARD.wild} Wanderscherben und Karten`);
   if (res.lucky) chestButton('los', 'Schicksalstruhe', `los f${res.lucky.start}`, res.lucky, `für deinen ${profile.dayWins}. Tagessieg`);
   if (feldRes && feldRes.loot && feldRes.loot.box) chestButton('los', 'Schicksalstruhe', `los f${feldRes.loot.start || 1}`, feldRes.loot, 'Lohn für den Einsatz');
   // Beute
@@ -2290,24 +2349,24 @@ setInterval(() => {
   const g = B.g, kampf = screen === 'battle' && g, eng = kampf && (g.phase !== 'main' || g.time >= g.duration - 60 || (g.regie && g.regie.boss)), a = kampf ? B.arena ?? profile.arena : profile.arena;
   spiele(document.hidden || !profile.sound ? '' : kampf ? (g.over || B.paused ? '' : eng ? 'sturm' : 'kampf') : 'lager', ((kampf && WETTER[g.wetter]) || ARENEN[a] || ARENEN[0]).staub.art);
 }, 400);
-show('home');
-if (kaputt) {
-  const d = el('div', 'transfer', '<p>Der gespeicherte Spielstand ließ sich nicht lesen, das Spiel beginnt von vorn. Der alte Text ist aufgehoben und steht hier zum Kopieren.</p><p>Hast du früher unter „Spielstand sichern“ einen Text kopiert, setze ihn dort wieder ein.</p>'), ta = el('textarea');
-  ta.value = kaputt; ta.readOnly = true; ta.rows = 6; ta.setAttribute('aria-label', 'Alter Spielstand als Text'); d.append(ta); simpleSheet('Spielstand nicht lesbar', d);
-}
+let reiter = 'home'; try { reiter = sessionStorage.getItem('runenfurt-reiter') || reiter; sessionStorage.removeItem('runenfurt-reiter'); } catch { /* egal */ }   // nach einem Update dort weiter, wo man stand
+show(TABS[reiter] ? reiter : 'home');
+if (kaputt) showAlt();
 window.__runenfurt = { B, sim, renderer, stage, P, save, get profile() { return profile; }, get preview() { return preview; }, U, survUi, Modi, modiUi, start: startBattle, show };
 
-// Offline-Betrieb: Service Worker anmelden; eine neue Version lädt die Seite neu, aber nie mitten im Kampf.
+// Offline-Betrieb: Service Worker anmelden; eine neue Version lädt die Seite neu, aber nie mitten im Kampf, in einem offenen Blatt, im Lager der Belagerung oder beim Tippen.
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !params.has('nosw')) {
   let current = navigator.serviceWorker.controller, reloading = false;
+  const ruhig = () => screen !== 'battle' && overlay.hidden && fxLayer.hidden && $('#belager').hidden && !document.querySelector('input:focus, textarea:focus');
   const maybeReload = () => {
     const w = navigator.serviceWorker.controller;
     if (!w || w === current) return;
     if (!current) { current = w; return; } // Erstinstallation
     current = w;
     if (reloading) return;
-    if (screen === 'battle') { const t = setInterval(() => { if (screen !== 'battle') { clearInterval(t); location.reload(); } }, 1000); reloading = true; return; }
-    reloading = true; location.reload();
+    reloading = true; const neu = () => { try { sessionStorage.setItem('runenfurt-reiter', tab); } catch { /* dann eben das Heerlager */ } location.reload(); };
+    if (document.hidden && ruhig()) return neu();
+    let still = 0; const t = setInterval(() => { still = ruhig() ? still + 1 : 0; if (still >= 3) { clearInterval(t); neu(); } }, 1000);   // drei ruhige Sekunden: nicht im Augenblick, in dem ein Blatt zugeht
   };
   navigator.serviceWorker.addEventListener('controllerchange', maybeReload);
   navigator.serviceWorker.register('./sw.js').then(reg => {
@@ -2318,6 +2377,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && !params.has
     const nr = String(profile.arena + 1).padStart(2, '0'), forms = new Set(Object.keys(profile.forms));
     const namen = renderer.figuren({ ents: [{ type: 'hauptturm' }, { type: CARDS[profile.towerSel].unit }], sides: [{ hand: profile.deck, queue: [], forms }], takt: { steine: [1], feld: [{ id: profile.feld.held }] } });
     const pfade = [`ui/orte/${nr}.webp`, `ui/feldherren/${profile.feld.held}.webp`, `engine/assets/arena/${nr}.webp`, `engine/assets/arena/${nr}_m.webp`, ...profile.deck.map(id => `ui/karten/${id}.webp`), ...[...namen].flatMap(n => ['.json', '.webp', '_m.webp'].map(e => `engine/assets/units/${n}${e}`))];
-    offline.nachholen(pfade, () => screen !== 'battle').then(n => { if (n && screen !== 'battle') toast('Seit dem Update fehlen Bilder für unterwegs. Unter „Mehr“ kannst du sie laden.', 5000); }).catch(() => { /* beim nächsten Start wieder */ });
+    offline.nachholen(pfade, () => screen !== 'battle').then(n => { const sag = () => (overlay.hidden ? screen !== 'battle' && toast('Seit dem Update fehlen Bilder für unterwegs. Unter „Mehr“ kannst du sie laden.', 5000) : setTimeout(sag, 1500)); if (n) sag(); }).catch(() => { /* beim nächsten Start wieder */ });
   }, 3000);
 }

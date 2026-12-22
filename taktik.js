@@ -23,16 +23,16 @@ export const RUESTUNGEN = {
 };
 export const WAFFE_GUT = 1.15, WAFFE_SCHLECHT = 0.85;
 const W = {
-  klinge: 'eisenwaechter erzritter klingentaenzerin raeuber wueterich windlaeufer sturmbruder nebelschleicher kiesel schildknappe wegelagerin wicht buschwicht wanderbusch zwingerwolf rankenreiterin keiler irrwisch kraehe nachtfalter falterhueterin wurzelkoenig leibwaechterin hammerschmied glutfalke sichelwerfer seilwerfer',
-  stich: 'waldlaeufer bolzenschuetzin weitschuetzin sternschuetzin schattenjaegerin dornwerfer blasrohrwicht speerwache distelritter armbrustwagen armbrustwagen_w jungfuerst hornbulle dornenkoloss segelwicht panzerhornisse steinwerferin kurbelbogen ballista',
+  klinge: 'eisenwaechter erzritter klingentaenzerin raeuber wueterich windlaeufer sturmbruder nebelschleicher kiesel schildknappe wegelagerin wicht buschwicht wanderbusch zwingerwolf rankenreiterin keiler irrwisch nachtfalter panzerhornisse falterhueterin wurzelkoenig leibwaechterin hammerschmied glutfalke sichelwerfer seilwerfer',
+  stich: 'waldlaeufer bolzenschuetzin weitschuetzin sternschuetzin schattenjaegerin dornwerfer blasrohrwicht speerwache distelritter armbrustwagen armbrustwagen_w jungfuerst hornbulle dornenkoloss segelwicht steinwerferin kurbelbogen ballista',
   wucht: 'steinhueter brockenwerfer kegler basaltriese steinling muellerbursche torknacker panzerbaer stammlaeufer feldheilerin flussmoench trommelschlaeger wuehler stollenmeister fasstraeger zuendler sprengkaefer donnerkaefer pulverwicht pulverwicht_k knallfrosch astriese stelzenkessel runenhuene eisbrocken kraftkloss kraftkloss_mittel kraftkloss_k steinschleuder fernschleuder kesselturm flugsamen splitterjaeger',
-  magie: 'funkenweberin frostschamane blitzfaenger wurzelmutter fluchweberin glutling frostling funkling tauling zitterling glutofen rochen jungrochen laternenfisch gewitterrochen aschenschwinge aschenfunke gewitterkarren sonnenspiegel funkenpfahl',
+  magie: 'kraehe funkenweberin frostschamane blitzfaenger wurzelmutter fluchweberin glutling frostling funkling tauling zitterling glutofen rochen jungrochen laternenfisch gewitterrochen aschenschwinge aschenfunke gewitterkarren sonnenspiegel funkenpfahl',
 };
 const R = {
   schwer: 'eisenwaechter erzritter distelritter leibwaechterin torknacker stelzenkessel stollenmeister jungfuerst glutofen speerwache hornbulle feldheilerin stammlaeufer dornenkoloss panzerbaer sturmbruder',
-  knochen: 'kiesel schildknappe zuendler sprengkaefer fasstraeger wurzelkoenig jungrochen glutling frostling funkling flugsamen',
-  stein: 'basaltriese steinling eisbrocken kegler kraehe panzerhornisse aschenschwinge aschenfunke glutei gewitterkarren armbrustwagen armbrustwagen_w donnerkaefer segelwicht wanderbusch runenhuene',
-  geist: 'nebelschleicher tauling zitterling irrwisch nachtfalter glutfalke kraftkloss kraftkloss_mittel kraftkloss_k falterhueterin',
+  knochen: 'kiesel schildknappe zuendler sprengkaefer fasstraeger wurzelkoenig jungrochen glutling frostling funkling flugsamen irrwisch',
+  stein: 'basaltriese steinling eisbrocken kegler kraehe panzerhornisse aschenschwinge aschenfunke glutei gewitterkarren armbrustwagen armbrustwagen_w donnerkaefer segelwicht wanderbusch',
+  geist: 'nebelschleicher tauling glutfalke kraftkloss kraftkloss_mittel kraftkloss_k',
 };
 const lese = o => { const m = new Map(); for (const k in o) for (const id of o[k].split(' ')) m.set(id, k); return m; };
 const WM = lese(W), RM = lese(R);
@@ -57,8 +57,8 @@ export const FELDHERREN = {
     lore: 'Sagt, eine Mauer sei ein Versprechen aus Stein. Seine haben bisher alle gehalten.' },
   ysolde: { name: 'Mutter Ysolde', titel: 'Die Totenrufende', ladung: 28, wesen: 'Knochenernte: Je neun Gefallene, gleich von welcher Seite, kommt ein Skelett aus deinem Bergfried.', befehl: 'Erhebt euch', text: 'Wo in den letzten zwölf Sekunden Truppen fielen, stehen bis zu sechs Skelette für dich auf.',
     lore: 'Sie wäscht die Toten, bevor sie sie ruft. Das sei sie ihnen schuldig, sagt sie.' },
-  grimma: { name: 'Grimma Blutaxt', titel: 'Wolf des Nordens', ladung: 24, wesen: 'Blutpreis: Deine Truppen sammeln Dienstgrade um die Hälfte schneller.', befehl: 'Blutrausch', text: 'Sechs Sekunden lang schlagen deine Truppen 30 % härter; Verwundete heilen dabei ein Viertel ihres Lebens.',
-    lore: 'Hat ihren eigenen Clan im Zweikampf übernommen, mit gebrochenem Arm. Der Arm ist schief verheilt, der Clan nicht.' },
+  grimma: { name: 'Grimma Blutaxt', titel: 'Wolf des Nordens', ladung: 24, wesen: 'Blutpreis: Deine Truppen sammeln Dienstgrade um die Hälfte schneller.', befehl: 'Wolfsgeheul', text: 'Sechs Sekunden lang schlagen deine Truppen 30 % härter; Verwundete heilen dabei ein Viertel ihres Lebens.',
+    lore: 'Die Letzte aus Hallgrims Clan. Das Tier brach ihr den Arm, die Axt behielt sie. Der Arm ist schief verheilt, der Rest nicht.' },
   malachar: { name: 'Inquisitor Malachar', titel: 'Das Brandmal', ladung: 24, wesen: 'Reine Lehre: Deine Türme treffen Untote und Geister 20 % härter.', befehl: 'Bannfeuer', text: 'Alle Feinde in deiner Feldhälfte stehen zwei Sekunden still und verbrennen; Schilde und Antrieb erlöschen.',
     lore: 'Er zweifelt nie. Das ist das Erschreckende an ihm.' },
   fuchs: { name: 'Fuchs', titel: 'Auge des Waldes', ladung: 34, wesen: 'Vorhut: Du beginnst mit einer Kraft mehr.', befehl: 'Hinterhalt', text: 'Die nächste Karte kostet zwei Kraft weniger, und ihre Truppen sind sofort kampfbereit.',
@@ -84,17 +84,22 @@ export function geboren(g, e) {
   if (F.id === 'konrad' && e.kind === 'unit' && e.maxHp > 1) { const d = Math.round(e.maxHp * 0.05); e.maxHp += d; e.hp += d; }
   if (F.id === 'borin' && e.kind === 'building' && e.life) e.lifeF = 1.15;
 }
-// Schadensfaktor eines Treffers von src auf e (src fehlt bei Zaubern: sie treffen alles gleich)
-export function faktor(g, src, e) {
+// Schadensfaktor eines Treffers von src auf e (src fehlt bei Zaubern: sie treffen alles gleich). Ob die Waffe zur Rüstung passt, meldet er dem Bild und dem Klang
+export function faktor(api, g, src, e) {
   const T = g.takt; if (!T) return 1;
   let f = e.wehrT > 0 ? 0.5 : 1;
   if (!src) return f;
   if (src.fuehrer && e.kind === 'tower') f *= 0.3;   // Anführer im Feldzug: Truppen fürchten sie, Mauern halten ihnen eine Weile stand
   if (src.kind === 'unit' || src.kind === 'building') {
-    if (T.waffen && e.kind === 'unit') f *= passt(src.waffe ??= waffeVon(src.type), e.ruestung ??= ruestungVon(e.type));
+    if (T.waffen && e.kind === 'unit') { const w = passt(src.waffe ??= waffeVon(src.type), e.ruestung ??= ruestungVon(e.type)); if (w !== 1) { f *= w; zeigWaffe(api, g, src, e, w > 1); } }
     const F = T.feld[src.side]; if (F && F.rausch > 0 && src.kind === 'unit') f *= 1.3;
   } else if (e.kind === 'unit') { const F = T.feld[src.side]; if (F && F.id === 'malachar') { const r = (e.ruestung ??= ruestungVon(e.type)); if (r === 'knochen' || r === 'geist') f *= 1.2; } }
   return f;
+}
+// Selten genug, dass es im Getümmel lesbar bleibt: je Ziel höchstens einmal in der Sekunde, auf dem ganzen Feld alle Zehntelsekunde
+function zeigWaffe(api, g, src, e, gut) {
+  const T = g.takt; if (g.time < (e.waffeT || 0) || g.time < (T.waffeT || 0)) return;
+  e.waffeT = g.time + 1; T.waffeT = g.time + 0.1; api.emit(g, { t: 'waffe', gut, side: src.side, x: e.x, y: e.y, r: e.r, air: e.air, waffe: src.waffe, ruestung: e.ruestung });
 }
 // e ist gefallen, src hat den letzten Treffer gesetzt (oder null)
 export function gefallen(api, g, e, src) {
@@ -105,6 +110,7 @@ export function gefallen(api, g, e, src) {
   }
   if (!T.rang || !src || src.hp <= 0 || src.kind !== 'unit' || src.side === e.side || src.clone || e.clone || src.d.kamikaze) return;
   src.siege = (src.siege || 0) + 1; const be = T.beste[src.side]; if (!be || src.siege > be.n || be.id === src.id) T.beste[src.side] = { id: src.id, typ: src.type, n: src.siege, rang: src.rank || 0 };   // für die Abrechnung: wer hat am meisten geleistet
+  if (src.fuehrer) return;   // Anführer und Belagerer steigen nicht auf: Ein gefällter Turm heilte sie sonst auf einen Schlag um ein Fünftel
   const F = T.feld[src.side], wert = e.kind === 'tower' ? 1.6 : Math.min(1, e.maxHp / (src.maxHp0 || src.maxHp) * 1.4);
   src.xp = (src.xp || 0) + wert * (F && F.id === 'grimma' ? 1.5 : 1);
   while ((src.rank || 0) < 3 && src.xp >= RANG.ab[(src.rank || 0) + 1]) befoerdere(api, g, src);

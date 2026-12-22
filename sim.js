@@ -28,8 +28,8 @@ export function rnd(g) { // mulberry32
 
 function emit(g, e) { if (g.events.length < 400) g.events.push(e); }
 
-// Stufen wie im Vorbild: 1 bis 16. Die Werte in cards.js sind die der Stufe 11 (Turnierstufe); jede Stufe darunter oder darüber
-// ändert Leben und Schaden um den Faktor 1,1 (so rechnet auch das Wiki des Vorbilds: Wert der Stufe 11 × 1,1^(Stufe − 11)).
+// Stufen: 1 bis 16. Die Werte in cards.js sind die der Stufe 11 (Turnierstufe); jede Stufe darunter oder darüber
+// ändert Leben und Schaden um den Faktor 1,1.
 // Ohne Angabe gilt die Turnierstufe – darauf stehen die Regeltests.
 export const STD_LEVEL = 11;
 // Über Stufe 16 (nur mit dem Entwickler-Werkzeug, bis 50) wächst alles langsamer: 5 % je Stufe statt 10 % – Stufe 50 ist damit gut
@@ -37,7 +37,7 @@ export const STD_LEVEL = 11;
 export const TOP_LEVEL = 16, DEV_LEVEL = 50;
 const over = lvl => Math.pow(1.05, Math.max(0, Math.min(DEV_LEVEL, lvl) - TOP_LEVEL));
 export const cardMult = lvl => Math.pow(1.1, Math.min(TOP_LEVEL, lvl || STD_LEVEL) - STD_LEVEL) * over(lvl || STD_LEVEL);
-// Türme haben eigene Reihen (Wiki „Tower Princess“ und „King's Tower“, Stufen 1–16), hier im Verhältnis zur Stufe 11
+// Türme haben eigene Reihen, hier im Verhältnis zur Stufe 11
 const T_HP = [1400, 1512, 1624, 1750, 1890, 2030, 2184, 2352, 2534, 2786, 3052, 3346, 3668, 4032, 4424, 4858];
 const T_HP_MAIN = [2400, 2568, 2736, 2904, 3096, 3312, 3528, 3768, 4008, 4392, 4824, 5304, 5832, 6408, 7032, 7704];
 const T_DMG = [50, 54, 58, 62, 67, 72, 78, 84, 90, 99, 109, 119, 131, 144, 158, 173];
@@ -185,7 +185,7 @@ export const towersOf = (g, side) => g.ents.filter(e => e.kind === 'tower' && e.
 export const outerTower = (g, side, lane) => g.ents.find(e => e.kind === 'tower' && e.side === side && e.lane === lane && e.hp > 0) || null;
 export const mainTower = (g, side) => g.ents.find(e => e.main && e.side === side) || null;
 // doppelt in der letzten Minute und in der Verlängerung, dreifach in deren letzter Minute
-// Nachziehen wie im Vorbild (crforge battle/match/Hand.java, Stand a8faf6f; Zeiten laut Wiki „Basics of Battle“): Eine gespielte
+// Nachziehen (Ablauf nach crforge, siehe unten bei „Ausweichen und Schieben“): Eine gespielte
 // Karte wandert sofort ans Ende des Stapels, ihr Platz in der Hand wird leer. Ist die Nachzieh-Sperre abgelaufen, rückt die nächste
 // Karte auf den ersten leeren Platz und die Sperre beginnt neu – zwei Sekunden, bei doppelter (und dreifacher) Kraft eine. Wer also
 // zwei Karten kurz nacheinander spielt, hat für den Rest der Sperre einen leeren Platz.
@@ -203,8 +203,7 @@ export const kraftRate = g => KRAFT_RATE * (g.kraftPlan ? g.kraftPlan[Math.min(g
 export const timeLeft = g => (g.phase === 'main' ? g.duration - g.time : g.duration + g.overtime - g.time);
 
 // ---- Karten ausspielen -------------------------------------------------------------------------
-// Raster, Sperrflächen, nächstes freies Feld, Aufstellung und Auftrittstakt folgen den Regeln des Vorbilds.
-// Nachgelesen im offenen Nachbau crforge (github.com/voonhous/crforge, Apache-2.0, Stand d3ae65de1e):
+// Raster, Sperrflächen, nächstes freies Feld, Aufstellung und Auftrittstakt sind nachgelesen im offenen Projekt crforge (github.com/voonhous/crforge, Apache-2.0, Stand d3ae65de1e):
 // core/battle/deploy/{CardPlacement,DeployMask,PlacementSearch,MapCheck,Formation,InitialDelay}.java und arena/standard_1v1_cells.txt.
 // Unser Feld ist deren Feld um eine halbe Drehung gedreht: Seite 0 steht unten, so wie der Spieler es sieht.
 
@@ -368,7 +367,7 @@ function castZone(g, id, side, x, y, lvl, delay, def) {
 // Fläche einer Einheit (Funken, Gift, Frost, Sog, Antrieb – siehe evo.js): wirkt wie die Zone eines Zaubers
 function zoneAt(g, side, x, y, def, lvl, delay = 0) {
   castZone(g, '', side, x, y, lvl, delay, def);
-  emit(g, { t: 'aura', x, y, r: def.radius, dur: (def.dur || 0.4) + delay, kind: def.fx || '' });
+  emit(g, { t: 'aura', side, x, y, r: def.radius, dur: (def.dur || 0.4) + delay, kind: def.fx || '' });
 }
 // Einschlag mit Lunte an beliebiger Stelle
 function blastAt(g, side, x, y, r, delay, blast) {
@@ -526,7 +525,7 @@ export function useAbility(g, side, cardId) {
   } else if (a.id === 'schleier') {
     h.cloakT = a.dur; h.cloakRate = a.rate; h.cloakSlow = a.slow || 1; h.hidden = true;
   } else if (a.id === 'wurzelheer') {
-    // Seelenruf wie im Vorbild: nach kurzer Pause steigt alle a.every Sekunden ein Abbild-Kiesel aus dem Boden – sechs, dazu einer je gesammelter Seele
+    // Seelenruf: Nach kurzer Pause steigt alle a.every Sekunden ein Abbild-Kiesel aus dem Boden – sechs, dazu einer je gesammelter Seele
     h.summonN = Math.min(a.max, a.count + h.souls); h.summonT = a.delay; h.souls = 0;
   } else if (a.id === 'sturmlauf') {
     // von Gegner zu Gegner springen; er landet neben dem letzten Bodenziel
@@ -602,7 +601,7 @@ function damage(g, e, amount, bySide, src) {
   if (e.wardT > 0) amount *= e.wardF;
   if (e.ampT > 0) amount *= e.ampF || 1;
   if (e.formMode) amount = formHurt(e, amount);
-  if (g.takt) amount *= TK.faktor(g, src, e);   // Waffe gegen Rüstung, Befehle
+  if (g.takt) amount *= TK.faktor(TK_API, g, src, e);   // Waffe gegen Rüstung, Befehle
   if (src && g.wetter === 'regen') amount *= regenF(src);
   if (g.haken && g.haken.treffer) { amount = g.haken.treffer(g, src || null, e, amount, bySide); if (g.over || e.hp <= 0) return; }
   if (src) e.lastBy = src.id;   // wer zuletzt traf (Belagerung: Kräfte, die beim Fällen wirken)
@@ -690,13 +689,13 @@ function overheal(g, u, amt, over) {
 }
 
 const heilF = (g, e) => (e.side === 0 ? g.heilF : 1);   // Relikte dämpfen jede Heilung der eigenen Seite
-// Heilung in Schüben (wie im Vorbild: vier Schübe im Abstand einer Viertelsekunde); eine neue Heilung löst die laufende ab
+// Heilung in Schüben (vier im Abstand einer Viertelsekunde); eine neue Heilung löst die laufende ab
 function healOver(e, total, pulses = 1, every = 0) {
   e.hotN = pulses; e.hotAmt = total; e.hotEvery = every; e.hotT = 0;   // hotAmt: was noch aussteht
 }
 
-// Heilerin: alle eigenen Truppen ringsum bekommen die Heilung in Schüben – sie selbst und andere Heilerinnen nicht (Vorbild seit der
-// Änderung 2026: „No longer heals herself … not able to heal other Battle Healers“). Der Heilkreis ist zu sehen (Ereignis healaura),
+// Heilerin: alle eigenen Truppen ringsum bekommen die Heilung in Schüben – sie selbst und andere
+// Heilerinnen nicht. Der Heilkreis ist zu sehen (Ereignis healaura),
 // jeder Schub an einer verletzten Figur ebenso (heal).
 function healAround(g, u, h) {
   const amt = Math.round(h.amt * cardMult(u.lvl));
@@ -710,7 +709,7 @@ function snare(e, dur, f) {
   e.snareT = Math.max(e.snareT, dur);
 }
 
-// Wen ein Stoß versetzt: wer fest steht (e.fest, Anführer und Belagerer) nie – auch kein Haken, Käfig oder Wurf –, schwere Figuren bleiben stehen (noKnock an der Einheit, sonst ab Trefferfläche 0,75)
+// Wen ein Stoß versetzt: wer fest steht (e.fest, Anführer und Belagerer) nie – auch kein Haken, Käfig, Wurf oder Wirbelsturm –, schwere Figuren bleiben stehen (noKnock an der Einheit, sonst ab Trefferfläche 0,75)
 const canKnock = e => e.kind === 'unit' && !e.buried && !e.fest && !(e.d.noKnock ?? e.r >= 0.75);
 
 // Stoß um die Einheit herum (Landung, Auftauchen). air: trifft auch Flieger, stun/slow: Dauer in Sekunden, tower: Anteil an Türmen (sonst voll)
@@ -734,6 +733,7 @@ function morph(g, u) {
   if (g.rifts && u.side === 0 && u.targets === 'buildings') u.targets = 'all';   // wie in spawn: ohne gegnerische Türme gibt es keine Gebäude zu jagen
   u.life = d.life || 0; u.maxHp = u.hp; // die Restzeit zehrt vom verbliebenen Leben
   u.targetId = 0; u.inRange = false; u.charging = false; u.runT = 0; u.cd = 0.4; u.vx = 0; u.vy = 0; u.morphed = true;
+  if (g.takt && d.building) TK.geboren(g, u);   // Borins Handwerk gilt auch für ihn
   emit(g, { t: 'morph', x: u.x, y: u.y, to, building: !!d.building });
 }
 
@@ -747,7 +747,7 @@ function finish(g, winner) {
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const edgeDist = (a, b) => dist(a, b) - a.r - b.r;
-// Reichweite: alle messen von Rand zu Rand, auch Türme und Gebäude (wie im Vorbild: Reichweite plus beide Kollisionsradien).
+// Reichweite: alle messen von Rand zu Rand, auch Türme und Gebäude (Reichweite plus beide Kollisionsradien).
 // Ein Außenturm (7,5 Felder) erreicht damit eine Figur, die mitten auf der Brücke steht.
 const reachDist = edgeDist;
 
@@ -850,7 +850,7 @@ function pullHook(g, u, h) {
     h.x = u.x + (dx / L) * gap; h.y = u.y + (dy / L) * gap;
     if (!h.air && !h.ford && !h.eis && bankOf(h.y) === 0 && bankOf(u.y) !== 0) h.y = u.y; // nicht im Wasser absetzen
     h.ox = h.x; h.oy = h.y; h.targetId = 0;
-    stun(h, 0.4);   // die Bremse nach dem Haken gibt es im Vorbild seit April 2026 nicht mehr
+    stun(h, 0.4);
   } else {
     u.x = h.x - (dx / L) * gap; u.y = h.y - (dy / L) * gap; u.ox = u.x; u.oy = u.y;
   }
@@ -946,7 +946,7 @@ function strike(g, u, t) {
 
 // ---- Zielsuche ---------------------------------------------------------------------------------
 
-// Zielwahl wie im Vorbild (crforge: pathfinding/target/CandidateSelector, RangeTest, DefaultTargetSelection):
+// Zielwahl (nach crforge: pathfinding/target/CandidateSelector, RangeTest, DefaultTargetSelection):
 // Es zählt der Gegner, dessen Mitte am nächsten liegt, unter allen in Sicht – Sichtweite plus beide Kollisionsradien, Türme sieht eine Truppe
 // zwei Felder weiter. Gebäude und Türme sehen so weit, wie sie schießen. Solange das Ziel nicht in Reichweite ist, wird jeden Takt neu gewählt.
 // Aufgaben der Belagerer (Figuren der Verbände, e.aufgabe): Plünderer gehen auf Bauten und Karren, gleich wer ihnen im Weg steht; Schützen
@@ -1044,7 +1044,7 @@ export function waypoint(u, tx, ty) {
 }
 
 // ---- Wege über das Feld ---------------------------------------------------------------------------
-// Bodentruppen suchen ihren Weg wie im Vorbild über ein Raster aus halben Feldern (36 × 64 Zellen): Straßen sind billiger als Gelände,
+// Bodentruppen suchen ihren Weg über ein Raster aus halben Feldern (36 × 64 Zellen): Straßen sind billiger als Gelände,
 // eigene Gebäude und Türme teuer (man läuft außen herum), Wasser ist nur für Flussspringer begehbar. Gesucht wird mit acht Richtungen und
 // stark gewichteter Schätzung, das Ziel ist die Zelle in Schlagweite, die der Figur am nächsten liegt.
 // Nachgelesen in crforge (docs/pathfinding.md, pathfinding/grid/*): Kosten 8 Gelände, 5 Straße, 7 Wasser für Springer, 50 Gebäude;
@@ -1073,7 +1073,7 @@ function occluded(g, side) {
   if (o.time !== g.time) {
     o.time = g.time;
     let ver = 7;
-    for (const e of g.ents) if (e.kind !== 'unit' && e.hp > 0 && !e.stub) ver = (Math.imul(ver, 31) + e.id * 4 + (e.buried ? 1 : 0)) | 0;
+    for (const e of g.ents) if (e.kind !== 'unit' && e.hp > 0 && !e.stub) ver = (Math.imul(ver, 31) + e.id * 4 + (e.buried ? 1 : 0) + (e.digT > 0 || e.flach ? 2 : 0)) | 0;
     if (ver !== o.ver) {
       o.ver = ver; o.cells[0].fill(0); o.cells[1].fill(0);
       for (const e of g.ents) {
@@ -1157,7 +1157,7 @@ function routePoint(g, u, t) {
   }
   const p = rt.path;
   if (!p) return waypoint(u, t.x, t.y); // kein Weg im Raster: wie früher über die nächste Brücke
-  // Zellen abhaken wie im Vorbild (crforge Displacement: Schwelle 1000 Einheiten): Ein Wegpunkt gilt als erreicht, sobald der Rest –
+  // Zellen abhaken (nach crforge Displacement: Schwelle 1000 Einheiten): Ein Wegpunkt gilt als erreicht, sobald der Rest –
   // gemessen entlang der Wegrichtung – höchstens ein Feld beträgt. Die Figur zielt damit gut zwei Zellen voraus, schneidet Ecken an
   // und muss nach einem Ausweichschritt nicht erst zurück auf die Mitte der Bahn (dort steht ja, wem sie ausweicht).
   while (p.length) {
@@ -1405,13 +1405,13 @@ function updateEnt(g, u, dt) {
         }
       }
       if (d.leap && !u.charging && !t.air && dd >= d.leap.min && dd <= d.leap.max) { u.charging = true; emit(g, { t: 'charge', x: u.x, y: u.y }); }
-      if (d.charge && !u.onFoot && !(d.charge.noShield && u.shield > 0)) { u.runT += u.speed * rate * dt; // Anlauf nach Strecke (charge.after in Feldern), wie im Vorbild
+      if (d.charge && !u.onFoot && !(d.charge.noShield && u.shield > 0)) { u.runT += u.speed * rate * dt; // Anlauf nach Strecke (charge.after in Feldern)
          if (!u.charging && u.runT >= d.charge.after) { u.charging = true; emit(g, { t: 'charge', x: u.x, y: u.y }); } }
       const [wx, wy] = routePoint(g, u, t);
       const dx = wx - u.x, dy = wy - u.y, len = Math.hypot(dx, dy) || 1;
       const stepLen = Math.min(u.speed * rate * (u.snareT > 0 ? u.snareF : 1) * (u.cloakT > 0 ? u.cloakSlow || 1 : 1) * (u.gustT > 0 ? u.gustF : 1) * (u.charging ? (d.charge || d.leap).speed : 1) * dt, len);
       u.vx = dx / len; u.vy = dy / len;
-      // Ausweichen wie im Vorbild: Steht oder kommt etwas im Weg, dreht der Schritt seitlich weg (anfangs gut 70°, in einer Sekunde
+      // Ausweichen: Steht oder kommt etwas im Weg, dreht der Schritt seitlich weg (anfangs gut 70°, in einer Sekunde
       // zurück auf geradeaus); die Blickrichtung bleibt auf dem Ziel. Ohne das drückten die Figuren stur ineinander und stockten.
       avoid(g, u, u.vx, u.vy);
       let mx = u.vx, my = u.vy;
@@ -1472,8 +1472,8 @@ function geheZu(g, u, rx, ry, dt, rate) {
   if (Math.abs(dx) > 0.05) u.face = dx > 0 ? 1 : -1;
 }
 
-// ---- Ausweichen und Schieben wie im Vorbild --------------------------------------------------------------------
-// Quelle: der taktgenaue Nachbau crforge (github.com/voonhous/crforge, Apache-2.0, Stand a8faf6f vom 2026-11-14):
+// ---- Ausweichen und Schieben --------------------------------------------------------------------
+// Quelle: das offene Projekt crforge (github.com/voonhous/crforge, Apache-2.0, Stand a8faf6f vom 2026-11-14):
 // pathfinding/move/AvoidanceHandler.java, RouteFollower.java, Displacement.java und PushPass.java. Dort gilt ein Takt von
 // 50 ms und 1000 Einheiten je Feld; hier sind es Felder und DT – was dort „je Takt“ heißt, wird mit DT / 0,05 umgerechnet.
 //
@@ -1505,11 +1505,11 @@ function avoid(g, u, dx, dy) {
 //   Stärke = min(Überlappung, 0,3) × Masse des Nachbarn / eigene Masse, höchstens 0,3 Felder.
 // Die Beiträge aller Nachbarn werden gemittelt, das Ergebnis auf 0,15 Felder je Takt begrenzt. Eine schwere Figur schiebt
 // eine leichte also fast allein weg; Gebäude und Türme schieben, werden aber nie geschoben.
-// Gebäude und Türme schieben nach derselben Formel. Ihre Masse rechnet das Vorbild aus dem Kollisionsradius (crforge
+// Gebäude und Türme schieben nach derselben Formel. Ihre Masse kommt aus dem Kollisionsradius (crforge
 // UnitRecords.loadedMass, Stand a8faf6f): ⌊⌊r² / 250⌋ · r / 62 500⌋ mit r in Tausendstel Feldern, mindestens 1, höchstens 20 –
 // ein Kronenturm (Radius 1) wiegt 20, ein Gebäude mit Radius 0,5 wiegt 8. In die Figur hinein reicht ein Gebäude höchstens ein
 // halbes Feld. Eine schwere Truppe drückt sich deshalb ein Stück weit in ein leichtes Gebäude, eine leichte prallt sofort ab.
-// Im Vorbild führt außerdem die Wegsuche um Gebäude herum; das ersetzt bei uns das seitliche Vorbeigleiten (unten).
+// Um Gebäude herum führt sonst die Wegsuche; bei uns hilft das seitliche Vorbeigleiten (unten).
 // Wer gerade springt oder stürmt, nimmt an der Kollision nicht teil – er schiebt niemanden und wird nicht geschoben (crforge
 // ContactRule: Zustände „dashing“ und „jumping“; ebenso ein Abbild, solange es aufmarschiert). Bei uns sind das der Sprung
 // und der Sturm auf ein Ziel (leap) und der Satz über den Fluss (ford).
@@ -1538,7 +1538,7 @@ function separate(g) {
         const u = aS ? b : a, st = aS ? a : b, s = aS ? 1 : -1;
         const sp = Math.min((Math.min(over, PUSH_OVER) * staticMass(st.r)) / (u.d.mass || 1), PUSH_OVER - 0.001) + 0.001;
         u.psx = (u.psx || 0) + nx * sp * s; u.psy = (u.psy || 0) + ny * sp * s; u.psn = (u.psn || 0) + 1;
-        // … und die Figur gleitet seitlich daran vorbei (steht für die Wegsuche des Vorbilds um Gebäude), höchstens so schnell, wie sie läuft
+        // … und die Figur gleitet seitlich daran vorbei (statt einer Wegsuche um Gebäude), höchstens so schnell, wie sie läuft
         if (!u.inRange) {
           let tx = -ny, ty = nx;
           const dot = tx * u.vx + ty * u.vy, sl = Math.min(over, (u.speed || 1) * DT) * 0.6;
@@ -1643,8 +1643,8 @@ function updateZones(g, dt) {
         for (const id of z.held) { const e = g.byId.get(id); if (!e || e.hp <= 0) continue; hits.push(e); emit(g, { t: 'hit', from: z.spell, x: e.x, y: e.y }); damage(g, e, e.kind === 'tower' ? per * (c.towerF ?? TOWER_SPELL_FACTOR) : per, z.side); }
       }
     }
-    if (c.pull) for (const e of g.ents) { // zur Mitte ziehen, schwere Brocken langsamer
-      if (e.side === z.side || e.kind !== 'unit' || e.hp <= 0 || !inZone(z, e)) continue;
+    if (c.pull) for (const e of g.ents) { // zur Mitte ziehen, schwere Brocken langsamer; wer fest steht, bleibt stehen
+      if (e.side === z.side || e.kind !== 'unit' || e.hp <= 0 || e.fest || !inZone(z, e)) continue;
       const dx = z.x - e.x, dy = z.y - e.y, L = Math.hypot(dx, dy);
       if (L < 0.2) continue;
       const k = Math.min(L, c.pull * Math.min(1, 0.45 / e.r) * dt);
@@ -1737,7 +1737,7 @@ function updateProjs(g, dt) {
     const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), stepLen = p.speed * dt;
     if (d <= stepLen + 0.05) {
       const src = p.srcId ? g.byId.get(p.srcId) : undefined;
-      if (alive && t.wardT > 0 && !p.bounced && src && src.hp > 0) { // Stille Wacht: das Geschoss fliegt zum Schützen zurück
+      if (alive && t.wardT > 0 && !p.bounced && src && src.hp > 0 && src.kind !== 'tower') { // Stille Wacht: das Geschoss fliegt zum Schützen zurück (die Bolzen der Türme sind zu schwer dafür)
         p.bounced = true; p.targetId = src.id; p.srcId = t.id; p.side = t.side; p.sx = t.x; p.sy = t.y; p.tx = src.x; p.ty = src.y; p.hitsAir = true; p.air = src.air;
         emit(g, { t: 'shield', x: t.x, y: t.y });
         continue;
@@ -1775,7 +1775,7 @@ export function step(g, dt = DT) {
   if (g.over) return;
   g.time += dt;
   const rate = kraftRate(g);
-  for (const S of g.sides) { refillHand(g, S, dt); S.kraft = Math.min(S.kraftMax || MAX_KRAFT, S.kraft + rate * dt * S.kraftMult * TK.kraftBonus(g, S === g.sides[0] ? 0 : 1)); }   // wie im Vorbild: erst die Hand auffüllen, dann Kraft
+  for (const S of g.sides) { refillHand(g, S, dt); S.kraft = Math.min(S.kraftMax || MAX_KRAFT, S.kraft + rate * dt * S.kraftMult * TK.kraftBonus(g, S === g.sides[0] ? 0 : 1)); }   // erst die Hand auffüllen, dann Kraft
   g.sides.forEach((S, side) => { // Boss-Verstärkung: am Hauptturm erscheinen regelmäßig Einheiten
     if (!S.passive) return;
     S.passiveT -= dt;

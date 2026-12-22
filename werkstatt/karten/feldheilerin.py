@@ -17,6 +17,6 @@ def rauch(ort, saat=0):
 def szene():
     e = fig('feldheilerin')
     h = Haltung(e.anims['idle'][1](.2)).rumpf(2, dreh=-8).kopf(4, dreh=10)
-    h.greif('R', (.22, -.40, -.30), (.42, .30, .86), pol=(1, .4, -.6)).greif('L', (.34, -.72, .22), (-.3, -.3, .9), pol=(1, .2, -.8))
-    return dict(gruppe=[(e.fig, h, (-.06, 0), 12)], stimmung='sonne', el=0, hoehe=1.50, mitte=1.20, extra=rauch((.40, -.30, .92)),
+    h.greif('R', (.22, -.40, -.34), (.13, .34, .93), pol=(1, .4, -.6)).greif('L', (.34, -.72, .22), (-.3, -.3, .9), pol=(1, .2, -.8))
+    return dict(gruppe=[(e.fig, h, (-.06, 0), 12)], stimmung='sonne', el=0, hoehe=1.60, mitte=1.24, extra=rauch((.40, -.30, .92)),
                 fuell=1.2)

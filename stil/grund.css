@@ -28,7 +28,7 @@ h1, h2, h3, h4 { font-family: var(--titel); font-weight: 600; line-height: 1.05;
 .scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; } .scroll::-webkit-scrollbar { display: none; }
 
 /* Zeichen: Farbe je Bedeutung */
-.ico.coin { color: #dcae55; } .ico.gem { color: var(--rune); } .ico.trophy, .ico.crown { color: var(--messing-h); }
+.ico.coin { color: #dcae55; } .ico.gem { color: #e08a35; } .ico.trophy, .ico.crown { color: var(--messing-h); }
 
 /* Tasten: geschmiedete Platten. Messing = die eine Hauptsache des Bildschirms */
 .btn, .big { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 4px 8px; border: 12px solid transparent; border-image: url(../ui/stil/knopf.webp) 30 fill / 13px / 0 stretch; font-weight: 700; font-size: 16px; line-height: 1.1; text-align: center; color: var(--knochen); text-shadow: 0 1px 2px #000b; transition: transform .09s, filter .15s; overflow: hidden; }
@@ -99,3 +99,5 @@ input[type=text], input:not([type]), textarea { width: 100%; min-height: 44px; p
 .shake { animation: wackeln .3s; } @keyframes wackeln { 25% { transform: translateX(-5px); } 60% { transform: translateX(4px); } } .bump { animation: stoss .3s; } @keyframes stoss { 40% { transform: scale(1.14); } }
 .keinGl { margin: auto; padding: 30px; max-width: 420px; } .keinGl h1 { font-size: 52px; margin-bottom: 14px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+/* Quer gehalten bleibt vom Feld ein Streifen: Das Telefon soll wieder hochkant (main.js hält den Kampf an) */
+#quer { display: none; } @media (min-aspect-ratio: 3/2) and (max-height: 480px) and (pointer: coarse) { #quer { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px; text-align: center; background: #0f1314 url(../ui/stil/schiefer.webp) 0 0 / 256px; } #quer b { font: 600 32px/1.05 var(--titel); } #quer span { color: var(--talg); } }

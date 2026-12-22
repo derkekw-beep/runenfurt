@@ -430,6 +430,25 @@ export function aiChoose(g, side, ai) {
     return [px, pm];
   };
 
+  // 0b) Geht es um die Furtsteine (Einsätze der Art „steine“), zählt jede Sekunde: Truppen neben den Stein, der ihm nicht gehört oder um den gestritten wird
+  if (g.takt && g.takt.steinziel && danger < 2.2 && rnd(g) < 0.6 + L.smart * 0.4) {
+    const nah = (l, q) => l.reduce((s, e) => (!e.air && !e.clone && Math.hypot(e.x - q.x, e.y - q.y) < 5 ? s + e.hp * 0.4 + entDps(e) * 6 : s), 0);
+    let stein = null, sw = 0, drang = 0;
+    for (const q of g.takt.steine) {
+      const ich = nah(mine, q), er = nah(foes, q), w = (q.seite === side ? 0 : q.seite < 0 ? 1.6 : 2) + (er > ich ? 1 : 0) - (ich > er * 1.3 + 150 ? 2.2 : 0) + rnd(g) * 0.3;
+      if (w > 0.6 && w > sw) { sw = w; stein = q; drang = er; }
+    }
+    if (stein && S.kraft >= (drang ? 3 : 4) + (1 - L.smart) * 1.5) {
+      let pick = null, ps = -Infinity;
+      for (const h of hand) {
+        const I = h.I; if (I.spell || I.building || I.air || I.only || I.siege || I.well || I.u.kamikaze) continue;   // nur wer am Boden steht und sich dem Kampf stellt, hält einen Stein
+        const s = (I.mini || I.brocken ? 1.4 : 0) + (drang ? (I.area ? 1 : 0) + (I.ranged ? 0.6 : 0) : I.swarm ? 0.6 : 0) - h.cost * (drang ? 0.2 : 0.45) + (1 - L.smart) * rnd(g) * 2;
+        if (s > ps) { ps = s; pick = h; }
+      }
+      if (pick) return (ai.note = 'stein'), place(pick.idx, stein.x + (stein.x < W / 2 ? 0.7 : -0.7), pick.I.ranged && !pick.I.mini ? 12.6 : 13.8);
+    }
+  }
+
   // 1) Verteidigen – mit der Karte, die für die wenigste Kraft den meisten Schaden abwendet
   if (danger > 0.45 && rnd(g) < L.defend) {
     let best = null;
@@ -866,7 +885,7 @@ export function aiUpdate(g, side, ai, dt) {
     return play(g, side, best.act);
   }
   if (ai.t > 0) return false;
-  ai.t = L.think * (0.7 + rnd(g) * 0.6);
+  ai.t = L.think * (0.7 + rnd(g) * 0.6) * (g.takt && g.takt.steinziel ? 0.7 : 1);   // um die Furtsteine wird schneller gestritten
   if (rnd(g) < 0.3 + L.smart * 0.6 && befehlLohnt(g, side, L.smart)) gibBefehl(g, side);   // der Befehl kostet nichts und hält ihn nicht auf
   if (rnd(g) < 0.4 + L.smart * 0.6) { const id = aiAbility(g, side, ai); if (id && useAbility(g, side, id)) return true; }
   if (!L.ahead) {   // ohne Vorausdenken: der erste Einfall gilt

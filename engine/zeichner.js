@@ -5,7 +5,7 @@ import { THREE, W, H, CARDS, UNITS, RUNES, RUNE, GOLD, flyH } from './deps.js';
 import { HERO_FORMS } from '../helden.js';
 import { createLook } from './look.js';
 import { warmBuiltins } from './halten.js';
-import { createSprites, setTexMode, loadUnit, uploadUnit, renewUnits, getUnit, unitIndex, releaseUnits, warmUnits } from './sprites.js';
+import { createSprites, setTexMode, loadUnit, uploadUnit, renewUnits, getUnit, unitIndex, releaseUnits, bildpunkte, warmUnits } from './sprites.js';
 import { createFx, CELL } from './fx.js';
 import { createActors } from './actors.js';
 import { createBauten } from './bauten.js';
@@ -20,7 +20,12 @@ export function createRenderer(canvas, overlay) {
   const geschosse = createGeschosse(look, fx, bauten), auswahl = createAuswahl(look, fx, sprites), anzeige = createAnzeige(overlay, look);
   const opt = { shake: true, fxRate: 1 };
   warmBuiltins(world);
-  canvas.addEventListener('webglcontextrestored', () => renewUnits(renderer));   // nach three.js selbst: dessen Lauscher hängt schon länger an der Fläche
+  // Das Gerät kann der App die Grafik entziehen. grafik(false) meldet das der Oberfläche, grafik(true), dass alles wieder da ist
+  let grafik = () => {}, wieder = null;   // wieder: läuft, solange die Figuren nach einem Verlust neu geholt werden
+  canvas.addEventListener('webglcontextlost', () => grafik(false));
+  canvas.addEventListener('webglcontextrestored', () => { wieder = renewUnits(renderer).then(() => { if (!renderer.getContext().isContextLost()) grafik(true); }); });   // nach three.js selbst: dessen Lauscher hängt schon länger an der Fläche
+  // Im Lager liegt die App im Hintergrund: Die Figuren des letzten Kampfs geben ihren Speicher her, sonst räumt das Handy die ganze App ab
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !opt.plain && !canvas.getClientRects().length) { reset(); releaseUnits(); } });
   const ready = Promise.race([Promise.allSettled([fx.loadSheets(), geschosse.load(), unitIndex().then(list => { setTimeout(() => warmUnits(list), 6000); })]), new Promise(r => setTimeout(r, 6000))]);
 
   let width = 300, height = 400, dpr = 1, arena = -1, last = 0, lastG = null;
@@ -62,11 +67,19 @@ export function createRenderer(canvas, overlay) {
     return want;
   }
   const naechstesBild = () => new Promise(res => { const t = setTimeout(res, 80); requestAnimationFrame(() => { clearTimeout(t); res(); }); });
-  function prepare(g, onStep) {
-    const want = namen(g); releaseUnits(want);
+  // Handys und Tablets räumen eine App ab, die zu viel Speicher hält. So viel dürfen die Figuren eines Kampfs dort belegen: Ein gewöhnlicher Kampf
+  // passt damit auf „Hoch“ in 0,75 (rund 150 MB), eine volle Nacht der Belagerung (bis 34 Figuren) nur kleiner.
+  const HANDY = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, FIGUREN_MB = 200;   // die Tafel der Teamfarben ist von Haus aus halb so breit und hoch
+  async function prepare(g, onStep) {
+    const want = namen(g), list = [...want], all = list.length * 2, lauf = ++ladung; releaseUnits(want);
     const px = renderer.domElement.width / 19.5;      // Bildpunkte je Feld auf diesem Gerät: danach richtet sich die Größe der Bildtafeln
-    setTexMode({ scale: px >= 72 ? 1 : px >= 54 ? 0.75 : 0.5, mask: px >= 72 ? 1 : 0.5, mips: px < 30 });
-    const list = [...want], all = list.length * 2, lauf = ++ladung; let n = 0, k = 0; const step = () => { if (onStep) onStep(++n, all); };
+    let scale = px >= 72 ? 1 : px >= 54 ? 0.75 : 0.5, mask = px >= 72 ? 1 : 0.5;
+    if (HANDY && scale > 0.5) {
+      const mp = await bildpunkte(list) * 4 / 1048576; if (lauf !== ladung) return;
+      mask = 0.5; for (const s of [1, 0.75, 0.6, 0.5]) if (s <= scale) { if (mp * (s * s + mask * mask / 4) <= FIGUREN_MB || s === 0.5) { scale = s; break; } }
+    }
+    setTexMode({ scale, mask, mips: px < 30 }); for (const id of [...insts.keys()]) weg(id, false); steine.reset(); releaseUnits(want, scale);   // was in einer anderen Größe daliegt, kommt neu – nichts auf dem Feld darf es noch halten
+    let n = 0, k = 0; const step = () => { if (onStep) onStep(++n, all); };
     // Vier Spuren: So liegen höchstens vier Figuren zugleich entpackt im Speicher (alle auf einmal wären mehrere hundert MB). Jede kommt sofort auf die Grafikkarte.
     const spur = async () => {
       while (k < list.length && lauf === ladung) {
@@ -74,7 +87,7 @@ export function createRenderer(canvas, overlay) {
         if (d && !d.up) { uploadUnit(renderer, d); await naechstesBild(); } step();
       }
     };
-    return Promise.all([spur(), spur(), spur(), spur()]);
+    return Promise.all([wieder, spur(), spur(), spur(), spur()]);
   }
   let ladung = 0;   // zählt die Ladevorgänge: Ein neuer Kampf beendet das Laden des alten
   // Figuren ohne Bild: seit wann sie fehlen, NIE = nicht ladbar (ohne Netz und nie geladen). anzeige.js zeichnet dafür Scheiben in der Farbe der Seite
@@ -166,7 +179,7 @@ export function createRenderer(canvas, overlay) {
     look.setQuality({ maxDpr: o.quality === 'niedrig' ? 1.5 : o.quality === 'mittel' ? 2 : 3, samples: 0 });
   }
   return { ready, look, fx, sprites, bauten, insts, resize, reset, draw, toField, toScreen, prepare, setOptions, figuren: namen, fehlend: () => [...ohne.values()].filter(t => t === NIE).length,
-    onEvent: ev => actors.onEvent(ev, lastG, projs), shake: actors.shake, setPlain: v => { opt.plain = !!v; }, setInset: (t, b) => look.setInset(t, b),
+    onEvent: ev => actors.onEvent(ev, lastG, projs), shake: actors.shake, setPlain: v => { opt.plain = !!v; }, onGrafik: fn => { grafik = fn; }, setInset: (t, b) => look.setInset(t, b),
     figureNames: () => unitIndex(), warmFigures: onStep => unitIndex().then(list => warmUnits(list, { force: true, pause: 20, onStep })),   // alle Bildfolgen für den Betrieb ohne Netz laden
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }) };
 }

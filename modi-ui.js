@@ -1,16 +1,18 @@
 // Auswahlseite der Spielmodi (Knopf „Modi“): vier Reiter – Ereignisse (täglich wechselnd), Serien (Herausforderungen),
 // Rangliste (Ligen), Bosse. Dazu die Kartenwahl der Dreierwahl und der Großen Auswahl und die Zeilen in der Abrechnung.
-// Die Regeln stehen in modi.js; main.js ruft sheet(), book(), result(), again(), dot() und benutzt runde(), reihe() und taub() für die Kartenwahl.
+// Die Regeln stehen in modi.js; main.js ruft sheet(), book(), result(), again(), dot() und benutzt runde(), reihe() und zettel() für die Kartenwahl.
 // Aussehen: stil/modi.css. Was gerade läuft oder heute gilt, steht auf Pergament und trägt die eine Messingtaste; der Rest sind ruhige Zeilen.
-import { CARDS } from './cards.js';
+import { CARDS, UNITS } from './cards.js';
+import { WAFFEN, RUESTUNGEN, waffeVon, ruestungVon } from './taktik.js';
 import * as M from './modi.js';
+import { vorbei } from './ueberleben.js';
 
 // ctx: { el, fmt, sfx, P, profile(), save(), today(), start(opts), draft(opts), surv(), survOpen(), openSheet, closeSheet, setDismiss, cardEl, art, gemaelde(ort),
 //        rewardParts, mileRow, collected, lootSheet, askHelp, untilMidnight(), rnd() }
 export function createModiUi(ctx) {
   const { el, fmt, sfx, P } = ctx;
   let tab = 'ereignisse';
-  const TABS = { ereignisse: 'Ereignisse', serien: 'Serien', rang: 'Rangliste', bosse: 'Bosse' };
+  const TABS = { ereignisse: 'Ereignisse', serien: 'Serien', rang: 'Ligen', bosse: 'Bosse' };
   const ROEM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'], ZAHL = ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'];
   const viele = (n, eins, mehr) => `${n} ${n === 1 ? eins : mehr}`;
   // Zeichen eines Modus: die Kraftregeln zeigen ihre Zahl, der Rest ein Symbol
@@ -64,11 +66,11 @@ export function createModiUi(ctx) {
   }
   function events(body, p, day) {
     const [top, ...rest] = M.eventsToday(day), E = M.EVENTS[top], offen = P.modeBonusOpen(p);
-    const a = el('section', 'papier dayMode', `${zeichen(top)}<div><p>Modus des Tages, noch ${ctx.untilMidnight()}</p><h4>${E.name}</h4></div><p class="regel">${E.text}</p>${offen ? `<p class="lohn"><span class="ico gem"></span><b>${P.MODE_BONUS} Runensplitter</b> und eine Runenscherbe für den ersten Sieg heute</p>` : '<p class="lohn">Den Tageslohn hast du schon.</p>'}`);
+    const a = el('section', 'papier dayMode', `${zeichen(top)}<div><p>Modus des Tages, noch ${ctx.untilMidnight()}</p><h4>${E.name}</h4></div><p class="regel">${E.text}</p>${offen ? `<p class="lohn"><span class="ico gem"></span><b>${P.MODE_BONUS} Bernstein</b> und eine Runenscherbe für den ersten Sieg heute</p>` : '<p class="lohn">Den Tageslohn hast du schon.</p>'}`);
     const los = taste('btn primary', 'Antreten', () => { sfx('click'); go({ mode: top }); }); los.dataset.mode = top;
     a.append(los); body.append(a);
     const n = ctx.survOpen(), list = el('div', 'zeilen');
-    list.append(modeRow('ansturm', M.EVENTS.ansturm.name, M.EVENTS.ansturm.text, { cls: ' survRow', note: n ? `<em class="ok">${n === 1 ? 'Eine Belohnung liegt' : `${n} Belohnungen liegen`} bereit</em>` : p.surv.lauf ? `<em>${p.surv.lauf.phase === 'ende' ? 'Dein Lauf ist zu Ende, die Abrechnung steht aus' : `Dein Lauf wartet vor Nacht ${p.surv.lauf.nacht}`}</em>` : p.surv.nacht ? `<em>Du hast ${p.surv.nacht} ${p.surv.nacht === 1 ? 'Nacht' : 'Nächte'} überstanden</em>` : '' }, () => ctx.surv()));
+    list.append(modeRow('ansturm', M.EVENTS.ansturm.name, M.EVENTS.ansturm.text, { cls: ' survRow', note: n ? `<em class="ok">${n === 1 ? 'Eine Belohnung liegt' : `${n} Belohnungen liegen`} bereit</em>` : p.surv.lauf ? `<em>${vorbei(p.surv.lauf) ? 'Dein Lauf ist zu Ende, die Abrechnung steht aus' : `Dein Lauf wartet vor Nacht ${p.surv.lauf.nacht}`}</em>` : p.surv.nacht ? `<em>Du hast ${p.surv.nacht} ${p.surv.nacht === 1 ? 'Nacht' : 'Nächte'} überstanden</em>` : '' }, () => ctx.surv()));
     list.append(modeRow('uebung', 'Übungskampf', 'Ein gewöhnlicher Kampf, der nicht zählt. Zum Ausprobieren neuer Decks.', {}, () => ctx.askHelp(() => ctx.start({ training: true }))));
     body.append(el('div', 'sub', '<b>Immer offen</b>'), list);
     const heute = el('div', 'zeilen');
@@ -106,7 +108,7 @@ export function createModiUi(ctx) {
         const b = taste(`btn${id === 'woche' && !i.fee && !laeuft ? ' primary' : ''}`, i.fee ? `Antreten für ${i.fee}<span class="ico gem"></span>` : 'Antreten, der erste Versuch ist frei', () => { if (!M.seriesEnter(p, id, day)) { sfx('error'); return; } ctx.save(); sfx('buy'); ctx.render(); sheet('serien'); });
         b.disabled = !i.can;
         btns.append(b);
-        if (!i.can) btns.append(el('small', 'lackGems', `Dir fehlen ${i.fee - p.gems} Runensplitter.`));
+        if (!i.can) btns.append(el('small', 'lackGems', `Dir fehlen ${i.fee - p.gems} Bernstein.`));
         else if (i.best) btns.append(el('small', '', `Deine beste Serie: ${viele(i.best, 'Sieg', 'Siege')}`));
       } else if (i.done) btns.append(taste('btn primary', 'Preis abholen', () => claim(id)));
       else btns.append(taste('btn', 'Beenden', () => claim(id)), taste('btn primary', i.wins + i.losses ? 'Weiterkämpfen' : 'Erster Kampf', () => { sfx('click'); go({ mode: id === 'woche' ? i.mode : id, series: id }); }));
@@ -133,7 +135,7 @@ export function createModiUi(ctx) {
     got.forEach((g, k) => {
       const pt = ctx.rewardParts(g.r), l = g.loot, parts = [];
       if (l.gold && g.r.t !== 'gold') parts.push(`${fmt(l.gold)} Gold`);
-      if (l.gems && g.r.t !== 'gems') parts.push(`${l.gems} Runensplitter`);
+      if (l.gems && g.r.t !== 'gems') parts.push(`${l.gems} Bernstein`);
       for (const c of l.cards || []) parts.push(`${c.n}× ${CARDS[c.id].name}`);
       for (const s of l.shards || []) parts.push(`${viele(s.n, 'Runenscherbe', 'Runenscherben')} für ${CARDS[s.id].name}`);
       if (l.wild) parts.push(viele(l.wild, 'Wanderscherbe', 'Wanderscherben'));
@@ -154,7 +156,7 @@ export function createModiUi(ctx) {
     const r = M.rankInfo(p);
     if (!r.open) {
       const a = P.ARENAS[M.RANK_ARENA];
-      body.append(el('section', 'zuTafel', `${ctx.gemaelde(M.RANK_ARENA)}<span class="ico lock"></span><h4>Noch verschlossen</h4><p>Die Rangliste öffnet sich, sobald du ${a.name} erreichst. Dir fehlen noch ${fmt(Math.max(0, a.at - p.best))} Trophäen.</p><p>Danach steigst du durch sieben Ligen: Ein Sieg bringt dich eine Stufe hinauf, eine Niederlage eine hinab.</p>`));
+      body.append(el('section', 'zuTafel', `${ctx.gemaelde(M.RANK_ARENA)}<span class="ico lock"></span><h4>Noch verschlossen</h4><p>Die Ligen öffnen sich, sobald du ${a.name} erreichst. Dir fehlen noch ${fmt(Math.max(0, a.at - p.best))} Trophäen.</p><p>Danach steigst du durch sieben Ligen: Ein Sieg bringt dich eine Stufe hinauf, eine Niederlage eine hinab.</p>`));
       return;
     }
     const box = el('section', 'papier liga');
@@ -164,7 +166,7 @@ export function createModiUi(ctx) {
       box.append(el('div', '', leiter(r)));
       box.append(el('p', 'regel', `Stufe ${r.step} von ${r.steps}. ${r.golden[r.step] ? 'Hier stehst du sicher, eine Niederlage kostet nichts.' : 'Eine Niederlage kostet eine Stufe.'}${r.boost > 1 ? ` Bis zur alten Höhe (${M.LEAGUES[r.last].name}) bringt jeder Sieg ${ZAHL[r.boost] || r.boost} Stufen.` : ''}`));
     }
-    box.append(taste('btn primary', 'Ranglistenkampf', () => { sfx('click'); go({ mode: 'rang', ranked: true }); }));
+    box.append(taste('btn primary', 'Antreten', () => { sfx('click'); go({ mode: 'rang', ranked: true }); }));
     body.append(box);
     body.append(el('div', 'sub', '<b>Die sieben Ligen</b><span>mit einmaligem Lohn und Saisonlohn</span>'));
     const list = el('div', 'lgList');
@@ -193,8 +195,6 @@ export function createModiUi(ctx) {
   }
 
   // ---- Bausteine der Kartenwahl (auch für die Kartenwahl in main.js) ----
-  // Die nächste Runde liegt an derselben Stelle: Das neue Blatt nimmt kurz nichts an, sonst wählt ein Doppeltipp gleich noch einmal, ungesehen
-  function taub(d) { d.style.pointerEvents = 'none'; setTimeout(() => { d.style.pointerEvents = ''; }, 350); return d; }
   // Kopf einer Runde: Name, Kerben für die Runden, ein Satz, was zu tun ist
   function runde(name, i, of, satz) {
     return el('header', 'draftKopf', `<h3>${name}</h3><span class="kerben" role="img" aria-label="Runde ${i + 1} von ${of}">${Array.from({ length: of }, (_, k) => `<i class="${k < i ? 'on' : k === i ? 'jetzt' : ''}"></i>`).join('')}</span><p>${satz}</p>`);
@@ -205,6 +205,13 @@ export function createModiUi(ctx) {
     t.style.setProperty('--n', of);
     for (let i = 0; i < of; i++) t.append(ids[i] ? ctx.cardEl(ids[i], { tag: 'div', rune: null }) : el('i', 'leer'));
     r.append(t); return r;
+  }
+
+  // Unter einer Karte, die zur Wahl steht: Waffe und Rüstung als Zeichen, dann was sie tut. Zur Wahl stehen auch Karten, die man nie besaß
+  function zettel(id) {
+    const c = CARDS[id], u = c.mix ? c.mix[0][0] : c.unit, w = UNITS[u] ? waffeVon(u) : '', r = UNITS[u] ? ruestungVon(u) : '';
+    const z = (ico, name) => `<span><i class="ico ${ico}"></i>${name}</span>`;
+    return el('small', 'zettel', `${w || r ? `<em>${w ? z(w, WAFFEN[w].name) : ''}${r ? z(r, RUESTUNGEN[r].name) : ''}</em>` : ''}${c.desc}`);
   }
 
   // ---- Dreierwahl: acht Mal eine aus drei ----
@@ -224,7 +231,7 @@ export function createModiUi(ctx) {
         const row = el('div', 'draftRow three');
         sets.mine[i].forEach((id, k) => {
           const b = el('button', 'draftPick press');
-          b.append(ctx.cardEl(id, { tag: 'div' }), el('small', '', CARDS[id].role.replace(/ · /g, ', ')));
+          b.append(ctx.cardEl(id, { tag: 'div' }), zettel(id));
           b.addEventListener('click', () => { sfx('click'); picks.push(k); step(); });
           row.append(b);
         });
@@ -232,7 +239,7 @@ export function createModiUi(ctx) {
         const row2 = el('div', 'btns one');
         row2.append(taste('btn', 'Abbrechen', () => { sfx('click'); sheet(); })); d.append(row2);
       }
-      ctx.setDismiss(null); ctx.openSheet(taub(d), false);
+      ctx.setDismiss(null); ctx.openSheet(d, false);
     };
     step();
   }
@@ -241,7 +248,7 @@ export function createModiUi(ctx) {
   function megaDraft(opts) {
     const rnd = ctx.rnd(), pool = M.megaPool(rnd), order = M.megaOrder(rnd() < 0.5), decks = [[], []], taken = [];
     for (const id of pool) ctx.art(id);
-    let timer = 0, alive = true;
+    let timer = 0, alive = true, steht = false;
     const turn = () => order[taken.length];
     const take = (side, id) => { decks[side].push(id); taken.push(id); };
     const draw = () => {
@@ -267,9 +274,8 @@ export function createModiUi(ctx) {
       row.append(taste('btn', 'Abbrechen', () => { sfx('click'); alive = false; clearTimeout(timer); sheet(); }));
       if (done) row.append(taste('btn primary', 'In den Kampf', () => { sfx('click'); alive = false; ctx.start({ ...opts, decks: [decks[0], decks[1]] }); }));
       d.append(row);
-      const keep = document.querySelector('#sheet') ? document.querySelector('#sheet').scrollTop : 0;
-      ctx.setDismiss(null); ctx.openSheet(done ? taub(d) : d, false);
-      document.querySelector('#sheet').scrollTop = keep;
+      const blatt = document.querySelector('#sheet'), oben = steht && !done ? blatt.scrollTop : 0; steht = true;   // der Rollstand bleibt von Zug zu Zug, aber nicht von der Modi-Liste davor
+      ctx.setDismiss(null); ctx.openSheet(d, false, !done && taken.length > 0); blatt.scrollTop = oben;
     };
     const advance = () => {
       draw();
@@ -298,7 +304,7 @@ export function createModiUi(ctx) {
       const k = r.rank, f = r.info, n = k.step - k.before.step, d = el('div', 'liga result');
       d.append(el('div', 'lgHead', `<span class="lgBadge"><b>${ROEM[k.league]}</b></span><div><h4>${f.name}</h4><p>${k.up ? 'Du bist aufgestiegen.' : f.top ? `Wertung ${fmt(k.rating)}, vorher ${fmt(k.before.rating)}` : n > 0 ? `${n === 1 ? 'Eine Stufe' : `${n} Stufen`} hinauf` : k.held ? 'Die Stufe hält, du stehst sicher' : n < 0 ? 'Eine Stufe hinab' : 'Unentschieden, die Stufe bleibt'}</p></div>`));
       if (!f.top) d.append(el('div', '', leiter(f)));
-      if (k.up && f.once.some(o => o.league === k.league && !o.got)) d.append(el('p', 'abrRat', 'Eine Belohnung für die neue Liga wartet unter „Modi“ in der Rangliste.'));
+      if (k.up && f.once.some(o => o.league === k.league && !o.got)) d.append(el('p', 'abrRat', 'Eine Belohnung für die neue Liga wartet unter „Modi“ bei den Ligen.'));
       box.append(d);
     }
   }
@@ -312,5 +318,5 @@ export function createModiUi(ctx) {
   }
   const dot = () => { const p = ctx.profile(); return P.modeBonusOpen(p) || P.bossNext(p) >= 0 || M.openCount(p, ctx.today()) > 0 || ctx.survOpen() > 0; };
 
-  return { sheet, launch, book, result, again, dot, runde, reihe, taub, altePreise };
+  return { sheet, launch, book, result, again, dot, runde, reihe, zettel, altePreise };
 }

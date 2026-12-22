@@ -8,8 +8,9 @@ const TAU = Math.PI * 2;
 const every = (fx, dur, step, fn) => { for (let i = 0, n = Math.max(1, Math.round(dur / step)); i < n; i++) fx.after(i * step, () => fn(i, n)); };
 const around = (x, z, r) => { const a = Math.random() * TAU, q = Math.sqrt(Math.random()) * r; return [x + Math.cos(a) * q, z + Math.sin(a) * q]; };
 const kranz = (x, z, r, i, n, a0 = 0.4) => [x + Math.cos(a0 + i / n * TAU) * r, z + Math.sin(a0 + i / n * TAU) * r * 0.9];
-// Fläche, die eine Weile wirkt: dunkler Grund und dünner Rand, sonst nichts
-const bleibt = (fx, x, z, r, dur, color, o = {}) => fx.zone({ x, z, r, dur, color, rune: false, fill: 0.22, ...o });
+// Fläche, die eine Weile wirkt: dunkler Grund in der Farbe des Zaubers. Der Runenkreis der Ankündigung bleibt darum stehen, bis die Wirkung endet,
+// in der Farbe der Seite: So sieht man jederzeit, wem sie gehört und wie weit sie reicht.
+const bleibt = (fx, ev, C, dur, color, o = {}) => fx.zone({ x: ev.x, z: ev.y, r: ev.r, dur, color, rand: C.team.bar, fill: 0.22, hdr: 1.1, alpha: 0.66, ...o });
 // weiches Licht, das kurz aufglimmt (kein Blitz)
 const schein = (fx, x, y, z, r, c, o = {}) => fx.burst({ x, y, z, n: 1, cell: CELL.glow, color: c, color2: c, hdr: 1, alpha: 0.55, size: r * 1.9, size2: r * 1.4, life: 0.5, ...o });
 // dunkler, langsam steigender Rauch aus kleinen Ballen
@@ -50,6 +51,17 @@ Object.assign(EVENTS, {
     blitzkern(fx, x, 0.7, z, k * 0.75); fx.sheet(gross ? 'explosion' : 'knall', { x, y: 0.05, z, r: k * (gross ? 0.74 : 0.84), dur: gross ? 1.1 : 0.8, flip: Math.random() < 0.5 }); welle(fx, x, z, r * 1.2, { dur: gross ? 0.5 : 0.38, alpha: 0.85 });
     funken(fx, x, 0.5, z, gross ? 10 : 6, { kraft: gross ? 1.4 : 1.1, floor: true }); brocken(fx, x, z, gross ? 10 : 5, { kraft: gross ? 1.15 : 0.9 });
     fx.decal({ x, z, r: k * 0.85, dur: gross ? 9 : 6, strength: 0.75 }); C.shake(ev.big ? 0.4 : 0.18);
+  },
+  // Waffe gegen Rüstung: Passt sie, reißt der Treffer hell auf und Stücke der Rüstung fliegen; passt sie nicht, bleibt ein matter Ring und die Waffe springt ab
+  waffe(fx, ev) {
+    const y = (ev.air ? 1.5 : 0.3) + Math.max(0.5, ev.r || 0.4), { x, y: z } = ev, [c1, c2] = { schwer: ['#c9ccd2', '#5d6068'], knochen: [F.knochen, '#7d7358'], stein: [F.stein, F.stein2], geist: [F.blitz, F.bann] }[ev.ruestung] || ['#a3342a', '#4c1512'];
+    if (ev.gut) {
+      fx.sheet('treffer', { x, y, z, r: 0.62, dur: 0.24, color: '#fff0cc', hdr: 1.5, add: 0.6, rot: turn() });
+      fx.burst({ x, y, z, n: 7, cell: CELL.shard, add: 0, color: c1, color2: c2, size: [0.18, 0.36], size2: 0.14, life: [0.45, 0.8], speed: [2.2, 5], up: [2, 5], gravity: -16, spin: [6, 14], floor: true, fade: 0.3, spread: 0.12 });
+    } else {
+      fx.burst({ x, y, z, n: 1, cell: CELL.ring, add: 0, color: '#c4c0b6', color2: '#6a675f', alpha: 1, size: 0.6, size2: 1.7, life: 0.3 }); rauch(fx, x, y, z, 0.3, { color: '#8d8a83', dur: 0.4, alpha: 0.45 });
+      fx.burst({ x, y, z, n: 3, cell: CELL.shard, add: 0, color: '#a19d93', color2: '#4a4741', size: [0.12, 0.2], life: [0.3, 0.45], speed: [1, 2.2], up: [2.4, 3.6], gravity: -14, spin: [8, 14], floor: true, fade: 0.4 });
+    }
   },
   // Schild fängt den Schlag: Eisenspäne und ein matter Schimmer
   shield(fx, ev) {
@@ -97,12 +109,6 @@ Object.assign(EVENTS, {
   riftbolt(fx, ev) { const y = ev.air ? 1.5 : 0.8; fx.bogen({ from: [ev.x, 1.4, ev.y], to: [ev.tx, y, ev.ty], color: '#b08ae0', width: 1.2, dur: 0.3 }); fx.sheet('magie', { x: ev.tx, y, z: ev.ty, r: 0.4, dur: 0.35, color: F.bann, add: 0.6, rot: turn() }); rauch(fx, ev.tx, y, ev.ty, 0.32, { color: '#352844', dur: 0.7, alpha: 0.7 }); },
   // Überleben – Giftklinge
   poison(fx, ev) { const y = ev.air ? 1.5 : 0.55; fx.burst({ x: ev.x, y, z: ev.y, n: 3, cell: CELL.smoke, add: 0, color: '#8a944a', color2: '#434a1e', alpha: 0.5, size: [0.22, 0.34], size2: [0.5, 0.75], life: [0.5, 0.8], speed: [0.1, 0.4], up: [0.3, 0.9], drag: 1.6, spread: 0.22 }); },
-  // Belagerung – wer brennt: kleine Flamme an der Figur, etwas Ruß
-  brand(fx, ev) { const y = ev.air ? 1.3 : 0.25; fx.sheet('brand', { x: ev.x, y, z: ev.y + 0.05, r: 0.34, dur: 0.85, fadeIn: 0.08, fadeOut: 0.45, add: 0.25, fps: 18, flip: Math.random() < 0.5 }); schwaden(fx, ev.x, ev.y, 1, { y: y + 0.5, size: [0.16, 0.24], size2: [0.4, 0.6], alpha: 0.4, life: [0.5, 0.8] }); },
-  // Belagerung – Fallgrube bricht ein: die Decke aus Zweigen gibt nach, Erde und Holz fliegen, der Boden bleibt aufgerissen
-  falle(fx, ev, C) { const r = ev.r || 2; staub(fx, ev.x, ev.y, r * 1.1, { dur: 1.0, alpha: 0.95 }); rauch(fx, ev.x, 0.4, ev.y, r * 0.5, { dur: 1.1 }); brocken(fx, ev.x, ev.y, 9, { color: F.holz, color2: F.holz2, spread: r * 0.5, kraft: 0.8 }); fx.sheet('riss', { x: ev.x, z: ev.y, r: r * 0.8, dur: 14, fadeIn: 0.04, fadeOut: 4, alpha: 0.85, rot: turn() }); fx.decal({ x: ev.x, z: ev.y, r: r * 0.75, dur: 14, strength: 0.8, art: 'erde' }); C.shake(0.26); },
-  // Belagerung – die Wachtglocke schlägt an: Schallringe laufen über den Boden, Staub rieselt vom Balken
-  glocke(fx, ev) { const n = ev.gross ? 3 : 2, r = ev.gross ? 6.5 : 3.6; for (let i = 0; i < n; i++) fx.ring({ x: ev.x, z: ev.y, r0: 0.5, r: r - i * 0.6, dur: 1.1, delay: i * 0.28, color: '#c9a05a', hdr: 0.9, width: 0.09, alpha: 0.6 - i * 0.14 }); rauch(fx, ev.x, 1.0, ev.y, 0.5, { dur: 0.9, alpha: 0.5 }); },
   // Belagerung – ein Getreuer fällt: ein dunkler Kreis, aus dem noch eine Weile Glut steigt. Man soll sehen, wo es war.
   getreufall(fx, ev) { fx.puddle({ x: ev.x, z: ev.y, r: 0.9, color: '#8a5f1c', alpha: 0.28 }); fx.ring({ x: ev.x, z: ev.y, r0: 0.3, r: 2.2, dur: 0.9, color: '#c9a05a', hdr: 1.0, width: 0.1, alpha: 0.7 }); every(fx, 2.4, 0.3, () => glutpunkte(fx, ev.x, ev.y, 2, { spread: 0.4, up: [0.6, 1.3] })); },
   // Überleben – Wachstum: Staub unter den Füßen, warme Glut
@@ -146,9 +152,9 @@ Object.assign(EVENTS, {
     else { hits.forEach((h, i) => { const y = h.air ? 1.5 : 0.8; fx.bogen({ from: [x, 1.9, z], to: [h.x, y, h.y], color: '#eaf0ff', delay: i * 0.03 }); if (i < 6) HITS.blitz(fx, { x: h.x, y: h.y, air: h.air }, C); }); C.shake(0.12); }
   },
   // Fläche, die eine Einheit hinterlässt (Runenformen): kind = Funken, Gift, Frost, Sog, Raserei
-  aura(fx, ev) {
+  aura(fx, ev, C) {
     const { x, y: z } = ev, r = ev.r || 1.5, dur = Math.max(0.3, ev.dur || 0.4), c = { funken: '#c8641e', gift: '#7c8638', frost: '#9cc0d4', sog: '#a89c86', wut: '#a83a22' }[ev.kind] || '#a89c86';
-    if (dur > 0.8) bleibt(fx, x, z, r, dur, c); else fx.ring({ x, z, r0: r * 0.4, r, dur: Math.max(0.35, dur), color: c, hdr: 1.0, width: 0.14, alpha: 0.75 });
+    if (dur > 0.8) fx.zone({ x, z, r, dur, color: c, rand: r >= 2 && ev.side != null ? C.team.bar : c, rune: false, fill: 0.22, hdr: r >= 2 ? 1 : 0.6 }); else fx.ring({ x, z, r0: r * 0.4, r, dur: Math.max(0.35, dur), color: c, hdr: 1.0, width: 0.14, alpha: 0.75 });
     if (ev.kind === 'frost') fx.sheet('reif', { x, z, r, dur: dur + 0.8, fadeIn: 0.15, fadeOut: 0.8, alpha: 0.6, rot: turn() });
     else if (ev.kind === 'gift') { for (let i = 0; i < 2; i++) { const [px, pz] = kranz(x, z, r * 0.4, i, 2); fx.sheet('gift', { x: px, y: 0.02, z: pz, r: r * 0.42, dur: dur + 0.5, color: '#7c7e48', alpha: 0.75, fadeIn: 0.25, fadeOut: 0.6, fps: 10, flip: i > 0 }); } }
     else if (ev.kind === 'sog') fx.sheet('welle', { x, z, r, dur: Math.min(0.7, dur + 0.2), color: F.staub, alpha: 0.6, rot: turn() });
@@ -163,8 +169,8 @@ Object.assign(EVENTS, {
   brand(fx, ev) { const y = ev.air ? 1.3 : 0.3; fx.sheet('flamme', { x: ev.x + wuerfeln(-0.15, 0.15), y, z: ev.y + 0.05, r: 0.52, dur: 0.6, fadeIn: 0.08, fadeOut: 0.25, hdr: 0.75, glut: 0.35, add: 0.15, fps: 20 }); if (Math.random() < 0.5) schwaden(fx, ev.x, ev.y, 1, { y: y + 0.7, size: [0.2, 0.3], size2: [0.5, 0.8] }); },
   // Fallgrube bricht ein (den Knall dazu meldet 'burst')
   falle(fx, ev, C) { const r = ev.r || 2; staub(fx, ev.x, ev.y, r * 1.2, { dur: 1.1 }); brocken(fx, ev.x, ev.y, 9, { color: F.holz, color2: F.holz2, spread: r * 0.5, kraft: 1.1 }); fx.sheet('riss', { x: ev.x, z: ev.y, r: r * 0.95, dur: 10, fadeIn: 0.05, fadeOut: 3, alpha: 0.9, rot: turn() }); fx.decal({ x: ev.x, z: ev.y, r: r * 1.05, dur: 14, strength: 0.85, art: 'erde' }); C.shake(0.2); },
-  // Wachtglocke schlägt: der Staub springt in zwei Wellen
-  glocke(fx, ev) { for (let i = 0; i < 2; i++) welle(fx, ev.x, ev.y, 3.2, { dur: 0.8, delay: i * 0.32, alpha: 0.6 }); funken(fx, ev.x, 1.6, ev.y, 3); },
+  // Wachtglocke schlägt: der Staub springt in zwei Wellen. gross (Geborstene Glocke, ein Relikt): drei Wellen, weit über den Hof
+  glocke(fx, ev, C) { const n = ev.gross ? 3 : 2, r = ev.gross ? 6.5 : 3.2; for (let i = 0; i < n; i++) { welle(fx, ev.x, ev.y, r, { dur: ev.gross ? 1.1 : 0.8, delay: i * 0.32, alpha: 0.6 }); if (ev.gross) fx.ring({ x: ev.x, z: ev.y, r0: 0.6, r, dur: 1.1, delay: i * 0.32, color: '#c9a05a', hdr: 0.9, width: 0.09, alpha: 0.55 }); } funken(fx, ev.x, 1.6, ev.y, ev.gross ? 8 : 3); if (ev.gross) C.shake(0.16); },
   // Mündungsfeuer und Pulverdampf der Feuerwaffen (alle übrigen Schützen brauchen nichts)
   shoot(fx, ev) {
     const m = { brockenwerfer: [1.7, 1.0], weitschuetzin: [0.9, 0.55], steinschleuder: [0.9, 0.85], geschuetzturm: [2.0, 0.9], hauptturm: [3.1, 0.8] }[ev.from]; if (!m) return; const vor = ev.side === 1 ? 1 : -1, x = ev.x, z = ev.y + vor * 0.55, y = m[0], k = m[1];
@@ -240,17 +246,18 @@ Object.assign(SPELLS, {
     cast(fx, ev, C) { ankuendigen(fx, ev, C); fx.fall({ feuer: true, k: 1.15, dur: Math.max(0.2, ev.delay), arc: ev.arc, schatten: 0.9, from: ev.src || [ev.x - 4.5, 14, ev.y - 3], to: [ev.x, 0.4, ev.y] }); },
     impact(fx, ev, C) { feuerschlag(fx, ev.x, ev.y, ev.r || 2.5, C); },
   },
-  // Pfeilhagel mit Frost: Pfeile prasseln schräg herab, der Boden überzieht sich mit Reif
+  // Pfeilhagel: Pfeile prasseln schräg herab, wirbeln Staub auf und bleiben im Boden stecken
   hagelschauer: {
     cast(fx, ev, C) {
       ankuendigen(fx, ev, C); const spaet = ev.src ? Math.max(0, ev.delay - 0.3) : 0, n = ev.src ? 5 : Math.max(4, Math.round((ev.delay + 0.2) / 0.09));
       if (ev.src) for (let i = 0; i < 4; i++) fx.fall({ bild: 'pfeil', k: 1.1, schatten: 0, dur: ev.delay, arc: ev.arc, from: ev.src, to: [ev.x + (i - 1.5) * 0.7, 0.6, ev.y + (i % 2 - 0.5)] });
-      for (let i = 0; i < n; i++) fx.after(spaet + i * 0.08, () => fx.burst({ x: ev.x - 0.9, y: 5.2, z: ev.y - 0.45, n: 7, cell: CELL.spark, add: 0.35, color: '#d8e2e6', color2: '#9fb4c0', hdr: 1.0, alpha: 0.9, size: [0.6, 0.85], size2: [0.6, 0.8], life: [0.38, 0.44], fade: 0.2, dir: [0.17, -1, 0.09], cone: 0.03, speed: [11.5, 13], spread: ev.r * 0.95 }));
+      for (let i = 0; i < n; i++) fx.after(spaet + i * 0.08, () => fx.burst({ x: ev.x - 0.9, y: 5.2, z: ev.y - 0.45, n: 7, cell: CELL.spark, add: 0.35, color: '#d9c8a4', color2: '#8a7350', hdr: 1.0, alpha: 0.9, size: [0.6, 0.85], size2: [0.6, 0.8], life: [0.38, 0.44], fade: 0.2, dir: [0.17, -1, 0.09], cone: 0.03, speed: [11.5, 13], spread: ev.r * 0.95 }));
     },
     impact(fx, ev, C) {
-      const { x, y: z, r } = ev, erst = !ev.wave || ev.wave <= 1; welle(fx, x, z, r * 1.05, { dur: 0.45, color: '#ccd2d0', alpha: 0.6 }); if (erst) fx.sheet('reif', { x, z, r, dur: 3.2, fadeIn: 0.15, fadeOut: 1.8, alpha: 0.65, rot: turn() });
-      for (let i = 0; i < 3; i++) { const [px, pz] = around(x, z, r * 0.7); rauch(fx, px, 0.25, pz, 0.5, { color: '#c4c4b8', dur: 0.7, alpha: 0.6, delay: i * 0.03 }); }
-      fx.burst({ x, y: 0.15, z, n: 14, cell: CELL.shard, add: 0, color: '#c9d4d8', color2: '#6f6a60', size: [0.06, 0.13], life: [0.35, 0.6], speed: [0.5, 2], up: [1.5, 3.4], gravity: -14, spin: [6, 14], spread: r * 0.9, floor: true }); C.shake(0.14);
+      const { x, y: z, r } = ev; welle(fx, x, z, r * 1.05, { dur: 0.45, alpha: 0.55 });
+      for (let i = 0; i < 3; i++) { const [px, pz] = around(x, z, r * 0.7); staub(fx, px, pz, 0.8, { dur: 0.6, alpha: 0.7, delay: i * 0.03 }); }
+      for (let i = 0; i < 5; i++) { const [px, pz] = around(x, z, r * 0.92); fx.steckt({ x: px, z: pz, k: 1.25, dur: wuerfeln(1.8, 2.8) }); }
+      fx.burst({ x, y: 0.15, z, n: 14, cell: CELL.shard, add: 0, color: F.holz, color2: F.erde2, size: [0.06, 0.13], life: [0.35, 0.6], speed: [0.5, 2], up: [1.5, 3.4], gravity: -14, spin: [6, 14], spread: r * 0.9, floor: true }); C.shake(0.14);
     },
   },
   // Eiswurf: eine Eiskugel schlägt ein und zerspringt
@@ -273,7 +280,7 @@ Object.assign(SPELLS, {
   frostnacht: {
     cast(fx, ev, C) { ankuendigen(fx, ev, C); },
     impact(fx, ev, C) {
-      const { x, y: z, r } = ev, dur = 4; schein(fx, x, 0.5, z, r * 0.8, '#8fb4cc', { life: 0.6, alpha: 0.45 }); fx.sheet('eis', { x, y: 0.05, z, r: r * 0.55, dur: 1.0 }); welle(fx, x, z, r * 1.08, { color: '#dbe8ee', dur: 0.5 }); fx.sheet('reif', { x, z, r: r * 1.02, dur: dur + 1.2, fadeIn: 0.2, fadeOut: 1.4, rot: turn() }); bleibt(fx, x, z, r, dur, '#a9cadb', { fill: 0.12 });
+      const { x, y: z, r } = ev, dur = 4; schein(fx, x, 0.5, z, r * 0.8, '#8fb4cc', { life: 0.6, alpha: 0.45 }); fx.sheet('eis', { x, y: 0.05, z, r: r * 0.55, dur: 1.0 }); welle(fx, x, z, r * 1.08, { color: '#dbe8ee', dur: 0.5 }); fx.sheet('reif', { x, z, r: r * 1.02, dur: dur + 1.2, fadeIn: 0.2, fadeOut: 1.4, rot: turn() }); bleibt(fx, ev, C, dur, '#a9cadb', { fill: 0.12 });
       for (let i = 0; i < 4; i++) { const [px, pz] = kranz(x, z, r * 0.62, i, 4); if (i % 2) rauch(fx, px, 0.35, pz, r * 0.42, { color: '#b9cad3', dur: 1.7, delay: i * 0.05, alpha: 0.45 }); else fx.sheet('eis', { x: px, y: 0.05, z: pz, r: r * 0.28, dur: 0.9, delay: 0.06 + i * 0.03, alpha: 0.9, flip: i > 0 }); }
       every(fx, dur, 0.25, () => fx.burst({ x, y: 2.2, z, n: 6, cell: CELL.glow, add: 0.2, color: '#eef5f8', color2: '#b8ccd8', hdr: 1, alpha: 0.85, size: [0.06, 0.12], size2: 0.05, life: [1.1, 1.6], speed: [0.1, 0.5], up: [-1.7, -1.1], spread: r * 0.9, jitterY: 0.8 })); C.shake(0.15);
     },
@@ -287,7 +294,7 @@ Object.assign(SPELLS, {
   wurzelgriff: {
     cast(fx, ev, C) { ankuendigen(fx, ev, C); },
     impact(fx, ev, C) {
-      const { x, y: z, r } = ev, halt = 2.4; welle(fx, x, z, r * 1.05); staub(fx, x, z, r * 0.95, { dur: 0.9, alpha: 0.8 }); bleibt(fx, x, z, r, halt, '#7f8a52', { fill: 0.26 }); fx.sheet('riss', { x, z, r: r * 0.95, dur: 6, fadeIn: 0.05, fadeOut: 2.5, alpha: 0.85, rot: turn() }); fx.decal({ x, z, r: r * 0.95, dur: 7, strength: 0.6, art: 'erde' });
+      const { x, y: z, r } = ev, halt = 2.4; welle(fx, x, z, r * 1.05); staub(fx, x, z, r * 0.95, { dur: 0.9, alpha: 0.8 }); bleibt(fx, ev, C, halt, '#7f8a52', { fill: 0.26 }); fx.sheet('riss', { x, z, r: r * 0.95, dur: 6, fadeIn: 0.05, fadeOut: 2.5, alpha: 0.85, rot: turn() }); fx.decal({ x, z, r: r * 0.95, dur: 7, strength: 0.6, art: 'erde' });
       fx.sheet('wurzel', { x, y: 0.02, z, r: r * 0.98, dur: halt + 0.5, halt: 0.3, fadeOut: 0.25 });
       brocken(fx, x, z, 12, { spread: r * 0.8, y: 0.1 }); C.shake(0.2);
     },
@@ -296,7 +303,7 @@ Object.assign(SPELLS, {
   heilquell: {
     cast(fx, ev, C) { ankuendigen(fx, ev, C, 0.15, { fill: 0.2 }); },
     impact(fx, ev, C) {
-      const { x, y: z, r } = ev, dur = 5; schein(fx, x, 0.4, z, r * 0.85, '#c98f40', { life: 0.9, alpha: 0.4 }); fx.sheet('kreis', { x, z, y: 0.05, r: r * 0.98, dur, color: '#d89c4c', hdr: 0.9, add: 0.75, alpha: 0.5, spin: 0.2, flacker: 0.3, fadeIn: 0.4, fadeOut: 1.2, rot: turn() });
+      const { x, y: z, r } = ev, dur = 5; schein(fx, x, 0.4, z, r * 0.85, '#c98f40', { life: 0.9, alpha: 0.4 }); bleibt(fx, ev, C, dur, '#d89c4c', { fill: 0.14 }); fx.sheet('kreis', { x, z, y: 0.05, r: r * 0.62, dur, color: '#d89c4c', hdr: 0.9, add: 0.75, alpha: 0.45, spin: -0.2, flacker: 0.3, fadeIn: 0.4, fadeOut: 1.2, rot: turn() });
       for (let i = 0; i < 4; i++) { const [px, pz] = kranz(x, z, i ? r * 0.55 : 0, i, 3); fx.sheet('heil', { x: px, y: 0.1, z: pz, r: r * 0.4, dur: dur - i * 0.15, delay: i * 0.12, color: '#f0c884', hdr: 1.1, add: 0.85, alpha: 0.75, fadeIn: 0.4, fadeOut: 0.9, fps: 10 }); }
       every(fx, dur, 0.7, i => { schein(fx, x, 0.3, z, r * 0.8, '#b87a34', { life: 1.4, alpha: 0.26 }); }); every(fx, dur, 0.35, () => glutpunkte(fx, x, z, 4, { spread: r * 0.88, size: [0.1, 0.2] }));
     },
@@ -309,8 +316,8 @@ Object.assign(SPELLS, {
   // Sumpfdunst: schmutzig-gelber Dunst hängt acht Sekunden über der Fläche
   sumpfdunst: {
     cast(fx, ev, C) { ankuendigen(fx, ev, C); },
-    impact(fx, ev) {
-      const { x, y: z, r } = ev, dur = 8; bleibt(fx, x, z, r, dur, '#8a9440', { fill: 0.1 }); fx.puddle({ x, z, r: r * 1.03, color: '#2e3216', hdr: 0.9, alpha: 0.8, dur, hold: 0.88, body: 1 });
+    impact(fx, ev, C) {
+      const { x, y: z, r } = ev, dur = 8; bleibt(fx, ev, C, dur, '#8a9440', { fill: 0.1 }); fx.puddle({ x, z, r: r * 1.03, color: '#1c200c', hdr: 0.9, alpha: 0.82, fill: 1.7, dur, hold: 0.88, body: 1 });
       for (let k = 0; k < 7; k++) { const [px, pz] = kranz(x, z, k ? r * 0.58 : 0, k, 6); fx.sheet('gift', { x: px, y: 0.02, z: pz, r: r * (0.38 + (k % 2) * 0.07), dur: dur - 0.2 - k * 0.1, delay: k * 0.09, color: k % 2 ? '#8a884c' : '#626c40', alpha: 0.78, fadeIn: 0.6, fadeOut: 1.2, fps: 8 + (k % 3), flip: k % 2 === 0 }); }
       every(fx, dur, 0.3, () => { const [px, pz] = around(x, z, r * 0.85); schwaden(fx, px, pz, 1, { color: '#7c7c4c', color2: '#3e4026', alpha: 0.4, size: [0.7, 1.0], size2: [1.4, 2.0], life: [1.2, 1.9] }); });
     },
@@ -319,8 +326,7 @@ Object.assign(SPELLS, {
   kriegstrommel: {
     cast(fx, ev, C) { ankuendigen(fx, ev, C, 0.12); },
     impact(fx, ev, C) {
-      const { x, y: z, r } = ev, dur = 4.5; schein(fx, x, 0.5, z, r * 0.7, '#a83a1c', { life: 0.4 }); welle(fx, x, z, r * 1.12, { dur: 0.5 }); welle(fx, x, z, r * 1.0, { dur: 0.6, delay: 0.18, color: '#a8745a' }); bleibt(fx, x, z, r, dur, '#c04a24', { fill: 0.1 }); fx.puddle({ x, z, r: r * 1.02, color: '#4a150c', hdr: 1, alpha: 0.6, dur, hold: 0.85, body: 1 });
-      fx.sheet('kreis', { x, z, y: 0.05, r: r * 0.98, dur, color: '#b8482a', hdr: 1.0, add: 0.65, alpha: 0.5, flacker: 0.4, fadeIn: 0.15, fadeOut: 1, rot: turn() });
+      const { x, y: z, r } = ev, dur = 4.5; schein(fx, x, 0.5, z, r * 0.7, '#a83a1c', { life: 0.4 }); welle(fx, x, z, r * 1.12, { dur: 0.5 }); welle(fx, x, z, r * 1.0, { dur: 0.6, delay: 0.18, color: '#a8745a' }); bleibt(fx, ev, C, dur, '#c04a24', { fill: 0.1 }); fx.puddle({ x, z, r: r * 1.02, color: '#4a150c', hdr: 1, alpha: 0.6, fill: 1.3, dur, hold: 0.85, body: 1 });
       every(fx, dur, 0.28, () => glutpunkte(fx, x, z, 3, { color: '#ff9a5a', color2: '#7a1c0c', spread: r * 0.9 })); every(fx, dur - 0.6, 0.9, i => { if (i) welle(fx, x, z, r, { dur: 0.6, color: '#a87a60', alpha: 0.45 }); }); C.shake(0.3);
     },
   },
@@ -329,7 +335,7 @@ Object.assign(SPELLS, {
     cast(fx, ev, C) { ankuendigen(fx, ev, C); fx.fall({ bild: 'fass', k: 1.15, spin: 8, dur: ev.delay, arc: ev.arc ?? 3, from: ev.src || [ev.x, 9, ev.y + (ev.side === 1 ? -9 : 9)], to: [ev.x, 0.4, ev.y] }); },
     impact(fx, ev, C) { const { x, y: z, r } = ev; HITS.punch(fx, ev, C); staub(fx, x, z, r * 1.1, { dur: 0.85 }); rauch(fx, x, 0.5, z, r * 0.5, { dur: 0.9 }); brocken(fx, x, z, 14, { color: F.holz, color2: F.holz2, gr: 1.2, kraft: 1.15 }); C.shake(0.2); },
   },
-  // Stachelwalze und Barbarenfass: die Walze selbst ist ein Bahn-Geschoss; hier nur der Aufschlag am Start
+  // Stachelwalze und Sturmfass: die Walze selbst ist ein Bahn-Geschoss; hier nur der Aufschlag am Start
   rollstein: { cast(fx, ev, C) { ankuendigen(fx, ev, C); }, impact(fx, ev, C) { EVENTS.impact(fx, { x: ev.x, y: ev.y, r: ev.r }, C); } },
   hohlstamm: { cast(fx, ev, C) { ankuendigen(fx, ev, C); }, impact(fx, ev, C) { EVENTS.impact(fx, { x: ev.x, y: ev.y, r: ev.r }, C); brocken(fx, ev.x, ev.y, 4, { color: F.holz, color2: F.holz2 }); } },
   // Wirbelwind: eine Staubhose reißt alles zur Mitte
@@ -347,23 +353,23 @@ Object.assign(SPELLS, {
   bodengrollen: {
     cast(fx, ev, C) { ankuendigen(fx, ev, C); },
     impact(fx, ev, C) {
-      const { x, y: z, r } = ev, dur = 3; welle(fx, x, z, r * 1.1, { dur: 0.6 }); bleibt(fx, x, z, r, dur, '#a07c50', { fill: 0.3 }); fx.decal({ x, z, r: r * 1.05, dur: 11, strength: 0.75, art: 'erde' }); fx.sheet('riss', { x, z, r: r * 0.98, dur: 10, fadeIn: 0.15, fadeOut: 3, alpha: 0.9, rot: turn() });
+      const { x, y: z, r } = ev, dur = 3; welle(fx, x, z, r * 1.1, { dur: 0.6 }); bleibt(fx, ev, C, dur, '#a07c50', { fill: 0.3 }); fx.decal({ x, z, r: r * 1.05, dur: 11, strength: 0.75, art: 'erde' }); fx.sheet('riss', { x, z, r: r * 0.98, dur: 10, fadeIn: 0.15, fadeOut: 3, alpha: 0.9, rot: turn() });
       for (let k = 0; k < 4; k++) { const [px, pz] = kranz(x, z, r * 0.55, k, 4); fx.sheet('riss', { x: px, z: pz, r: r * 0.42, dur: 9 - k * 0.4, delay: 0.3 + k * 0.6, fadeIn: 0.12, fadeOut: 2.5, alpha: 0.85, rot: turn() }); }
       every(fx, dur, 0.3, i => { const [px, pz] = around(x, z, r * 0.75); staub(fx, px, pz, 1.0, { dur: 0.75, alpha: 0.8 }); brocken(fx, px, pz, 4, { y: 0.1, up: [2, 5], speed: [0.3, 1.6] }); if (i % 2 === 0) rauch(fx, px, 0.4, pz, 0.6, { dur: 1 }); C.shake(0.16); }); C.shake(0.45);
     },
   },
-  // Wurzelfluch: dunkelvioletter Kreis, aus dem sechs Sekunden lang schwarzer Rauch steigt
+  // Wurzelfluch: dunkelvioletter Boden, aus dem sechs Sekunden lang schwarzer Rauch steigt
   wurzelfluch: {
     cast(fx, ev, C) { ankuendigen(fx, ev, C); },
-    impact(fx, ev) {
+    impact(fx, ev, C) {
       const { x, y: z, r } = ev, dur = 6; schein(fx, x, 0.4, z, r * 0.75, '#5a2c9c', { life: 0.6 }); fx.sheet('welle', { x, z, r: r * 1.08, dur: 0.55, color: '#7c6a94', alpha: 0.8, add: 0.2, rot: turn() }); fx.puddle({ x, z, r: r * 1.02, color: '#150b24', hdr: 1, alpha: 1, dur, hold: 0.86, body: 1 });
       for (let k = 0; k < 4; k++) { const [px, pz] = kranz(x, z, r * 0.5, k, 4); fx.sheet('gift', { x: px, y: 0.02, z: pz, r: r * 0.42, dur: dur - 0.1 * k, delay: 0.1 * k, color: k % 2 ? '#3d2f52' : '#2a2138', alpha: 0.62, fadeIn: 0.7, fadeOut: 1.2, fps: 9 + k, flip: k % 2 === 0 }); }
-      fx.sheet('kreis', { x, z, y: 0.05, r: r * 0.99, dur, color: '#7a4fb8', hdr: 1.0, add: 0.65, alpha: 0.7, spin: -0.2, flacker: 0.35, fadeIn: 0.3, fadeOut: 1, rot: turn() }); fx.sheet('magie', { x, y: 0.5, z, r: r * 0.5, dur: 0.6, color: '#5a3c88', hdr: 0.8, glut: 0.3, add: 0.3, rot: turn() });
+      bleibt(fx, ev, C, dur, '#7a4fb8', { fill: 0.1 }); fx.sheet('magie', { x, y: 0.5, z, r: r * 0.5, dur: 0.6, color: '#5a3c88', hdr: 0.8, glut: 0.3, add: 0.3, rot: turn() });
       every(fx, dur, 0.35, () => { const [px, pz] = around(x, z, r * 0.85); schwaden(fx, px, pz, 2, { color: '#3e2f54', color2: '#17101f', alpha: 0.7, spread: 0.4, size: [0.55, 0.8], size2: [1.2, 1.8] }); glutpunkte(fx, px, pz, 1, { color: F.bann, color2: F.bann2 }); });
     },
   },
   // Geröllfeld: neun Sekunden lang bricht der Boden auf (jeder Aufsteigende meldet sich mit 'rise')
-  geroellfeld: { cast(fx, ev, C) { ankuendigen(fx, ev, C); }, impact(fx, ev, C) { const { x, y: z, r } = ev, dur = 9; welle(fx, x, z, r * 1.05, { dur: 0.6 }); bleibt(fx, x, z, r, dur, '#8a9470', { fill: 0.3 }); fx.decal({ x, z, r: r * 1.0, dur: 12, strength: 0.7, art: 'erde' }); fx.sheet('riss', { x, z, r: r * 0.9, dur: 11, fadeIn: 0.3, fadeOut: 3, alpha: 0.75, rot: turn() }); every(fx, dur, 0.5, () => { const [px, pz] = around(x, z, r * 0.85); schwaden(fx, px, pz, 1, { color: '#8f9478', color2: '#4e5244', alpha: 0.4, size: [0.6, 0.9], size2: [1.2, 1.7] }); }); C.shake(0.15); } },
+  geroellfeld: { cast(fx, ev, C) { ankuendigen(fx, ev, C); }, impact(fx, ev, C) { const { x, y: z, r } = ev, dur = 9; welle(fx, x, z, r * 1.05, { dur: 0.6 }); bleibt(fx, ev, C, dur, '#8a9470', { fill: 0.3 }); fx.decal({ x, z, r: r * 1.0, dur: 12, strength: 0.7, art: 'erde' }); fx.sheet('riss', { x, z, r: r * 0.9, dur: 11, fadeIn: 0.3, fadeOut: 3, alpha: 0.75, rot: turn() }); every(fx, dur, 0.5, () => { const [px, pz] = around(x, z, r * 0.85); schwaden(fx, px, pz, 1, { color: '#8f9478', color2: '#4e5244', alpha: 0.4, size: [0.6, 0.9], size2: [1.2, 1.7] }); }); C.shake(0.15); } },
   // Widerhall: wiederholt die letzte Karte – die Wirkung zeigt deren eigenes Rezept
   widerhall: { cast() {}, impact() {} },
   // Wachkiste: eine eisenbeschlagene Kiste kracht vom Himmel
@@ -376,7 +382,7 @@ Object.assign(SPELLS, {
     cast(fx, ev, C) { ankuendigen(fx, ev, C, 0.15, { fill: 0.5 }); },
     impact(fx, ev, C) {
       const { x, y: z, r } = ev, dur = 4; schein(fx, x, 0.4, z, r * 0.8, '#4a2488', { life: 0.6, alpha: 0.6 }); fx.puddle({ x, z, r: r * 1.05, color: '#0d0718', hdr: 1, alpha: 0.72, dur, hold: 0.85, body: 1 }); fx.sheet('schlund', { x, z, y: 0.04, r: r * 0.98, dur, spin: -1.5, fadeIn: 0.25, fadeOut: 0.8 }); fx.sheet('schlund', { x, z, y: 0.05, r: r * 0.66, dur, spin: -2.6, alpha: 0.6, add: 0.5, fadeIn: 0.4, fadeOut: 0.7, rot: 2 });
-      fx.sheet('kreis', { x, z, y: 0.06, r: r * 1.02, dur, color: '#7a52b8', hdr: 1.1, add: 0.7, alpha: 0.7, spin: 0.25, flacker: 0.3, fadeIn: 0.3, fadeOut: 0.8 }); rauch(fx, x, 0.5, z, r * 0.5, { color: '#2c2140', dur: 1.2 });
+      bleibt(fx, ev, C, dur, '#7a52b8', { fill: 0.1 }); rauch(fx, x, 0.5, z, r * 0.5, { color: '#2c2140', dur: 1.2 });
       every(fx, dur, 0.13, i => { const a = i * 1.3, d = [-Math.cos(a) + Math.sin(a) * 0.5, 0.05, -Math.sin(a) - Math.cos(a) * 0.5]; fx.burst({ x: x + Math.cos(a) * r * 0.95, y: 0.2, z: z + Math.sin(a) * r * 0.95, n: 1, cell: i % 3 ? CELL.shard : CELL.smoke, add: 0, color: '#4a4050', color2: '#1c1524', alpha: 0.8, size: i % 3 ? [0.1, 0.2] : [0.5, 0.7], size2: 0.05, life: [0.45, 0.65], dir: d, cone: 0.1, speed: [r * 1.3, r * 1.8], drag: 0.5, spin: [3, 8] }); }); C.shake(0.2);
     },
   },

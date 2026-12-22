@@ -1,7 +1,6 @@
-// Heldenformen gewöhnlicher Karten – wie beim Vorbild: Steht eine Karte mit freigeschalteter Heldenform auf dem Heldenplatz
+// Heldenformen gewöhnlicher Karten: Steht eine Karte mit freigeschalteter Heldenform auf dem Heldenplatz
 // oder dem freien Platz, kommt sie als Held aufs Feld und bringt eine Fähigkeit mit (Knopf über der Hand, kostet Kraft,
-// einmal je Einsatz). Werte der Stufe 11 aus dem Wiki des Vorbilds (Seiten „<Karte>/Hero“, Stand 2026-11-10;
-// `node tools/abgleich/helden.mjs` holt sie neu). Namen und Texte sind eigene; die ids der Fähigkeiten stammen aus der ersten Fassung.
+// einmal je Einsatz). Die Werte gelten für Stufe 11.
 // Der Spielkern (sim.js) ruft formUse, formTick, formWorld, formStrike, formHurt und formDeath an wenigen Stellen auf.
 import { UNITS } from './cards.js';
 
@@ -15,13 +14,13 @@ export const HERO_FORMS = {
   eisbrocken:       { ability: A('schneetreiben', 'Schneetreiben', 2, { radius: 4, pulses: 3, every: 1, dmg: 69, slow: 2 }, 'Drei Eisböen im Umkreis von vier Feldern: Jede schadet und bremst alle Gegner zwei Sekunden lang.') },
   wurzelwichte:     { ability: A('bannerruf', 'Bannerruf', 1, { banner: 5, unit: 'wicht', count: 2, back: 1, delay: 0 }, 'Fällt der letzte Goblin, bleibt fünf Sekunden ihr Banner stehen. In dieser Zeit ruft der Knopf zwei weitere Goblins dorthin.') },
   panzerhornisse:   { ability: A('stachelsprung', 'Krallensturz', 2, { dmg: 399, towerF: 0.25, back: 3.5, delay: 1.5 }, 'Stürzt auf den nächsten Gegner, wo immer der steht, und schlägt hart zu. Fällt das Ziel oder vergehen 3,5 Sekunden, kehrt er zurück.') },
-  hohlstamm:        { ability: A('zweiterlauf', 'Zweiter Lauf', 1, { len: 3, w: 2.6, dmg: 116, heal: 0.5, delay: 0 }, 'Der Barbar rollt im Fass noch einmal drei Felder vor, trifft alle Bodentruppen und heilt die Hälfte seiner Wunden.') },
+  hohlstamm:        { ability: A('zweiterlauf', 'Zweiter Lauf', 1, { len: 3, w: 2.6, dmg: 116, heal: 0.5, delay: 0 }, 'Der Flussräuber rollt im Fass noch einmal drei Felder vor, trifft alle Bodentruppen und heilt die Hälfte seiner Wunden.') },
   sternschuetzin:   { ability: A('sternentrug', 'Elfentrug', 2, { back: 3.5, unit: 'trugbildnis', shots: 3, dmg: 48, len: 13.5, w: 0.5, delay: 0 }, 'Springt 3,5 Felder zurück, lässt ein Trugbild stehen und schießt drei Pfeile, die alles in ihrer Bahn durchschlagen.') },
   donnerkaefer:     { ability: A('kieselspringer', 'Skelettspringer', 2, { radius: 6.5, unit: 'sargspringer', dmg: 263, towerF: 0.1, delay: 0 }, 'Ein Skelett springt aus dem Korb auf den nächsten Bodengegner in 6,5 Feldern, schlägt beim Landen ein und kämpft weiter.') },
   distelritter:     { ability: A('absprung', 'Absprung', 3, { unit: 'sturmkeiler', dmg: 307, radius: 2, delay: 1 }, 'Springt aus dem Sattel und schlägt beim Aufprall ein. Das Tier stürmt allein auf Gebäude los; er kämpft zu Fuß weiter, ohne Anlauf.') },
   kegler:           { ability: A('standwurf', 'Standwurf', 2, { delay: 2.5, dur: 7.3, atk: 1.9, range: 11.5, dmg: 508, towerF: 0.5, splash: 2, proj: 6 }, 'Stellt sich fest hin und wirft 7,3 Sekunden lang schwere Felsen im hohen Bogen – bis zu 11,5 Felder weit.') },
   kieselhaufen:     { ability: A('grabmutter', 'Grabhexe', 5, { unit: 'grabmutter', delay: 1 }, 'Aus der Gruft erhebt sich die Grabhexe: ein Koloss, der nur Gebäude angreift.') },
-  wueterich:        { ability: A('baerenzorn', 'Bärenzorn', 3, { dur: 4, atk: 0.2, speed: 2.7, dmg: 167, towerF: 0.25, delay: 0 }, 'Vier Sekunden Raserei: rasend schnelle Hiebe, rasender Lauf – und so lange kann ihn nichts töten.') },
+  wueterich:        { ability: A('baerenzorn', 'Bärenzorn', 3, { dur: 4, atk: 0.2, speed: 2.7, dmg: 167, towerF: 0.25, delay: 0 }, 'Vier Sekunden Raserei: Er schlägt und läuft weit schneller, und nichts kann ihn töten.') },
   klingentaenzerin: { ability: A('klingenwirbel', 'Axtwirbel', 3, { dur: 3.5, every: 0.25, dmg: 97, radius: 2.5, towerF: 0.5, ward: 0.85, dash: 5.5, delay: 0 }, 'Dreht sich 3,5 Sekunden lang voran: trifft viermal je Sekunde alles um sich und nimmt dabei 15 % weniger Schaden.') },
 };
 export const HERO_FORM_IDS = Object.keys(HERO_FORMS);
@@ -163,7 +162,7 @@ export function formWorld(api, g, dt) {
         if (e.side === w.side || e.hp <= 0 || e.hidden) continue;
         const dx = w.x - e.x, dy = w.y - e.y, d = Math.hypot(dx, dy);
         if (d > w.r + e.r) continue;
-        if (e.kind === 'unit' && d > 0.15) { const s = Math.min(d, 2.5 * dt * 6 / Math.max(3, e.d.mass || 3)); e.x += dx / d * s; e.y += dy / d * s; } // leichte Figuren zieht es schneller zur Mitte
+        if (e.kind === 'unit' && !e.fest && d > 0.15) { const s = Math.min(d, 2.5 * dt * 6 / Math.max(3, e.d.mass || 3)); e.x += dx / d * s; e.y += dy / d * s; } // leichte Figuren zieht es schneller zur Mitte
         if (hit) api.damage(g, e, Math.round(w.dmg * (e.kind === 'tower' ? w.towerF : 1)), w.side);
       }
     }

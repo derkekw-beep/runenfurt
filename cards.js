@@ -5,7 +5,7 @@
 // Die ids (wurzelwichte, kiesel, hauptturm …) stammen aus der ersten Fassung des Spiels und bleiben, weil Spielstände, Bilder und Regeln an
 // ihnen hängen. Wie eine Karte heißt, steht allein in name, wie eine herbeigerufene Einheit heißt, in UNIT_NAMES.
 
-const SLOW = 0.9, MEDIUM = 1.2, FAST = 1.8, VERY_FAST = 2.4;   // Tempo-Klassen in Feldern je Sekunde (Vorbild: 45/60/90/120 Einheiten je Takt bei 20 Takten, also durch 50 – belegt im offenen Nachbau crforge, der Takt für Takt an aufgezeichneten Kämpfen geprüft ist). Geschosse (proj, fly) rechnen genauso: Vorbild durch 50
+const SLOW = 0.9, MEDIUM = 1.2, FAST = 1.8, VERY_FAST = 2.4;   // Tempo-Klassen in Feldern je Sekunde (45/60/90/120 Einheiten geteilt durch 50, nachgelesen im offenen Projekt crforge, Apache-2.0). Geschosse (proj, fly) rechnen genauso
 const SHORT = 0.6, REACH = 1.0;                                // Nahkampf-Reichweiten
 
 export const UNITS = {
@@ -140,16 +140,16 @@ export const UNITS = {
 
 // Runenformen: stärkere Fassung einer Karte, die nach einigen Ausspielungen („Zyklen“) erscheint.
 // Bei 2 Zyklen ist jede dritte Karte die Runenform.
-// Die Schützinnen der Armbrustgarde (schuetzenbund) haben im Vorbild eigene Werte (zäher, langsamer im Takt als die einzelne Armbrustschützin); Figur und Bild teilen sie sich.
+// Die Schützinnen der Armbrustgarde (schuetzenbund) haben eigene Werte (zäher, langsamer im Takt als die einzelne Armbrustschützin); Figur und Bild teilen sie sich.
 UNITS.bundschuetzin = { ...UNITS.bolzenschuetzin, hp: 906, dmg: 204, atk: 1.3, melee: { dmg: 314, range: 1.6 }, model: 'bolzenschuetzin' };
 const rune = (base, extra) => ({ ...UNITS[base], ...extra, rune: true, model: base });
 Object.assign(UNITS, {
-  waldlaeufer_r:   rune('waldlaeufer', { range: 6.0, farBonus: { min: 4.0, f: 1.25 } }),   // wie die Evolution des Vorbilds: +1 Feld, Fernschuss +25 %
+  waldlaeufer_r:   rune('waldlaeufer', { range: 6.0, farBonus: { min: 4.0, f: 1.25 } }),   // ein Feld weiter, Fernschuss +25 %
   steinhueter_r:   rune('steinhueter', { rageTrail: { below: 0.5, every: 1.433, dur: 1.5, r0: 2.0, grow: 0.5, max: 3.5 } }),
-  eisenwaechter_r: rune('eisenwaechter', { guard: 0.4 }),   // wie die Evolution des Vorbilds: 60 % weniger Schaden, solange er läuft
+  eisenwaechter_r: rune('eisenwaechter', { guard: 0.4 }),   // 60 % weniger Schaden, solange er läuft
   funkenweberin_r: rune('funkenweberin', { shield: 192, shieldBurst: { dmg: 281, r: 3.0, knock: 3 } }),
-  bolzenschuetzin_r: rune('bolzenschuetzin', { snipe: { n: 3, dmg: 390, range: 30, w: 2, proj: 52.8 } }),   // wie die Evolution des Vorbilds: drei Scharfschüsse über das ganze Feld, 1,8-facher Schaden
-  // ---- Evolutionen des Vorbilds (Stand 2026-11-10, Einzelheiten in tools/abgleich/evo-details.txt)
+  bolzenschuetzin_r: rune('bolzenschuetzin', { snipe: { n: 3, dmg: 390, range: 30, w: 2, proj: 52.8 } }),   // drei Scharfschüsse über das ganze Feld, 1,8-facher Schaden
+  // ---- Weitere Runenformen
   raeuber_r:       rune('raeuber', { hitHaste: 5 }),
   brockenwerfer_r: rune('brockenwerfer', { strikeWave: { dmg: 81, r: 2.5, knock: 1 } }),
   fernschleuder_r: rune('fernschleuder', { hitSpawn: { unit: 'wicht', count: 1, deploy: 0.5 } }),
@@ -160,7 +160,7 @@ Object.assign(UNITS, {
   sprengkaefer_l:  { hp: 164, dmg: 182, atk: 1.0, range: 0.5, speed: VERY_FAST, r: 0.4, mass: 4, sight: 7, targets: 'buildings', splash: 1.5, kamikaze: true, model: 'sprengkaefer' },   // der Läufer, der nach dem Fass weiterrennt
   astriese_r:      rune('astriese', { spawn: { unit: 'wicht', every: 2.2, count: 1, first: 0, below: 0.5, back: 2.5 } }),
   erzritter_r:     rune('erzritter', { killHeal: { tiers: [[990, 160], [1991, 305], [1e9, 577]], over: 1.5 } }),
-  panzerbaer_r:    rune('panzerbaer', { combo: { every: 2, first: true, f: 1, knock: 4, toTower: true } }),   // wie die Evolution des Vorbilds: erster und jeder zweite Hieb ein Haken, 4 Felder Richtung nächster Turm
+  panzerbaer_r:    rune('panzerbaer', { combo: { every: 2, first: true, f: 1, knock: 4, toTower: true } }),   // der erste und jeder zweite Hieb ist ein Haken, 4 Felder Richtung nächster Turm
   sichelwerfer_r:  rune('sichelwerfer', { line: { len: 7.0, w: 2.0, back: true, near: { max: 2.5, f: 1.43, knock: 1 } } }),
   wurzelmutter_r:  rune('wurzelmutter', { spawnHeal: { amt: 220, over: 1.73, first: 4 } }),
   laternenfisch_r: rune('laternenfisch', { ramp: [[2, 3.43], [4, 12.06], [20, 24.11]], rampKeep: 7 }),
@@ -168,9 +168,9 @@ Object.assign(UNITS, {
   glutofen_r:      rune('glutofen', { spawn: { unit: 'glutling', every: 5, count: 1, first: 5, busy: 2.4 } }),
   funkenpfahl_r:   rune('funkenpfahl', { deployDmg: { dmg: 148, r: 6.0, stun: 0.5, air: true }, surfaceDmg: { dmg: 148, r: 6.0, stun: 0.5, air: true } }),
 });
-// Zweite Gruppe (2026-11-10): die übrigen Evolutionen des Vorbilds. Was die Felder tun, steht in evo.js.
+// Zweite Gruppe. Was die Felder tun, steht in evo.js.
 Object.assign(UNITS, {
-  trugwicht:        { ...UNITS.wicht, hp: 81, dmg: 89, model: 'wicht' },                                   // Lockvögel aus dem zweiten Goblinfass (wichtwurf)
+  trugwicht:        { ...UNITS.wicht, hp: 81, dmg: 89, model: 'wicht' },                                   // Lockvögel aus dem zweiten Goblinwurf (wichtwurf)
   nebelknecht:      { ...UNITS.nebelschleicher, hp: 81, dmg: 81, stealth: 0, rune: true, model: 'nebelschleicher' },
   kieselschatten:   { ...UNITS.kiesel, speed: MEDIUM, rune: true, model: 'kiesel' },                        // unverwundbar, solange der Feldherr lebt
   kieselfeldherr:   { ...UNITS.kiesel, shield: 81, atk: 1.0, range: 1.6, lord: true, rune: true, model: 'kiesel' },
@@ -219,7 +219,7 @@ Object.assign(UNITS, {
 
 export const RUNES = {
   waldlaeufer:   { cycles: 2, unit: 'waldlaeufer_r',   desc: 'Ein Feld mehr Reichweite; Schüsse aus mindestens vier Feldern Abstand treffen 25 % härter.' },
-  steinhueter:   { cycles: 1, unit: 'steinhueter_r',   desc: 'Unter halbem Leben treibt sein Zorn alle Eigenen ringsum an, Schub um Schub – und mit jedem wächst der Kreis.' },
+  steinhueter:   { cycles: 1, unit: 'steinhueter_r',   desc: 'Unter halbem Leben treibt sein Zorn alle Eigenen ringsum an, Schub um Schub. Mit jedem Schlag, den er führt, wächst der Kreis.' },
   eisenwaechter: { cycles: 2, unit: 'eisenwaechter_r', desc: 'Hält den Schild hoch: nimmt 60 % weniger Schaden, solange er läuft und noch nicht zuschlägt.' },
   funkenweberin: { cycles: 1, unit: 'funkenweberin_r', desc: 'Ein Feuerschild fängt den ersten Schaden ab. Bricht er, trifft eine Stichflamme alles ringsum und stößt kleine Truppen weit zurück.' },
   bolzenschuetzin: { cycles: 2, unit: 'bolzenschuetzin_r', desc: 'Ihre ersten drei Schüsse sind Scharfschüsse: Sie treffen das nächste Ziel in ihrer Bahn über das ganze Feld hinweg – mit 1,8-fachem Schaden.' },
@@ -245,7 +245,7 @@ export const RUNES = {
   klingentaenzerin: { cycles: 2, unit: 'klingentaenzerin_r', desc: 'Jeder Hieb reißt eine halbe Sekunde lang alles im weiten Umkreis zu ihr hin und verletzt es, am Boden und in der Luft.' },
   zuendler:      { cycles: 2, unit: 'zuendler_r',      desc: 'Seine Bombe springt zweimal weiter, je zweieinhalb Felder in gerader Linie, und trifft dort erneut – niemanden zweimal.' },
   funkenschlag:  { cycles: 2, spell: { waves: { n: 2, every: 0.7, grow: 0.5 } }, desc: 'Der Kreis bleibt stehen, wächst um ein halbes Feld und schlägt ein zweites Mal zu: wieder voller Schaden, wieder betäubt.' },
-  stammlaeufer:  { cycles: 2, unit: 'stammlaeufer_r',  desc: 'Im Anlauf rammt er alles aus dem Weg. Am Ziel zerbricht er nicht, sondern prallt zurück und rammt wieder – bis er fällt und zwei Barbaren in Runenform freigibt.' },
+  stammlaeufer:  { cycles: 2, unit: 'stammlaeufer_r',  desc: 'Im Anlauf rammt er alles aus dem Weg. Am Ziel zerbricht er nicht, sondern prallt zurück und rammt wieder – bis er fällt und zwei Flussräuber in Runenform freigibt.' },
   wichtwurf:     { cycles: 2, spell: { twin: 'trugwicht' }, desc: 'Ein zweites Fass landet spiegelbildlich auf der anderen Feldseite – voller Lockvögel, die schwächer sind, aber genauso aussehen.' },
   maulwurfshuegel: { cycles: 2, unit: 'maulwurfshuegel_r', desc: 'Bei zwei Dritteln und einem Drittel Leben taucht er ab, lässt Goblins zurück und kommt am Turm eine Vierteldrehung weiter hoch.' },
   wolfszwinger:  { cycles: 2, unit: 'wolfszwinger_r',  desc: 'Zieht die nächste Bodentruppe aus drei Feldern in den Käfig. Dort ist sie wehrlos, und der Werwolf beißt jede Sekunde zu.' },
@@ -265,7 +265,7 @@ export const RUNES = {
   dornenkoloss:  { cycles: 1, unit: 'dornenkoloss_r',  desc: 'Alle sechs Sekunden geht eine Welle von ihm aus, die jede gegnerische Truppe in sechs Feldern Umkreis eine Stufe kostet.' },
   widerhall:     { cycles: 2, mirror: true, desc: 'Wiederholt die letzte Karte in ihrer Runenform, wenn sie eine hat.' },
 };
-// fly (an Zaubern): Wurfzauber fliegen wie im Vorbild vom eigenen Bergfried (hauptturm) zum Ziel – so viele Felder je Sekunde. Ihre Flugzeit hängt
+// fly (an Zaubern): Wurfzauber fliegen vom eigenen Bergfried (hauptturm) zum Ziel – so viele Felder je Sekunde. Ihre Flugzeit hängt
 // damit von der Entfernung ab (sim.js: spellDelay); delay gilt nur noch, wenn kein Bergfried steht.
 export const RUNE_LEVEL = 3; // die wievielte Stufe einer Karte ihr Runenscherben bringt – gezählt ab ihrer Startstufe (progress.js: runeLevel)
 
@@ -322,8 +322,8 @@ export const CARDS = {
                    radius: 3.0, haste: 4.5, dur: 4.5, linger: 1, delay: 0.5, dmg: 179, desc: 'Der Kreis bleibt 4,5 Sekunden liegen: Eigene Truppen und Gebäude darin sind 30 % schneller, Gegner dort nehmen zu Beginn etwas Schaden.' },
   steinschleuder: { name: 'Kanone', cost: 3, type: 'building', unit: 'steinschleuder', count: 1, role: 'Gebäude',
                    desc: 'Billige Abwehr gegen Bodentruppen. Flieger erreicht sie nicht.' },
-  erdloch:       { name: 'Goblinhütte',   cost: 4, type: 'building', unit: 'erdloch', count: 1, role: 'Gebäude',
-                   desc: 'Solange Gegner in der Nähe sind, kriecht alle paar Sekunden ein Speergoblin heraus. Fällt die Hütte, noch einer.' },
+  erdloch:       { name: 'Goblinzelt',    cost: 4, type: 'building', unit: 'erdloch', count: 1, role: 'Gebäude',
+                   desc: 'Solange Gegner in der Nähe sind, kriecht alle paar Sekunden ein Speergoblin heraus. Fällt das Zelt, noch einer.' },
   // --- Erweiterung ---
   dornwerfer:    { name: 'Speergoblins',  cost: 2, type: 'troop', unit: 'dornwerfer', count: 3, role: 'Fernkampf · Schwarm',
                    desc: 'Drei sehnige Speerwerfer. Treffen auch Flieger, halten aber nichts aus.' },
@@ -347,7 +347,7 @@ export const CARDS = {
                    desc: 'Kommt mit einem Blitzschlag, der ringsum betäubt. Danach zwei Blitze auf zwei Ziele; jeder Treffer betäubt kurz und unterbricht Angriffe und Anläufe.' },
   trommelschlaeger: { name: 'Kriegstrommler', cost: 4, type: 'troop', unit: 'trommelschlaeger', count: 1, role: 'Nahkampf',
                    desc: 'Schlägt rasend schnell zu. Fällt er, treibt seine Trommel alle Eigenen ringsum an.' },
-  eisbrocken:    { name: 'Eisgolem',      cost: 2, type: 'troop', unit: 'eisbrocken', count: 1, role: 'Vorhut',
+  eisbrocken:    { name: 'Firnwächter',   cost: 2, type: 'troop', unit: 'eisbrocken', count: 1, role: 'Vorhut',
                    desc: 'Billiger Schild aus Gletschereis, läuft nur zu Gebäuden. Zerbirst beim Tod und bremst alles ringsum.' },
   panzerbaer:    { name: 'Minotaurus',    cost: 7, type: 'troop', unit: 'panzerbaer', count: 1, role: 'Schwerer Nahkampf · Fläche',
                    desc: 'Landet mit einem Erdstoß, trifft alles vor sich und springt entfernte Gegner mit doppelter Wucht an.' },
@@ -355,8 +355,8 @@ export const CARDS = {
                    desc: 'Zäher ist nichts an der Furt. Läuft nur zu Gebäuden, zerbricht beim Tod in zwei kleine Golems.' },
   weitschuetzin: { name: 'Scharfschützin', cost: 3, type: 'troop', unit: 'weitschuetzin', count: 1, role: 'Fernkampf · Fläche',
                    desc: 'Schießt weiter als jeder Turm – sogar über den Fluss. Dafür übersteht sie kaum einen Treffer.' },
-  blasrohrwicht: { name: 'Blasrohrgoblin', cost: 3, type: 'troop', unit: 'blasrohrwicht', count: 1, role: 'Fernkampf',
-                   desc: 'Bläst Pfeile in rascher Folge aus sicherer Entfernung. Schnell, aber schwach.' },
+  blasrohrwicht: { name: 'Dornbläser',   cost: 3, type: 'troop', unit: 'blasrohrwicht', count: 1, role: 'Fernkampf',
+                   desc: 'Ein Goblin mit Blasrohr. Schießt in rascher Folge aus sicherer Entfernung. Flink, aber schwach.' },
   panzerhornisse: { name: 'Gargoylefürst', cost: 3, type: 'troop', unit: 'panzerhornisse', count: 1, role: 'Flieger',
                    desc: 'Gepanzerter Flieger mit hartem Hieb. Gut gegen Kolosse und andere Flieger.' },
   laternenfisch: { name: 'Höllendrache', cost: 4, type: 'troop', unit: 'laternenfisch', count: 1, role: 'Flieger · Feuerstrahl',
@@ -369,11 +369,11 @@ export const CARDS = {
                    desc: 'Zwei Skelette mit Pulverfass. Rennen zum nächsten Gebäude und gehen hoch.' },
   feldheilerin:  { name: 'Kriegspriesterin', cost: 4, type: 'troop', unit: 'feldheilerin', count: 1, role: 'Nahkampf · Heilung',
                    desc: 'Kämpft vorn mit und heilt bei jedem Schlag alle Eigenen um sich herum – nur sich selbst nicht.' },
-  fasstraeger:   { name: 'Riesenskelett', cost: 6, type: 'troop', unit: 'fasstraeger', count: 1, role: 'Koloss · Bombe',
-                   desc: 'Trägt eine Bombe. Fällt es, zündet sie drei Sekunden später – mit gewaltigem Schaden.' },
+  fasstraeger:   { name: 'Grabhüne',     cost: 6, type: 'troop', unit: 'fasstraeger', count: 1, role: 'Koloss · Bombe',
+                   desc: 'Das Gerippe eines Riesen mit einer Bombe in der Hand. Fällt er, zündet sie drei Sekunden später mit gewaltigem Schaden.' },
   schattenjaegerin: { name: 'Schattenjägerin', cost: 5, type: 'troop', hero: true, unit: 'schattenjaegerin', count: 1, role: 'Heldin',
                    desc: 'Heldin mit dem Bogen. Verschwindet auf Befehl im Schatten und schießt dabei viel schneller.',
-                   ability: { id: 'schleier', name: 'Schleier', cost: 1, cd: 17, dur: 3.5, radius: 1.2, rate: 2.8, slow: 0.75, desc: '3,5 Sekunden unsichtbar und unangreifbar; in dieser Zeit schießt sie 2,8-mal so schnell, läuft aber langsamer.' } },
+                   ability: { id: 'schleier', name: 'Schleier', cost: 1, cd: 17, dur: 3.5, radius: 1.2, rate: 2.8, slow: 0.75, desc: 'Truppen, Gebäude und Türme sehen sie 3,5 Sekunden lang nicht, nur Zauber treffen sie noch. In dieser Zeit schießt sie 2,8-mal so schnell, läuft aber langsamer.' } },
   wurzelkoenig:  { name: 'Totenkönig',    cost: 4, type: 'troop', hero: true, unit: 'wurzelkoenig', count: 1, role: 'Held',
                    desc: 'Zäher Held mit breitem Hieb. Sammelt die Seelen der Gefallenen und ruft auf Befehl ein Heer Skelette aus dem Boden.',
                    ability: { id: 'wurzelheer', name: 'Seelenruf', cost: 2, cd: 20, radius: 4, count: 6, max: 16, souls: 10, every: 0.25, delay: 1, unit: 'kiesel', desc: 'Sechs Skelette steigen rings um den König aus der Erde – und eins mehr für jede Truppe, die seit seiner Ankunft gefallen ist (höchstens 16). Sie fallen beim ersten Treffer.' } },
@@ -386,9 +386,9 @@ export const CARDS = {
                    radius: 3.5, dmg: 1057, strikes: 3, stun: 0.5, delay: 0.6, towerF: 0.2507, desc: 'Drei Blitze treffen die drei zähesten Gegner im Kreis und betäuben sie kurz.' },
   felssturz:     { name: 'Felssturz',     cost: 6, type: 'spell', spell: 'felssturz', fly: 7, role: 'Zauber',
                    radius: 2.0, dmg: 1484, delay: 1.6, towerF: 0.2305, knock: 1.8, knockOut: true, desc: 'Ein Fels schlägt ein: gewaltiger Schaden auf kleiner Fläche. Braucht einen Moment, bis er ankommt.' },
-  wichtwurf:     { name: 'Goblinfass',    cost: 3, type: 'spell', spell: 'wichtwurf', fly: 8, role: 'Zauber · Truppen',
+  wichtwurf:     { name: 'Goblinwurf',    cost: 3, type: 'spell', spell: 'wichtwurf', fly: 8, role: 'Zauber · Truppen',
                    radius: 1.5, summon: { unit: 'wicht', count: 3, wait: 1.1, hit1: 0.3 }, delay: 1.1, desc: 'Ein Fass mit drei Goblins schlägt an beliebiger Stelle auf – auch direkt am Turm.' },
-  rollstein:     { name: 'Stachelwalze',  cost: 2, type: 'spell', spell: 'rollstein', role: 'Zauber', ownSide: true,   // wie im Vorbild nur auf der eigenen Seite zu setzen – von dort rollt er hinüber
+  rollstein:     { name: 'Stachelwalze',  cost: 2, type: 'spell', spell: 'rollstein', role: 'Zauber', ownSide: true,   // nur auf der eigenen Seite zu setzen, von dort rollt sie hinüber
                    radius: 1.95, dmg: 266, roll: { len: 10.1, w: 3.9, speed: 6 }, knock: 0.7, knockAll: true, delay: 0.2, towerF: 0.13, desc: 'Rollt zehn Felder nach vorn, trifft alle Bodentruppen und stößt sie zurück – auch die schwersten.' },
   wirbelwind:    { name: 'Wirbelsturm',   cost: 3, type: 'spell', spell: 'wirbelwind', role: 'Zauber',
                    radius: 5.5, dot: 84, tick: 0.5, dur: 1.05, pull: 3.5, delay: 0.1, towerF: 0.35, desc: 'Reißt alle Gegner im Kreis eine gute Sekunde lang zur Mitte und verletzt sie.' },
@@ -405,8 +405,8 @@ export const CARDS = {
   // --- Zweite Erweiterung ---
   kieseltrio:    { name: 'Skelette',      cost: 1, type: 'troop', unit: 'kiesel', count: 3, role: 'Schwarm',
                    desc: 'Drei Skelette für eine einzige Kraft. Lenken ab, umzingeln, zerfallen beim ersten Hieb.' },
-  flussraeuber:  { name: 'Barbaren',      cost: 5, type: 'troop', unit: 'raeuber', count: 5, role: 'Nahkampf · Trupp',
-                   desc: 'Fünf Schwertkämpfer. Gemeinsam fällen sie jeden Koloss, ein Flächenzauber trifft aber alle.' },
+  flussraeuber:  { name: 'Flussräuber',   cost: 5, type: 'troop', unit: 'raeuber', count: 5, role: 'Nahkampf · Trupp',
+                   desc: 'Fünf Plünderer mit Schwertern. Gemeinsam fällen sie jeden Koloss, ein Flächenzauber trifft aber alle.' },
   sturmbrueder:  { name: 'Nordkrieger',   cost: 6, type: 'troop', unit: 'sturmbruder', count: 2, role: 'Nahkampf · Ansturm',
                    desc: 'Zwei schnelle Krieger mit Zweihandäxten. Wer sie nicht stoppt, verliert den Turm.' },
   flugsamen:     { name: 'Fliegender Sarg', cost: 3, type: 'troop', unit: 'flugsamen', count: 1, role: 'Flieger · Fracht',
@@ -431,8 +431,8 @@ export const CARDS = {
                    desc: 'Zwei Beile, kaum Pausen: schlägt fast doppelt so oft zu wie andere. Billig und zäh genug.' },
   pulverwicht:   { name: 'Sprenggoblin',  cost: 4, type: 'troop', unit: 'pulverwicht', count: 1, role: 'Fläche · Selbstzünder',
                    desc: 'Wirft Bomben auf Bodentruppen. Bei halbem Leben zündet er die Lunte, rennt zum nächsten Gebäude und geht dort hoch.' },
-  stammlaeufer:  { name: 'Rammbock',      cost: 4, type: 'troop', unit: 'stammlaeufer', count: 1, role: 'Belagerer · Ansturm',
-                   desc: 'Zwei Barbaren rennen mit einem Rammbock gegen das nächste Gebäude. Beim Aufprall zerbricht er, und sie kämpfen zu Fuß weiter.' },
+  stammlaeufer:  { name: 'Sturmbock',     cost: 4, type: 'troop', unit: 'stammlaeufer', count: 1, role: 'Belagerer · Ansturm',
+                   desc: 'Zwei Flussräuber rennen mit einem Rammbaum gegen das nächste Gebäude. Beim Aufprall zerbricht er, und sie kämpfen zu Fuß weiter.' },
   schuetzenbund: { name: 'Armbrustgarde', cost: 9, type: 'troop', unit: 'bundschuetzin', count: 3, role: 'Fernkampf · Trupp',
                    desc: 'Drei Armbrustschützinnen auf einmal. Die teuerste Karte – und keine verlangt dringender eine Antwort.' },
   segelwicht:    { name: 'Goblin-Gleiter', cost: 4, type: 'troop', unit: 'segelwicht', count: 1, role: 'Flieger · Fernkampf',
@@ -473,7 +473,7 @@ export const CARDS = {
                    desc: 'Verbrennt beim Tod alles um sich und hinterlässt ein Ei. Bleibt es knapp vier Sekunden heil, kehrt er zurück.' },
   stelzenkessel: { name: 'Goblin-Kriegsmaschine', cost: 5, type: 'troop', unit: 'stelzenkessel', count: 1, role: 'Koloss · Geschoss',
                    desc: 'Kessel auf Eisenbeinen, gelenkt von einem Goblin. Schlägt zu und schleudert nebenbei Glut auf entfernte Gegner.' },
-  runenhuene:    { name: 'Runenriese',    cost: 4, type: 'troop', unit: 'runenhuene', count: 1, role: 'Koloss · Verstärker',
+  runenhuene:    { name: 'Runenhünin',    cost: 4, type: 'troop', unit: 'runenhuene', count: 1, role: 'Koloss · Verstärker',
                    desc: 'Läuft nur zu Gebäuden und zeichnet die beiden nächsten Verbündeten: Jeder dritte ihrer Treffer richtet Zusatzschaden an.' },
   wanderbusch:   { name: 'Lauernder Busch', cost: 2, type: 'troop', unit: 'wanderbusch', count: 1, role: 'Unsichtbar · Hinterhalt',
                    desc: 'Kriecht ungesehen zum nächsten Gebäude. Dort – oder wenn ihn ein Zauber trifft – brechen zwei Buschgoblins heraus.' },
@@ -482,19 +482,19 @@ export const CARDS = {
                    ability: { id: 'seitenwechsel', name: 'Seitenwechsel', cost: 1, cd: 13, radius: 2.0, dmg: 332, delay: 1.0, desc: 'Taucht ab und kommt auf der anderen Feldseite wieder hoch. Am alten Platz bleibt eine Sprengladung zurück. Nur einmal je Einsatz.', once: true } },
   flussmoench:   { name: 'Kampfmönch',    cost: 5, type: 'troop', hero: true, unit: 'flussmoench', count: 1, role: 'Held',
                    desc: 'Held mit bloßen Händen. Jeder dritte Schlag trifft dreifach und stößt zurück. Auf Befehl wehrt er fast alles ab.',
-                   ability: { id: 'stillewacht', name: 'Stille Wacht', cost: 1, cd: 17, radius: 1.2, dur: 4, f: 0.35, desc: 'Vier Sekunden lang nimmt er nur gut ein Drittel des Schadens und schlägt Geschosse auf den Schützen zurück.' } },
+                   ability: { id: 'stillewacht', name: 'Stille Wacht', cost: 1, cd: 17, radius: 1.2, dur: 4, f: 0.35, desc: 'Vier Sekunden lang nimmt er nur gut ein Drittel des Schadens und schlägt Geschosse auf den Schützen zurück. Nur die der Türme sind ihm zu schwer.' } },
   jungfuerst:    { name: 'Fürst',         cost: 3, type: 'troop', hero: true, unit: 'jungfuerst', count: 1, role: 'Held',
                    desc: 'Held mit der Armbrust. Schießt immer schneller, solange er stehen bleibt. Ruft auf Befehl seine Leibwache.',
                    ability: { id: 'leibwache', name: 'Leibwache', cost: 3, cd: 32, radius: 2.0, unit: 'leibwaechterin', desc: 'Seine Leibwache springt vor ihn, stößt alle Gegner dort zurück und kämpft dann an seiner Seite. Nur einmal je Einsatz.', once: true } },
-  hohlstamm:     { name: 'Barbarenfass',  cost: 2, type: 'spell', spell: 'hohlstamm', role: 'Zauber · Truppe', ownSide: true,
-                   radius: 1.1, dmg: 215, roll: { len: 4.5, w: 2.6, speed: 5 }, rollSpawn: { unit: 'raeuber', count: 1, wait: 1.0 }, delay: 0.2, desc: 'Ein Fass rollt ein kurzes Stück nach vorn und trifft alle Bodentruppen. Am Ende bricht ein Barbar heraus.' },
+  hohlstamm:     { name: 'Sturmfass',     cost: 2, type: 'spell', spell: 'hohlstamm', role: 'Zauber · Truppe', ownSide: true,
+                   radius: 1.1, dmg: 215, roll: { len: 4.5, w: 2.6, speed: 5 }, rollSpawn: { unit: 'raeuber', count: 1, wait: 1.0 }, delay: 0.2, desc: 'Ein Fass rollt ein kurzes Stück nach vorn und trifft alle Bodentruppen. Am Ende bricht ein Flussräuber heraus.' },
   trugbild:      { name: 'Trugbild',      cost: 3, type: 'spell', spell: 'trugbild', role: 'Zauber',
                    radius: 3.0, clone: true, delay: 0.3, desc: 'Verdoppelt deine Truppen im Kreis. Die Abbilder schlagen genauso hart zu, fallen aber beim ersten Treffer.' },
   bodengrollen:  { name: 'Erdbeben',      cost: 3, type: 'spell', spell: 'bodengrollen', role: 'Zauber',
                    radius: 3.5, dot: 84, tick: 1, dur: 3, ground: true, deep: true, buildF: 3.4, towerF: 0.58, snare: 0.5, delay: 0.2, desc: 'Drei Sekunden bebt der Boden: Gebäude nehmen mehr als das Dreifache – auch vergrabene –, Bodentruppen laufen halb so schnell. Flieger trifft es nicht.' },
   eiswurf:       { name: 'Frostkugel',    cost: 2, type: 'spell', spell: 'eiswurf', fly: 16, role: 'Zauber',
                    radius: 2.5, dmg: 179, slow: 3, knock: 1.8, delay: 0.5, towerF: 0.25, desc: 'Wenig Schaden, stößt aber kleine Truppen zurück und bremst alle Getroffenen.' },
-  wurzelfluch:   { name: 'Goblinfluch',   cost: 2, type: 'spell', spell: 'wurzelfluch', role: 'Zauber',
+  wurzelfluch:   { name: 'Wechselbalg',   cost: 2, type: 'spell', spell: 'wurzelfluch', role: 'Zauber',
                    radius: 3.0, dot: 35, tick: 1, dur: 6, curse: 'wicht', curseHit1: 0.4, delay: 0.2, towerF: 0.29, desc: 'Sechs Sekunden lang nehmen Gegner im Kreis stetig Schaden. Wer darin fällt, steht als Goblin für dich wieder auf.' },
   geroellfeld:   { name: 'Totenacker',    cost: 5, type: 'spell', spell: 'geroellfeld', role: 'Zauber · Truppen',
                    radius: 4.0, summonOver: { unit: 'kiesel', count: 12, every: 0.5, first: 2.2, rMax: 3.3 }, dur: 9, delay: 0.1, desc: 'An beliebiger Stelle graben sich nach und nach zwölf Skelette aus der Erde – auch direkt am Turm.' },
@@ -504,8 +504,8 @@ export const CARDS = {
                    radius: 3.0, dmg: 385, delay: 3, summon: { unit: 'speerwache', count: 1, wait: 0.25 }, desc: 'Eine Kiste kracht auf dein eigenes Feld, trifft alles im Kreis – und heraus steigt eine Grenzwache.' },
   sternenschlund:{ name: 'Schlund', cost: 5, type: 'spell', spell: 'sternenschlund', role: 'Zauber',
                    radius: 2.5, pulses: { n: 3, every: 1.2, first: 1.0, dmg: [696, 307, 153] }, dur: 4, delay: 0.2, towerF: 0.15, desc: 'Drei Stöße aus der Tiefe. Steht nur ein Gegner im Kreis, treffen sie ihn mit voller Wucht – je mehr dort stehen, desto schwächer.' },
-  raeuberlager:  { name: 'Barbarenlager', cost: 6, type: 'building', unit: 'raeuberlager', count: 1, role: 'Gebäude',
-                   desc: 'Alle fünfzehn Sekunden treten drei Barbaren aus dem Zelt; fällt es, kommt noch einer heraus.' },
+  raeuberlager:  { name: 'Räuberlager',   cost: 6, type: 'building', unit: 'raeuberlager', count: 1, role: 'Gebäude',
+                   desc: 'Alle fünfzehn Sekunden treten drei Flussräuber aus dem Zelt. Fällt es, kommt noch einer heraus.' },
   kieselhaufen:  { name: 'Gruft',         cost: 3, type: 'building', unit: 'kieselhaufen', count: 1, role: 'Gebäude',
                    desc: 'Alle paar Sekunden steigen zwei Skelette auf, beim Einsturz vier. Billige Ablenkung für alles, was auf Gebäude losgeht.' },
   wolfszwinger:  { name: 'Werwolfkäfig',  cost: 4, type: 'building', unit: 'wolfszwinger', count: 1, role: 'Gebäude · Falle',
@@ -534,9 +534,9 @@ export const TOWER_IDS = Object.keys(CARDS).filter(id => CARDS[id].type === 'tow
 export const DEFAULT_TOWER = 'wachturm';
 export const CARD_IDS = Object.keys(CARDS).filter(id => CARDS[id].type !== 'tower'); // alles, was ins Deck kann
 export const DECK_SIZE = 8;
-// Startdeck. Bis 2026-11-14 standen hier zwei Karten ohne Vorbild (Raufbold, Ballistenturm); seither nur noch Karten des Vorbilds.
+// Startdeck
 export const DEFAULT_DECK = ['eisenwaechter', 'waldlaeufer', 'steinhueter', 'wurzelwichte', 'sturmkraehen', 'funkenweberin', 'sternschlag', 'bolzenschuetzin'];
-// Entfernte Karten ohne Vorbild mit ihrer Seltenheit: Wer sie besaß, bekommt beim Laden des Spielstands das Gold der Aufwertungen zurück (progress.js: loadProfile)
+// Entfernte Karten mit ihrer Seltenheit: Wer sie besaß, bekommt beim Laden des Spielstands das Gold der Aufwertungen zurück (progress.js: loadProfile)
 export const GONE = { raufbold: 'gewoehnlich', ballistenturm: 'selten', eisenmarschall: 'held', sturmrufer: 'held' };
 export const TOWER_SPELL_FACTOR = 0.25;
 export const HASTE = 1.3, SLOW_FACTOR = 0.7;
@@ -560,7 +560,7 @@ export function sanitizeDeck(input) {
 
 // Namen der Einheiten, die von Karten hervorgebracht werden (Einzahl, Mehrzahl, Geschlecht) – für Kartenwerte und Erklärungen
 export const UNIT_NAMES = {
-  wicht: ['Goblin', 'Goblins', 'm'], glutling: ['Flammenschädel', 'Flammenschädel', 'm'], steinling: ['kleiner Golem', 'kleine Golems', 'm'], kiesel: ['Skelett', 'Skelette', 'n'], raeuber: ['Barbar', 'Barbaren', 'm'],
+  wicht: ['Goblin', 'Goblins', 'm'], glutling: ['Flammenschädel', 'Flammenschädel', 'm'], steinling: ['kleiner Golem', 'kleine Golems', 'm'], kiesel: ['Skelett', 'Skelette', 'n'], raeuber: ['Flussräuber', 'Flussräuber', 'm'],
   nachtfalter: ['Fledermaus', 'Fledermäuse', 'f'], dornwerfer: ['Speergoblin', 'Speergoblins', 'm'], aschenfunke: ['kleiner Lavadrache', 'kleine Lavadrachen', 'm'], glutei: ['Phönixei', 'Phönixeier', 'n'], glutfalke: ['Phönix', 'Phönixe', 'm'],
   kraftkloss_m: ['mittlerer Schleim', 'mittlere Schleime', 'm'], kraftkloss_k: ['kleiner Schleim', 'kleine Schleime', 'm'], buschwicht: ['Buschgoblin', 'Buschgoblins', 'm'], zwingerwolf: ['Werwolf', 'Werwölfe', 'm'], irrwisch: ['Fluchkeiler', 'Fluchkeiler', 'm'],
   speerwache: ['Grenzwache', 'Grenzwachen', 'f'], leibwaechterin: ['Leibwache', 'Leibwachen', 'f'], muellerbursche: ['Schläger', 'Schläger', 'm'], steinwerferin: ['Diebin', 'Diebinnen', 'f'],
@@ -568,7 +568,7 @@ export const UNIT_NAMES = {
   steinwerfer: ['Steinwerfer', 'Steinwerfer', 'm'], schildknappe: ['Skelettwache', 'Skelettwachen', 'f'], karren: ['Karren', 'Karren', 'm'], heerlager: ['Belagerungslager', 'Belagerungslager', 'n'], brutei: ['Brutei', 'Bruteier', 'n'], sturmbruder: ['Nordkrieger', 'Nordkrieger', 'm'], bundschuetzin: ['Armbrustgardistin', 'Armbrustgardistinnen', 'f'], keiler: ['Wildschwein', 'Wildschweine', 'n'], jungrochen: ['Knochendrache', 'Knochendrachen', 'm'], zitterling: ['Blitzkobold', 'Blitzkobolde', 'm'], kraehe: ['Gargoyle', 'Gargoyles', 'm'], sprengkaefer: ['Sprengskelett', 'Sprengskelette', 'n'], waldlaeufer: ['Bogenschütze', 'Bogenschützen', 'm'],
 };
 
-// <FORMS> Aufstellung der Trupps wie im Vorbild (erzeugt von tools/abgleich/geometrie.mjs eintragen): r Kreisradius, w Reihenbreite, shift Drehung in Grad,
+// <FORMS> Aufstellung der Trupps: r Kreisradius, w Reihenbreite, shift Drehung in Grad,
 //         lag Sekunden zwischen den Figuren, margin gesperrte Randspalten, lane nur ganz freie Reihen
 export const FORMS = {
   waldlaeufer: { lag: 0.1 },
@@ -603,7 +603,7 @@ export const FORMS = {
 };
 // </FORMS>
 
-// <RARITY> Seltenheit je Karte wie beim Vorbild (erzeugt von tools/abgleich/geometrie.mjs eintragen)
+// <RARITY> Seltenheit je Karte
 export const RARITIES = ['gewoehnlich', 'selten', 'episch', 'legendaer', 'held'];
 export const RARITY = Object.fromEntries(Object.entries({
   gewoehnlich: 'waldlaeufer wurzelwichte sturmkraehen eisenwaechter glutling hagelschauer funkenschlag steinschleuder dornwerfer nachtfalter kraehenschwarm brockenwerfer zuendler fernschleuder kieseltrio flussraeuber sturmbrueder flugsamen wurzelrotte frostling funkling grenzwache muehlenbande knallfrosch rochenbrut wueterich eiswurf wachkiste funkenpfahl wachturm',

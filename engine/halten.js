@@ -35,7 +35,7 @@ export function pinPrograms(renderer) {
 
 // Die eingebauten Materialien, die es im Kampf je Effekt neu gibt (Geschoss, Strahl, Trümmer, Zauberkörper …), einmal in jeder
 // vorkommenden Spielart anlegen: ihre Programme sind dann übersetzt, bevor der Kampf beginnt. Was hier fehlt, übersetzt
-// three.js beim ersten Auftreten einmal und pinPrograms hält es danach fest (tools/gefuehl.mjs zeigt, was noch nachkommt).
+// three.js beim ersten Auftreten einmal und pinPrograms hält es danach fest.
 export function warmBuiltins(world) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));

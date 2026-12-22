@@ -18,13 +18,14 @@ export const KAPITEL = [
   { name: 'Die Furt', text: 'Alle Wege haben hierher zurückgeführt.' },
 ];
 
-// Wellen: [Sekunde, Einheit, Anzahl, Brücke (0 links, 1 rechts, 2 beide)]
+// Wellen: [Sekunde, Einheit, Anzahl, Brücke (0 links, 1 rechts, 2 beide)] · feldherr: dessen Eigenheit und Befehl gelten für den Gegner ·
+// banner: So heißt sein Banner, wenn dieser Feldherr längst auf deiner Seite steht oder nie auf der anderen stand (sonst dessen Name und Bild)
 export const EINSAETZE = [
   // ---- I ----
   { id: '1-1', kap: 0, ort: 0, stufe: 1, art: 'sieg', name: 'Rauch über Moosgrund', gegner: 'Schrak Rattenzahn', ki: 'leicht',
     text: 'Ein Goblinrudel hat das Gehöft am Westufer geplündert. Sie sind betrunken, sie sind laut und sie rechnen nicht mit dir. Räum das Ufer.',
     deck: 'wurzelwichte dornwerfer wichtwurf wurzelrotte knallfrosch blasrohrwicht erdloch wueterich', rules: {},
-    ziele: [['kronen', 3], ['mauer', 90]], lohn: { t: 'gold', n: 200 } },
+    ziele: [['kronen', 3], ['mauer', 90]], lohn: { t: 'gold', n: 150, grow: true } },
   { id: '1-2', kap: 0, ort: 1, stufe: 1, art: 'steine', punkte: 60, name: 'Die Steine erwachen', gegner: 'Schrak Rattenzahn', ki: 'leicht',
     text: 'An beiden Brücken stehen Runensteine, älter als jede Karte. Heute Morgen haben sie angefangen zu glühen. Wer daneben steht, dem geht der Atem leichter. Die Goblins haben es auch gemerkt.',
     deck: 'wurzelwichte dornwerfer keilerrotte wurzelrotte torknacker blasrohrwicht hagelschauer wueterich', rules: { kraft: [null, 1] },
@@ -32,13 +33,13 @@ export const EINSAETZE = [
   { id: '1-3', kap: 0, ort: 2, stufe: 2, art: 'halten', dauer: 110, name: 'Bis der Nebel steigt', gegner: 'Das Rudel', frei: 'borin',
     text: 'Der alte Wehrturm im Nebelhain hat vier Männer Besatzung und einen Wallmeister, der sich weigert zu gehen. Wenn die Sonne den Nebel frisst, ist der Entsatz da. Bis dahin steht ihr allein.',
     deck: 'wurzelwichte', wellen: [[4, 'wicht', 7, 0], [14, 'wicht', 9, 1], [26, 'rankenreiterin', 4, 0], [34, 'nachtfalter', 9, 2], [44, 'keiler', 7, 1], [56, 'wicht', 11, 2], [66, 'rankenreiterin', 5, 1], [76, 'dornwerfer', 9, 0], [84, 'astriese', 2, 0], [92, 'wicht', 14, 2], [98, 'keiler', 9, 2]],
-    ziele: [['turm'], ['mauer', 45]], lohn: { t: 'gold', n: 300 } },
+    ziele: [['turm'], ['mauer', 45]], lohn: { t: 'gold', n: 200, grow: true } },
   { id: '1-4', kap: 0, ort: 1, stufe: 2, art: 'sieg', name: 'Lange Finger', gegner: 'Kettenhund Ravik', ki: 'mittel',
     text: 'Den Goblins verkauft jemand gute Klingen. Die Spur führt zu einem Lager entlaufener Söldner auf der anderen Seite der Graufurt. Ravik war einmal Hauptmann. Er weiß, was er tut.',
     deck: 'flussraeuber raeuberlager wegelagerin muehlenbande bolzenschuetzin stammlaeufer hohlstamm wueterich', rules: { towerHp: [null, 1.1], kraft: [null, 0.8] },
     ziele: [['rang', 3], ['mauer', 85]], lohn: { t: 'jk', r: 'selten', n: 6 } },
   { id: '1-5', kap: 0, ort: 0, stufe: 3, art: 'boss', name: 'Der Pfahlträger', gegner: 'Mogg Pfahlträger', ki: 'leicht', frei: 'fuchs',
-    text: 'Der Späher zählt drei Dutzend Goblins und einen Oger. Dann korrigiert er sich: Der Oger zähle mehr als die drei Dutzend. Fernkampf hält ihn auf Abstand. Weicht nicht vom Ufer, wenn er ausholt, sondern räumt es.',
+    text: 'Der Späher zählt drei Dutzend Goblins und einen Oger. Dann korrigiert er sich: Der Oger zähle mehr als die drei Dutzend. Schützen halten ihn beschäftigt. Holt er aus, räum das Ufer. Danach hast du ein paar Atemzüge, bis er wieder ausholt.',
     boss: { unit: 'astriese', leben: 14200, schaden: 1.35, x: 9, y: 9, kunst: 'stampfer', alle: 9, ruf: ['wicht', 4] },
     deck: 'wurzelwichte dornwerfer wurzelrotte blasrohrwicht wueterich keilerrotte hagelschauer wichtwurf', rules: { kraft: [null, 0.55] },
     ziele: [['turm'], ['zeit', 60]], lohn: { t: 'lucky', s: 2 } },
@@ -46,19 +47,19 @@ export const EINSAETZE = [
   { id: '2-1', kap: 1, ort: 4, stufe: 4, art: 'sieg', name: 'Erster Schnee', gegner: 'Hallgrim Eisbart', ki: 'mittel', feldherr: 'grimma',
     text: 'Auf der Sturmhöhe liegt der Schnee vier Wochen zu früh. Darin stehen Männer in Fell und Eisen und warten, dass du den ersten Schritt machst.',
     deck: 'sturmbrueder frostschamane eisbrocken sichelwerfer frostling eiswurf wueterich trommelschlaeger', rules: { kraft: [null, 0.9] },
-    ziele: [['kronen', 2], ['zauber', 3]], lohn: { t: 'gold', n: 600 } },
+    ziele: [['kronen', 2], ['zauber', 3]], lohn: { t: 'gold', n: 250, grow: true } },
   { id: '2-2', kap: 1, ort: 3, stufe: 4, art: 'halten', dauer: 130, name: 'Der Pass', gegner: 'Vorhut des Nordens',
     text: 'Die Eisenklamm ist an der engsten Stelle elf Schritte breit. Hinter dir ziehen vierhundert Menschen mit Karren und Vieh. Sie brauchen zwei Stunden. Du hast sie versprochen.',
     deck: 'sturmbrueder', wellen: [[4, 'sturmbruder', 2, 0], [14, 'raeuber', 5, 1], [26, 'torknacker', 3, 2], [36, 'sichelwerfer', 2, 0], [46, 'raeuber', 6, 2], [58, 'eisbrocken', 3, 1], [62, 'frostschamane', 2, 1], [74, 'sturmbruder', 5, 2], [88, 'stammlaeufer', 2, 0], [96, 'hornbulle', 3, 1], [106, 'raeuber', 10, 2], [116, 'sturmbruder', 5, 2]],
     ziele: [['turm'], ['mauer', 60]], lohn: { t: 'lucky', s: 2 } },
-  { id: '2-3', kap: 1, ort: 3, stufe: 5, art: 'sturm', dauer: 170, name: 'Die gefrorene Feste', gegner: 'Signy Steinbrecher', ki: 'mittel', feldherr: 'borin',
+  { id: '2-3', kap: 1, ort: 3, stufe: 5, art: 'sturm', dauer: 170, name: 'Die gefrorene Feste', gegner: 'Signy Steinbrecher', ki: 'mittel', feldherr: 'borin', banner: 'des Nordens',
     text: 'Signys Feste versorgt den ganzen Zug mit Korn. Heute Nacht soll Verstärkung kommen. Bis dahin muss der Bergfried fallen, sonst sitzt du zwischen zwei Heeren.',
     deck: 'schildknappen steinschleuder frostschamane eisenwaechter kesselturm weitschuetzin schuetzenbund frostnacht', bergF: 0.45, rules: { kraft: [null, 0.58] },
     ziele: [['zeit', 130], ['beide', 60]], lohn: { t: 'jk', r: 'selten', n: 10 } },
   { id: '2-4', kap: 1, ort: 8, stufe: 5, art: 'steine', punkte: 80, name: 'Zwei Steine, ein Winter', gegner: 'Hallgrim Eisbart', ki: 'mittel', feldherr: 'grimma',
     text: 'Um die Furtsteine schmilzt der Schnee. Hallgrims Leute lagern ihre Verwundeten darum, und die Verwundeten stehen wieder auf. Nimm ihm die Steine, oder du kämpfst jeden Mann zweimal.',
-    deck: 'sturmbrueder frostschamane eisbrocken sichelwerfer hornbulle eiswurf wueterich trommelschlaeger', rules: { kraft: [null, 0.8] },
-    ziele: [['beide', 25], ['zeit', 90]], lohn: { t: 'gold', n: 1000 } },
+    deck: 'sturmbrueder frostschamane eisbrocken sichelwerfer hornbulle eiswurf wueterich trommelschlaeger', rules: { kraft: [null, 0.95] },
+    ziele: [['beide', 25], ['zeit', 90]], lohn: { t: 'gold', n: 350, grow: true } },
   { id: '2-5', kap: 1, ort: 4, stufe: 6, art: 'boss', name: 'Das Tier aus dem Norden', gegner: 'Der Gehörnte', ki: 'mittel', frei: 'grimma',
     text: 'Es zog den Zug nicht an, es trieb ihn. Hallgrims Clan ist tot, nur seine Tochter steht noch, mit einem gebrochenen Arm und einer Axt. Sie will nicht gerettet werden. Sie will mit.',
     boss: { unit: 'panzerbaer', leben: 15500, schaden: 0.9, x: 9, y: 8, kunst: 'stampfer', alle: 10, ruf: ['sturmbruder', 1] },
@@ -68,7 +69,7 @@ export const EINSAETZE = [
   { id: '3-1', kap: 2, ort: 2, stufe: 7, art: 'sieg', name: 'Was im Nebel geht', gegner: 'Die Schweigenden', ki: 'mittel', feldherr: 'ysolde',
     text: 'Die Wachen im Nebelhain melden Schritte, aber keine Stimmen. Ein Trupp in alter Rüstung, sagen sie. Sehr alter Rüstung.',
     deck: 'kieselbande schildknappen zuendler kieseltrio nachtfalter kieselhaufen fasstraeger geroellfeld', rules: { kraft: [null, 0.86] },
-    ziele: [['kronen', 2], ['mauer', 85]], lohn: { t: 'gold', n: 1500 } },
+    ziele: [['kronen', 2], ['mauer', 85]], lohn: { t: 'gold', n: 400, grow: true } },
   { id: '3-2', kap: 2, ort: 9, stufe: 7, art: 'halten', dauer: 140, name: 'Totenwache', gegner: 'Die Gräber', graeber: true,
     text: 'Das Lager steht auf einem alten Schlachtfeld. Du hast es nicht gewusst. Sie kommen nicht über die Brücken. Sie kommen aus dem Boden, auf dem ihr schlaft.',
     deck: 'kieselbande', wellen: [[4, 'kiesel', 16, 3], [16, 'schildknappe', 8, 0], [24, 'kiesel', 22, 3], [36, 'zuendler', 7, 2], [46, 'nachtfalter', 17, 2], [56, 'kiesel', 22, 3], [66, 'fasstraeger', 4, 1], [76, 'schildknappe', 17, 2], [88, 'sprengkaefer', 11, 2], [98, 'kiesel', 26, 3], [110, 'wurzelmutter', 4, 0], [118, 'fasstraeger', 4, 0], [126, 'kiesel', 31, 3]],
@@ -80,7 +81,7 @@ export const EINSAETZE = [
   { id: '3-4', kap: 2, ort: 11, stufe: 8, art: 'sturm', dauer: 170, name: 'Hinab', gegner: 'Gruftwächter Oswald', ki: 'schwer', feldherr: 'ysolde',
     text: 'Unter den Gebeinhallen liegt die Krone, die alles in Bewegung hält. Oswald bewacht sie seit dreihundert Jahren und hat in der Zeit nur einmal geblinzelt.',
     deck: 'schildknappen erzritter distelritter kieselhaufen zuendler rochenbrut geroellfeld flugsamen', bergF: 0.45, rules: { kraft: [null, 0.49] },
-    ziele: [['zeit', 110], ['rang', 2]], lohn: { t: 'gold', n: 3000 } },
+    ziele: [['zeit', 110], ['rang', 2]], lohn: { t: 'gold', n: 500, grow: true } },
   { id: '3-5', kap: 2, ort: 11, stufe: 9, art: 'boss', name: 'Der erste König', gegner: 'Aldric der Erste', ki: 'mittel', frei: 'ysolde',
     text: 'Der erste Runenkönig. Die Riesen schleppten ihm die Steine ans Ufer, und er schwor, sie nie zu verlassen. Niemand hat ihn je entbunden. Ysolde kennt die Worte. Du musst ihn nur lange genug auf die Knie zwingen.',
     boss: { unit: 'wurzelkoenig', leben: 17500, schaden: 1.2, x: 9, y: 8, kunst: 'erheben', alle: 10, ruf: ['schildknappe', 3] },
@@ -90,26 +91,26 @@ export const EINSAETZE = [
   { id: '4-1', kap: 3, ort: 5, stufe: 10, art: 'sieg', name: 'Reinigung', gegner: 'Bruder Anselm', ki: 'schwer', feldherr: 'malachar',
     text: 'Malachars Orden zieht durch die Dörfer. Wer Fieber hat, brennt. Wer widerspricht, hat Fieber. Bruder Anselm führt die Vorhut und singt dabei.',
     deck: 'funkenweberin glutling flussmoench feldheilerin sternschlag eisenwaechter schuetzenbund heilquell', rules: { kraft: [null, 0.85] },
-    ziele: [['kronen', 2], ['mauer', 85]], lohn: { t: 'gold', n: 4000 } },
+    ziele: [['kronen', 2], ['mauer', 85]], lohn: { t: 'gold', n: 500, grow: true } },
   { id: '4-2', kap: 3, ort: 12, stufe: 10, art: 'halten', dauer: 150, name: 'Glut im Wind', gegner: 'Das Feuer',
     text: 'Der Orden hat den Wald angezündet, und etwas im Wald hat das gefallen. Haltet die Brunnen. Wenn der Regen kommt, ist es vorbei.',
     deck: 'glutling', wellen: [[4, 'glutling', 7, 2], [16, 'rochen', 2, 0], [26, 'glutling', 9, 1], [36, 'glutofen', 2, 0], [48, 'rochen', 3, 2], [60, 'glutling', 16, 2], [72, 'glutofen', 3, 2], [84, 'kraehe', 10, 1], [94, 'glutfalke', 2, 0], [104, 'rochen', 6, 2], [118, 'glutofen', 4, 2], [128, 'glutling', 17, 2], [134, 'aschenschwinge', 2, 1]],
     ziele: [['turm'], ['mauer', 60]], lohn: { t: 'lucky', s: 3 } },
-  { id: '4-3', kap: 3, ort: 10, stufe: 11, art: 'steine', punkte: 90, name: 'Die Meißel des Ordens', gegner: 'Baumeister Hadrian', ki: 'schwer', feldherr: 'borin',
+  { id: '4-3', kap: 3, ort: 10, stufe: 11, art: 'steine', punkte: 90, name: 'Die Meißel des Ordens', gegner: 'Baumeister Hadrian', ki: 'schwer', feldherr: 'borin', banner: 'des Ordens der Flamme',
     text: 'Hadrian soll die Furtsteine sprengen. Er zögert, denn er versteht genug von Steinen, um sich zu fürchten. Nutz sein Zögern.',
     deck: 'steinhueter kegler wuehler stollenmeister blitzfaenger funkenpfahl eisenwaechter bodengrollen', rules: { kraft: [null, 1.23] },
     ziele: [['beide', 22], ['zeit', 100]], lohn: { t: 'jk', r: 'episch', n: 10 } },
-  { id: '4-4', kap: 3, ort: 13, stufe: 11, art: 'sturm', dauer: 175, name: 'Sturm auf die Hohe Feste', gegner: 'Burgvogt Reinmar', ki: 'schwer', feldherr: 'konrad',
+  { id: '4-4', kap: 3, ort: 13, stufe: 11, art: 'sturm', dauer: 175, name: 'Sturm auf die Hohe Feste', gegner: 'Burgvogt Reinmar', ki: 'schwer', feldherr: 'konrad', banner: 'des Ordens der Flamme',
     text: 'Reinmar war dein Waffenbruder. Er glaubt Malachar, weil er etwas glauben muss. Er wird das Tor nicht öffnen. Er wird auch nicht schlecht über dich reden, wenn du fällst.',
     deck: 'erzritter hornbulle feldheilerin jungfuerst grenzwache brockenwerfer kurbelbogen sternschlag', bergF: 0.6, rules: { kraft: [null, 0.7] },
-    ziele: [['zeit', 140], ['rang', 2]], lohn: { t: 'gold', n: 8000 } },
+    ziele: [['zeit', 140], ['rang', 2]], lohn: { t: 'gold', n: 700, grow: true } },
   { id: '4-5', kap: 3, ort: 12, stufe: 12, art: 'boss', name: 'Was er gerufen hat', gegner: 'Vharax', ki: 'schwer', frei: 'malachar',
     text: 'Der Inquisitor wollte ein Feuer, das alles reinigt. Es hat Flügel bekommen. Nimm mit, was in den Himmel trifft: Bögen, Armbrüste, Magier. Und lass Malachar am Leben. Er soll es sehen.',
     boss: { unit: 'aschenschwinge', leben: 14000, schaden: 1.5, x: 9, y: 7, kunst: 'feuer', alle: 8, ruf: ['glutling', 4] },
     deck: 'glutling glutofen funkenweberin sternschlag nebelrochen sturmkraehen knallfrosch feldheilerin', rules: { kraft: [null, 1] },
     ziele: [['mauer', 30], ['zeit', 90]], lohn: { t: 'lucky', s: 4 } },
   // ---- V ----
-  { id: '5-1', kap: 4, ort: 7, stufe: 13, art: 'boss', name: 'Der Wächter der Runenfurt', gegner: 'Der Wächter', ki: 'schwer', feldherr: 'malachar',
+  { id: '5-1', kap: 4, ort: 7, stufe: 13, art: 'boss', name: 'Der Wächter der Runenfurt', gegner: 'Der Wächter', ki: 'schwer',
     text: 'Die Steine rufen keine Toten. Sie rufen Hilfe. Zwei Heere, ein Winter und ein Drache haben an der Furt gezerrt, und jetzt steht auf, was unter ihr geschlafen hat. Es unterscheidet nicht zwischen den Seiten. Zeig ihm, dass jemand die Furt halten kann.',
     boss: { unit: 'basaltriese', leben: 30500, schaden: 1.05, x: 9, y: 8, kunst: 'beben', alle: 9, ruf: ['steinling', 3], steine: true },
     deck: 'runenhuene steinhueter kegler blitzfaenger funkling donnerkeil felssturz eisenwaechter', rules: { kraft: [null, 0.7] },
@@ -119,7 +120,7 @@ for (const m of EINSAETZE) if (typeof m.deck === 'string') m.deck = m.deck.split
 export const einsatz = id => EINSAETZE.find(m => m.id === id) || null;
 export const ART = {
   sieg: ['Schlacht', 'Reiß mehr Türme nieder als der Gegner.'], halten: ['Ausharren', 'Dein Bergfried muss stehen, bis die Zeit um ist.'],
-  sturm: ['Erstürmen', 'Der feindliche Bergfried muss fallen, bevor die Zeit abläuft.'], steine: ['Furtsteine', 'Jeder gehaltene Stein bringt einen Punkt je Sekunde.'], boss: ['Jagd', 'Fälle den Anführer. Kein Stoß und kein Haken bewegt ihn, und solange er steht, hält sein Bergfried dreimal so viel aus.'],
+  sturm: ['Erstürmen', 'Der feindliche Bergfried muss fallen, bevor die Zeit abläuft.'], steine: ['Furtsteine', 'Jeder gehaltene Stein bringt einen Punkt je Sekunde.'], boss: ['Jagd', 'Fälle den Anführer. Nichts stößt oder zieht ihn von der Stelle, er erreicht auch Flieger, und solange er steht, hält sein Bergfried dreimal so viel aus.'],
 };
 export const zielText = ([k, n]) => ({ kronen: `Reiß mindestens ${n} Türme nieder`, turm: 'Verlier keinen Turm', berg: `Dein Bergfried behält ${n} % Leben`, mauer: `Deine drei Türme behalten zusammen ${n} % Leben`, zeit: `Siege in unter ${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`,
   beide: `Halte beide Steine zugleich, insgesamt ${n} Sekunden`, rang: `Mach eine Truppe zum ${TK.RANG.name[n]}`, zauber: `Wirke höchstens ${n} Zauber` }[k] || '');
@@ -129,6 +130,7 @@ export const neu = () => ({ st: {}, held: 'konrad' });
 export function laden(d) {
   const f = neu(); if (!d || typeof d !== 'object') return f;
   if (d.st && typeof d.st === 'object') for (const m of EINSAETZE) { const n = Math.floor(Number(d.st[m.id])); if (n >= 1) f.st[m.id] = Math.min(7, n); }   // Bitfeld: 1 = Sieg, 2 und 4 = Zusatzziele
+  if (d.alle === true) f.alle = true;   // „Alles freischalten“: jeder Feldherr dient, auch ohne seinen Einsatz
   if (helden(f).includes(d.held)) f.held = d.held;
   return f;
 }
@@ -137,7 +139,7 @@ export const sterne = (f, id) => { const b = f.st[id] || 0; return (b & 1) + (b 
 export const alleSterne = f => EINSAETZE.reduce((s, m) => s + sterne(f, m.id), 0);
 export const offen = (f, id) => { const i = EINSAETZE.findIndex(m => m.id === id); return i === 0 || (i > 0 && geschafft(f, EINSAETZE[i - 1].id)); };
 export const naechster = f => EINSAETZE.find(m => !geschafft(f, m.id)) || null;
-export const helden = f => ['konrad', ...EINSAETZE.filter(m => m.frei && geschafft(f, m.id)).map(m => m.frei)];
+export const helden = f => ['konrad', ...EINSAETZE.filter(m => m.frei && (f.alle || geschafft(f, m.id))).map(m => m.frei)];
 export const heldAb = id => EINSAETZE.find(m => m.frei === id) || null;
 
 // Was ein Einsatz an createGame und den Computergegner gibt. stufeBerg = Bergfriedstufe des Spielers: Der Feldzug hält Schritt, bleibt aber hinter ihr
@@ -153,9 +155,10 @@ const BR = [3.5, 14.5], SCHLAG_ZEIT = 1.6;   // so lange kündigt sich ein Schla
 export function regie(m, lvl) {
   const Z = { m, i: 0, punkte: [0, 0], beide: 0, rang: 0, boss: 0, phase: 0, kunstT: 7, schlag: null, los: false };
   Z.schritt = (api, g, dt) => {
-    if (!Z.los) { Z.los = true; if (m.bergF) { const t = g.ents.find(o => o.main && o.side === 1); if (t) t.hp = t.maxHp = Math.round(t.maxHp * m.bergF); } if (m.boss) {
+    if (!Z.los) { Z.los = true; if (m.art === 'steine' && g.takt) g.takt.steinziel = m.punkte;   // steht in g.takt, damit der Computer es beim Vorausdenken kennt
+      if (m.bergF) { const t = g.ents.find(o => o.main && o.side === 1); if (t) t.hp = t.maxHp = Math.round(t.maxHp * m.bergF); } if (m.boss) {
       const b = m.boss, e = api.spawn(g, b.unit, 1, b.x, b.y, { deployT: 3 }, lvl), k = api.cardMult(lvl);
-      e.targets = 'all'; e.speed *= 0.62;
+      e.targets = 'all'; e.hitsAir = true; e.speed *= 0.62;   // er ragt so hoch auf, dass auch Flieger ihm nicht entkommen: Kein Deck jagt ihn gefahrlos
       e.maxHp = e.hp = Math.round(b.leben * k); e.dmg = Math.round(e.dmg * b.schaden); e.fuehrer = true; e.fest = true; e.r *= 1.25; Z.boss = e.id;
       if (e.ability) e.ability = null;
       const t = g.ents.find(o => o.main && o.side === 1); if (t) t.hp = t.maxHp = Math.round(t.maxHp * 3);   // wer den Bergfried stürmt, umgeht die Jagd nicht
@@ -229,5 +232,5 @@ export function auswertung(g) {
 export function buche(f, id, bits) {
   const m = einsatz(id), vor = f.st[id] || 0, jetzt = vor | bits, frisch = jetzt & ~vor;
   if (jetzt) f.st[id] = jetzt;
-  return { neu: frisch, lohn: !!(frisch & 1), stern: ((frisch >> 1 & 1) + (frisch >> 2 & 1)) * 5, frei: frisch & 1 && m.frei ? m.frei : '' };
+  return { neu: frisch, lohn: !!(frisch & 1), stern: ((frisch >> 1 & 1) + (frisch >> 2 & 1)) * 5, frei: frisch & 1 && m.frei && !f.alle ? m.frei : '' };
 }

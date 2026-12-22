@@ -9,6 +9,15 @@
 import { CARDS, UNITS, RUNES, RUNE_LEVEL, TOWER_SPELL_FACTOR, UNIT_NAMES } from './cards.js';
 import { cardMult, towerMult, towerDmg } from './sim.js';
 
+// Die Befehle der Feldherren, wie man sie von der anderen Seite erlebt (Regeln und eigene Fassung: taktik.js FELDHERREN)
+export const FEIND_BEFEHL = {
+  konrad: 'Fünf Sekunden lang laufen und schlagen alle Truppen des Gegners deutlich schneller.',
+  borin: 'Acht Sekunden lang nehmen Türme und Gebäude des Gegners nur halben Schaden und werden ausgebessert.',
+  ysolde: 'Wo zuletzt Truppen fielen, stehen bis zu sechs Skelette für den Gegner auf.',
+  grimma: 'Sechs Sekunden lang schlagen die Truppen des Gegners 30 % härter, Verwundete heilen dabei.',
+  malachar: 'Deine Truppen in der feindlichen Hälfte stehen zwei Sekunden still und verbrennen.',
+  fuchs: 'Die nächste Karte des Gegners kostet zwei Kraft weniger und kämpft sofort.',
+};
 export const STORY = {
   waldlaeufer: 'Jäger aus dem Moosgrund, denen der Krieg das Wild vertrieben hat. Man bezahlt sie für jeden Pfeil, den sie aus einem Toten ziehen können.',
   steinhueter: 'Riesen haben die Runensteine an die Furt geschleppt, in Ketten und unter der Peitsche. Die Ketten tragen sie noch. An die Türme, von denen aus man ihnen zusah, erinnern sie sich gut.',
@@ -142,8 +151,8 @@ const gross = s => s[0].toUpperCase() + s.slice(1);
 // ---- Grammatik: Geschlecht und Zahl der Karten und Einheiten ----
 // Geschlecht je Karte; was fehlt, ist männlich. Bei Trupps zählt es nur für „Jeder/Jede/Jedes“, alles Übrige steht dort in der Mehrzahl.
 const GENUS = Object.fromEntries(Object.entries({
-  f: 'klingentaenzerin bolzenschuetzin wurzelmutter gewitterkarren sternschuetzin weitschuetzin feldheilerin schattenjaegerin falterhueterin fluchweberin stelzenkessel steinschleuder erdloch kieselhaufen kurbelbogen nachtfalter schildknappen grenzwache schuetzenbund',
-  n: 'zuendler fasstraeger tauling fernschleuder raeuberlager kieselbande kieseltrio sprengkaefer keilerrotte rochenbrut',
+  f: 'klingentaenzerin bolzenschuetzin wurzelmutter gewitterkarren sternschuetzin weitschuetzin feldheilerin schattenjaegerin falterhueterin fluchweberin stelzenkessel steinschleuder kieselhaufen kurbelbogen nachtfalter schildknappen grenzwache schuetzenbund runenhuene',
+  n: 'zuendler erdloch tauling fernschleuder raeuberlager kieselbande kieseltrio sprengkaefer keilerrotte rochenbrut',
 }).flatMap(([g, ids]) => ids.split(' ').map(id => [id, g])));
 const WORT = {
   m: { er: 'er', ihn: 'ihn', ihm: 'ihm', sein: 'sein', jeder: 'Jeder' },
@@ -159,7 +168,7 @@ const WURF = Object.fromEntries(Object.entries({ 'wirft| Speere': 'dornwerfer se
   .flatMap(([w, ids]) => ids.split(' ').map(id => [id, w.split('|')])));
 const NAME = UNIT_NAMES;
 const art = unit => ART[NAME[unit][2]];
-const some = (unit, k) => `${k === 1 ? art(unit).ein : k} ${NAME[unit][k > 1 ? 1 : 0]}`; // „ein Skelett“, „2 Barbaren“, „eine Grenzwache“
+const some = (unit, k) => `${k === 1 ? art(unit).ein : k} ${NAME[unit][k > 1 ? 1 : 0]}`; // „ein Skelett“, „2 Flussräuber“, „eine Grenzwache“
 const F = v => (v === 1 ? '1 Feld' : `${d(v)} Feldern`); // „im Umkreis von 1 Feld“
 const FA = v => (v === 1 ? '1 Feld' : `${d(v)} Felder`); // „1 Feld zurück“
 const TEIL = f => (Math.abs(f - 0.2) < 0.005 ? 'ein Fünftel' : Math.abs(f - 0.25) < 0.005 ? 'ein Viertel' : Math.abs(f - 0.5) < 0.005 ? 'die Hälfte' : `${Math.round(f * 100)} %`);
@@ -178,7 +187,7 @@ export function explain(id, lvl = 11) {   // ohne Angabe die Turnierstufe (sim.S
     if (u.ammo) out.push(`Er hält ${u.ammo.max} Klingen vorrätig und wirft sie in diesem Takt. Ohne Ziel kommt ${ALLE(u.ammo.reload)} eine Klinge nach; ist der Vorrat im Gefecht leer, wirft er nur noch ${ALLE(u.ammo.reload + u.atk)}.`);
     if (u.bless) out.push(`Segen: Etwa alle ${u.bless.every} Sekunden (im Gefecht und nach dem Verlust eines Turms langsamer, bis zu 38 s) steigt deine zäheste Truppe auf dem Feld um eine Stufe – 10 % mehr Leben und Schaden. Jede Truppe nur einmal; wer weniger als ein Drittel Leben hat, wird übergangen. Sind beide Außentürme gefallen, endet der Segen.`);
     if (id === 'geschuetzturm') out.push('Ein einzelner Schuss tötet schwache Schützen sofort, aber zwischen zwei Schüssen kommen Schwärme weit voran.');
-    out.push('Mit jeder Stufe wachsen Leben und Schaden um 8 %.');
+    out.push('Mit jeder Stufe wachsen Leben und Schaden um 8 bis 10 %.');
     return out;
   }
   const m = cardMult(lvl);

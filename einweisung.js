@@ -30,7 +30,7 @@ function plan(mitte = true) {   // die Furt von oben: Fluss, zwei Brücken, je d
   if (mitte) s += turm(90, 84, ROT) + turm(270, 84, ROT) + turm(180, 57, ROT, 1.3) + turm(90, 250, BLAU) + turm(270, 250, BLAU) + turm(180, 281, BLAU, 1.25);
   return s;
 }
-const svg = (inhalt, box = '0 0 360 300') => `<svg viewBox="${box}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${inhalt}</svg>`;
+const svg = (inhalt, passen = 'slice') => `<svg viewBox="0 0 360 300" preserveAspectRatio="xMidYMid ${passen}" aria-hidden="true">${inhalt}</svg>`;
 const wort = (x, y, t, f, n = 19, a = 'start') => `<text x="${x}" y="${y}" fill="${f}" font-size="${n}" text-anchor="${a}">${t}</text>`;
 const stein = (x, y, cls) => `<g class="furtstein ${cls}">${flaeche([[x - 15, y + 18], [x - 17, y - 14], [x - 8, y - 32], [x + 7, y - 35], [x + 16, y - 16], [x + 15, y + 18]], '#c9b98f', 1)}<path class="glut" d="M${x - 15} ${y + 18}L${x - 17} ${y - 14}L${x - 8} ${y - 32}L${x + 7} ${y - 35}L${x + 16} ${y - 16}L${x + 15} ${y + 18}Z"/>${doppelt([[x - 15, y + 18], [x - 17, y - 14], [x - 8, y - 32], [x + 7, y - 35], [x + 16, y - 16], [x + 15, y + 18], [x - 15, y + 18]], 1.8)}${strich([[x - 4, y + 9], [x - 4, y - 22]], 2.6)}${strich([[x - 4, y - 21], [x + 6, y - 13]], 2.4)}${strich([[x - 4, y - 10], [x + 6, y - 2]], 2.4)}</g>`;
 const mann = (x, y, f, cls = '') => `<g class="mann ${cls}"><circle cx="${x}" cy="${y}" r="9.5" fill="${f}" stroke="${TINTE}" stroke-width="1.6"/><path d="M${x - 4.5} ${y + 4.5}L${x + 4.5} ${y - 4.5}M${x - 4.5} ${y + 0.5}L${x - 0.5} ${y + 4.5}" stroke="#f3e6c4" stroke-width="2" fill="none"/></g>`;
@@ -46,7 +46,7 @@ export function createEinweisung(ctx) {
     feld(b) {
       b.classList.add('perg');
       b.innerHTML = svg(plan() + wort(180, 112, 'Feind', ROT, 20, 'middle') + wort(180, 200, 'Deine Seite', BLAU, 20, 'middle')
-        + `<path class="route" pathLength="1" d="M90 206C88 190 91 165 90 150S91 118 90 101" fill="none" stroke="${BLAU}" stroke-width="3" stroke-linecap="round"/><path class="spitze" d="M83 108L90 95L97 108Z" fill="${BLAU}"/><path class="zug" pathLength="1" d="M262 262C222 262 150 240 104 216" fill="none" stroke="${ROT}" stroke-width="2.6" stroke-linecap="round"/><path class="spitze a" d="M113 212L99 213L108 225Z" fill="${ROT}"/>` + mann(90, 206, BLAU, 'los'));
+        + `<path class="route" pathLength="1" d="M90 206C88 190 91 165 90 150S91 118 90 101" fill="none" stroke="${BLAU}" stroke-width="3" stroke-linecap="round"/><path class="spitze" d="M83 108L90 95L97 108Z" fill="${BLAU}"/><path class="zug" pathLength="1" d="M262 262C222 262 150 240 104 216" fill="none" stroke="${ROT}" stroke-width="2.6" stroke-linecap="round"/><path class="spitze a" d="M113 212L99 213L108 225Z" fill="${ROT}"/>` + mann(90, 206, BLAU, 'los'), 'meet');   // ganz zeigen: Fluss und Ufer laufen über den Rand des Plans hinaus
       const k = ctx.cardEl(CARDS.eisenwaechter ? 'eisenwaechter' : ctx.profile().deck[0], { tag: 'div', rune: null }); k.classList.add('hand'); const zieh = k.cloneNode(true); zieh.classList.replace('hand', 'zieh'); b.append(k, zieh);
     },
     kraft(b) {
@@ -60,7 +60,7 @@ export function createEinweisung(ctx) {
     steine(b) {
       b.classList.add('perg');
       b.innerHTML = svg(`<g transform="translate(66 -106) scale(1.72)">${plan(false)}${baum(-22, 104)}${baum(-10, 99)}${huegel(20, 96)}${huegel(150, 208)}</g><circle class="kreis blau" cx="178" cy="152" r="98"/><g transform="translate(-24 -82) scale(1.55)">${stein(98, 154, 'mein')}</g>`
-        + `<g transform="translate(-10 -80) scale(1.5)">${mann(178, 88, ROT)}</g><g transform="translate(-10 -80) scale(1.5)">${mann(150, 172, BLAU, 'an')}</g><g class="plus">${wort(16, 262, `+${Math.round(STEIN_KRAFT * 100)} % Kraft`, BLAU, 34)}</g>`);
+        + `<g transform="translate(-10 -80) scale(1.5)">${mann(166, 101, ROT)}</g><g transform="translate(-10 -80) scale(1.5)">${mann(150, 172, BLAU, 'an')}</g><g class="plus">${wort(16, 262, `+${Math.round(STEIN_KRAFT * 100)} % Kraft`, BLAU, 34)}</g>`);
     },
     waffen(b) {
       b.classList.add('perg');
@@ -73,10 +73,10 @@ export function createEinweisung(ctx) {
     },
   };
   const SCHRITTE = [
-    ['feld', 'Schick Truppen ins Feld', () => 'Zieh eine Karte auf deine Seite des Flusses. Die Truppe marschiert von allein los und greift an, was im Weg steht. Zauber wirken auf dem ganzen Feld. Nach drei Minuten gewinnt, wer mehr Türme gebrochen hat. Fällt ein Bergfried, ist es sofort vorbei.'],
+    ['feld', 'Schick Truppen ins Feld', () => 'Zieh eine Karte auf deine Seite des Flusses. Die Truppe marschiert von allein los und greift an, was im Weg steht. Zauber wirken auf dem ganzen Feld. Jeder gebrochene Turm bringt eine Krone. Nach drei Minuten gewinnt, wer mehr davon hat. Fällt ein Bergfried, ist es sofort vorbei.'],
     ['kraft', 'Teil dir die Kraft ein', () => 'Jede Karte kostet Kraft, die Zahl steht oben links. Der Balken füllt sich von selbst, in der letzten Minute doppelt so schnell. Gib nicht alles auf einmal aus: Wer leer ist, kann nicht antworten.'],
-    ['steine', 'Halte die Furtsteine', () => `Neben jeder Brücke steht ein Runenstein. Bleibt deine Truppe dort kurz unter sich, gehört er dir, auch wenn sie weiterzieht. Jeder Stein füllt deine Kraft ${Math.round(STEIN_KRAFT * 100)} Prozent schneller. Fliegende Truppen zählen nicht.`],
-    ['waffen', 'Nimm die richtige Waffe', () => `Jede Truppe führt eine Waffe und trägt eine Rüstung, beides steht im Blatt ihrer Karte. Die richtige Waffe trifft ${pz(WAFFE_GUT)} Prozent härter, die falsche ${pz(WAFFE_SCHLECHT)} Prozent schwächer. Schick Speere gegen Stahl und Hämmer gegen Knochen.`],
+    ['steine', 'Halte die Furtsteine', () => `Neben jeder Brücke steht ein Furtstein. Bleibt deine Truppe dort kurz unter sich, gehört er dir, auch wenn sie weiterzieht. Jeder Stein füllt deine Kraft ${Math.round(STEIN_KRAFT * 100)} Prozent schneller. Fliegende Truppen zählen nicht.`],
+    ['waffen', 'Nimm die richtige Waffe', () => `Jede Truppe führt eine Waffe, ihr Zeichen steht auf der Karte in deiner Hand. Jede trägt auch eine Rüstung. Die richtige Waffe trifft ${pz(WAFFE_GUT)} Prozent härter, die falsche ${pz(WAFFE_SCHLECHT)} Prozent schwächer. Schick Speere gegen Stahl und Hämmer gegen Knochen.`],
     ['befehl', 'Führe sie an', () => 'Ausgegebene Kraft lädt den Befehl deines Feldherrn auf. Leuchtet sein Bild, tipp darauf. Truppen, die Gegner fällen, steigen im Dienstgrad und werden mit jedem Rang zäher und stärker. Hol sie heil zurück.'],
   ];
 
@@ -88,7 +88,7 @@ export function createEinweisung(ctx) {
     const zeig = () => {
       const [k, t, s] = SCHRITTE[i]; bild.className = `ewBild ${k}`; bild.replaceChildren(); bilder[k](bild); kopf.textContent = t; text.textContent = s();
       kerben.innerHTML = SCHRITTE.map((_, n) => `<i class="${n <= i ? 'on' : ''}"></i>`).join(''); kerben.setAttribute('aria-label', `Schritt ${i + 1} von ${SCHRITTE.length}`);
-      zur.disabled = i === 0; vor.textContent = i < SCHRITTE.length - 1 ? 'Weiter' : erst ? 'In den ersten Einsatz' : then ? 'In die Schlacht' : 'Verstanden'; aus.hidden = i === SCHRITTE.length - 1 && !erst; aus.classList.toggle('dunkel', !bild.classList.contains('perg'));
+      zur.disabled = i === 0; vor.textContent = i < SCHRITTE.length - 1 ? 'Weiter' : erst ? 'In den ersten Einsatz' : then ? 'In die Schlacht' : 'Verstanden'; aus.hidden = i === SCHRITTE.length - 1 && !erst;
     };
     const geh = n => { if (n < 0) return; if (n >= SCHRITTE.length) { sfx(erst || then ? 'horn' : 'click'); merke(); if (then) then(); else if (erst) ctx.start({ feld: '1-1' }); return; } sfx('flip'); i = n; zeig(); };
     zur.addEventListener('click', () => geh(i - 1)); vor.addEventListener('click', () => geh(i + 1)); aus.addEventListener('click', () => { sfx('click'); merke(); if (then) then(); });

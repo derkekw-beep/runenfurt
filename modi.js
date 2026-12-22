@@ -1,10 +1,9 @@
-// Spielmodi nach dem Vorbild – reine Logik ohne Bildschirm (Anzeige: modi-ui.js).
+// Spielmodi – reine Logik ohne Bildschirm (Anzeige: modi-ui.js).
 //   Ereignisse   Modi mit Sonderregel, die täglich wechseln (Modus des Tages) – doppelte/dreifache Kraft, Kraftflut, Anschwellen,
 //                Plötzliches Ende, drei Arten der Kartenwahl, Spiegelkampf, Raserei, fertige Decks, Truppenansturm, Überleben
-//   Serien       Herausforderungen bis 12 Siege oder 3 Niederlagen mit Belohnungsleiter; dazu das Wochenereignis mit einmaligen Belohnungen
-//   Rangliste    Ligen mit Stufen: ein Sieg eine Stufe hinauf, eine Niederlage eine hinab; goldene Stufen halten; am Monatsanfang von vorn
-// Regeln des Vorbilds: Wiki-Seiten „Special Event Challenges“, „Tournament“, „Ranked“, „Global Spell“ (Stand 2026-11-14, siehe recherche/modi).
-// Namen und Texte sind eigene. Der Stand liegt in profile.modi; Belohnungen schreibt der Aufrufer über grant (P.grantReward) gut.
+//   Serien       Waffengänge bis 12 Siege oder 3 Niederlagen mit Belohnungsleiter; dazu das Wochenereignis mit einmaligen Belohnungen
+//   Ligen        mit Stufen: ein Sieg eine Stufe hinauf, eine Niederlage eine hinab; goldene Stufen halten; am Monatsanfang von vorn
+// Der Stand liegt in profile.modi; Belohnungen schreibt der Aufrufer über grant (P.grantReward) gut.
 import { CARDS, CARD_IDS, UNITS, DEFAULT_DECK, MAX_HEROES } from './cards.js';
 import * as P from './progress.js';
 
@@ -16,10 +15,10 @@ const unitOf = id => { const c = CARDS[id]; return c.type === 'spell' ? null : U
 // ---- Ereignisse ---------------------------------------------------------------------------------------------------
 // deck: 'eigen' eigenes Deck · 'wahl' je zwei Karten, eine für den Gegner · 'dreier' eine aus dreien, acht Mal · 'gross' abwechselnd
 //       aus 36 offenen Karten · 'spiegel' beide dasselbe Zufallsdeck · 'fertig' zwei fertige Decks werden zugelost
-// even: beide Seiten auf gleicher Stufe (wie die Turnierstufe des Vorbilds) – immer, wenn nicht das eigene Deck gespielt wird
+// even: beide Seiten auf gleicher Stufe – immer, wenn nicht das eigene Deck gespielt wird
 export const EVENTS = {
-  doppelt:     { name: 'Doppelte Kraft',  short: '2× Kraft', deck: 'eigen', text: 'Die Kraft fließt das ganze Spiel doppelt so schnell. Beide beginnen mit leerem Vorrat.', rules: () => ({ kraftFixed: 2, startKraft: 0 }) },
-  dreifach:    { name: 'Dreifache Kraft', short: '3× Kraft', deck: 'eigen', text: 'Die Kraft fließt das ganze Spiel dreimal so schnell. Beide beginnen mit leerem Vorrat.', rules: () => ({ kraftFixed: 3, startKraft: 0 }) },
+  doppelt:     { name: 'Doppelte Kraft',  short: '2× Kraft', deck: 'eigen', text: 'Die Kraft fließt den ganzen Kampf doppelt so schnell. Beide beginnen mit leerem Vorrat.', rules: () => ({ kraftFixed: 2, startKraft: 0 }) },
+  dreifach:    { name: 'Dreifache Kraft', short: '3× Kraft', deck: 'eigen', text: 'Die Kraft fließt den ganzen Kampf dreimal so schnell. Beide beginnen mit leerem Vorrat.', rules: () => ({ kraftFixed: 3, startKraft: 0 }) },
   flut:        { name: 'Kraftflut',       short: '7× Kraft', deck: 'eigen', text: 'Kraft ohne Ende: Sie fließt siebenmal so schnell. Wer schneller spielt, gewinnt.', rules: () => ({ kraftFixed: 7 }) },
   anschwellen: { name: 'Anschwellen',     short: 'Anschwellen', deck: 'eigen', text: 'Jede Minute fließt die Kraft schneller: einfach, doppelt, dreifach – in der Verlängerung vier- und fünffach.', rules: () => ({ kraftPlan: [1, 2, 3, 4, 5] }) },
   tod:         { name: 'Plötzliches Ende', short: 'Plötzliches Ende', deck: 'eigen', text: 'Das Spiel beginnt in der Verlängerung: fünf Minuten, der erste gefallene Turm entscheidet sofort. Die Kraft fließt doppelt, in den letzten zwei Minuten dreifach.', rules: () => ({ sudden: true, duration: 300, overtime: 0, kraftPlan: [2, 2, 2, 3, 3] }) },
@@ -29,16 +28,16 @@ export const EVENTS = {
   spiegel:     { name: 'Spiegelkampf',    short: 'Spiegelkampf', deck: 'spiegel', even: true, text: 'Beide spielen dasselbe zufällige Deck in derselben Kartenfolge – mit dem Widerhall darin. Es entscheidet allein das Können.', rules: () => ({ mirror: true }) },
   raserei:     { name: 'Raserei',         short: 'Raserei', deck: 'eigen', text: 'Über dem ganzen Feld liegt Raserei: Truppen, Gebäude und Türme sind dauerhaft schneller, und die Kraft fließt um ein Drittel schneller.', rules: () => ({ rage: true, kraft: [1.35, 1.35] }) },
   decks:       { name: 'Fertige Decks',   short: 'Fertige Decks', deck: 'fertig', even: true, text: 'Jeder bekommt ein fertiges, erprobtes Deck zugelost. Gleiche Stufe für beide.' },
-  truppen:     { name: 'Truppenansturm',  short: 'Truppenansturm', deck: 'eigen', text: 'An beiden Bergfrieden erscheinen das ganze Spiel über Truppen des Tages. Die Kraft fließt ab der zweiten Minute doppelt, in der Verlängerung dreifach.', rules: (p, day) => { const u = rushUnit(p, day); return { kraftPlan: [1, 2, 2, 3, 3], passive: [{ unit: u, count: 2, every: 9 }, { unit: u, count: 2, every: 9 }] }; } },
+  truppen:     { name: 'Truppenansturm',  short: 'Truppenansturm', deck: 'eigen', text: 'An beiden Bergfrieden erscheinen den ganzen Kampf über Truppen des Tages. Die Kraft fließt ab der zweiten Minute doppelt, in der Verlängerung dreifach.', rules: (p, day) => { const u = rushUnit(p, day); return { kraftPlan: [1, 2, 2, 3, 3], passive: [{ unit: u, count: 2, every: 9 }, { unit: u, count: 2, every: 9 }] }; } },
   ansturm:     { name: 'Belagerung',      short: 'Belagerung', deck: 'eigen', own: true, text: 'Überleben an der Furt, zwölf Nächte lang. Dazwischen ein Lager, in dem nie genug da ist. Was du verlierst, bleibt verloren.' },
 };
 export const EVENT_IDS = Object.keys(EVENTS);
-export const eventName = id => (EVENTS[id] ? EVENTS[id].name : id === 'rang' ? 'Rangliste' : SERIES[id] ? SERIES[id].name : P.MODES[id] ? P.MODES[id].name : 'Kampf');
+export const eventName = id => (EVENTS[id] ? EVENTS[id].name : id === 'rang' ? 'Ligakampf' : SERIES[id] ? SERIES[id].name : P.MODES[id] ? P.MODES[id].name : 'Kampf');
 // Truppe des Tages im Truppenansturm: eine billige Bodentruppe, die der Spieler schon kennt
 const RUSH = ['wicht', 'kiesel', 'dornwerfer', 'raeuber', 'nachtfalter'];
 export function rushUnit(p, day) { const ok = RUSH.filter(u => UNITS[u]); return ok[hash('rush' + day) % ok.length] || 'wicht'; }
 
-// Wechsel wie im Vorbild: jeden Tag ein Modus des Tages (mit Bonus beim ersten Sieg), jede Woche ein Wochenereignis als Serie
+// Wechsel: jeden Tag ein Modus des Tages (mit Bonus beim ersten Sieg), jede Woche ein Wochenereignis als Serie
 export const eventOfDay = day => EVENT_IDS[hash('tag' + day) % EVENT_IDS.length];
 export const weekId = day => { const d = new Date(day + 'T12:00:00Z'), t = d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5; return new Date(t).toISOString().slice(0, 10); };   // Montag der Woche
 const WEEK_EVENTS = EVENT_IDS.filter(id => !EVENTS[id].own);
@@ -52,7 +51,7 @@ export function eventsToday(day) {
 }
 
 // ---- Karten für die Wahl-Modi ---------------------------------------------------------------------------------------
-// Wie im Vorbild sind Wiederholen und Abbilder in allen Wahl-Modi gesperrt; in der Dreierwahl dazu Helden und die zwei
+// Wiederholen und Abbilder sind in allen Wahl-Modi gesperrt; in der Dreierwahl dazu Helden und die zwei
 // Karten, die dort zu stark wären (die teuerste Truppe und der Träger mit der großen Lunte).
 const draftBan = id => CARDS[id].mirror || CARDS[id].clone;
 const tripleBan = id => draftBan(id) || CARDS[id].hero || CARDS[id].cost >= 9 || (unitOf(id) && unitOf(id).deathDmg && unitOf(id).deathDmg.delay && unitOf(id).hp > 3000);
@@ -126,8 +125,8 @@ export function state(p) {
   return p.modi;
 }
 
-// ---- Serien: Herausforderungen bis 12 Siege oder 3 Niederlagen -----------------------------------------------------------
-// fee: Eintritt in Runensplittern (wie im Vorbild 10 und 100). Die Belohnung wächst mit jedem Sieg (ladder[Siege] = Liste von Belohnungen);
+// ---- Serien: Waffengänge bis 12 Siege oder 3 Niederlagen -----------------------------------------------------------
+// fee: Eintritt in Bernstein. Die Belohnung wächst mit jedem Sieg (ladder[Siege] = Liste von Belohnungen);
 // sie wird am Ende der Serie ausgezahlt – auch ohne Sieg gibt es den Grundpreis.
 export const SERIES_WINS = 12, SERIES_LOSSES = 3;
 const G1 = { t: 'gold', crate: 1 }, G4 = { t: 'gold', crate: 4 }, L = s => ({ t: 'lucky', s }), J = (r, n) => ({ t: 'jk', r, n, grow: true });
@@ -135,9 +134,9 @@ const LADDER = [[G1], [G1, J('gewoehnlich', 4)], [G1, J('gewoehnlich', 8)], [G4]
   [G4, G1, L(3)], [G4, G4, L(3)], [G4, G4, L(3), J('episch', 2)], [G4, G4, L(4), J('episch', 3)], [G4, G4, G4, L(5), J('episch', 4), { t: 'gems', n: 20 }]];
 const GRAND = LADDER.map((r, w) => [...r, ...r, w >= 4 ? L(Math.min(5, 2 + Math.floor(w / 3))) : G4, ...(w >= 8 ? [{ t: 'gems', n: w * 10 }] : []), ...(w === 12 ? [{ t: 'runebox' }, { t: 'hero', n: 40 }] : [])]);
 export const SERIES = {
-  klassisch: { name: 'Klassische Herausforderung', fee: 10, ladder: LADDER, text: 'Dein Deck, gleiche Stufe für beide. Zwölf Siege sind das Ziel – nach der dritten Niederlage ist Schluss.' },
-  gross:     { name: 'Große Herausforderung',      fee: 100, ladder: GRAND, text: 'Wie die klassische, aber mit hohem Einsatz und großem Preis. Die Gegner sind von Anfang an stärker.' },
-  woche:     { name: 'Wochenereignis',             fee: 0, refee: 10, ladder: LADDER.map(r => r.slice(0, 1)), text: 'Jede Woche ein anderer Modus als Serie. Der erste Versuch ist frei; besondere Siegzahlen bringen einmalige Belohnungen.' },
+  klassisch: { name: 'Waffengang', fee: 10, ladder: LADDER, text: 'Dein Deck, gleiche Stufe für beide. Zwölf Siege sind das Ziel – nach der dritten Niederlage ist Schluss.' },
+  gross:     { name: 'Großer Waffengang', fee: 100, ladder: GRAND, text: 'Wie der Waffengang, aber mit hohem Einsatz und großem Preis. Die Gegner sind von Anfang an stärker.' },
+  woche:     { name: 'Wochenereignis', fee: 0, refee: 10, ladder: LADDER.map(r => r.slice(0, 1)), text: 'Jede Woche ein anderer Modus als Serie. Der erste Versuch ist frei; besondere Siegzahlen bringen einmalige Belohnungen.' },
 };
 // Wochenereignis: einmalige Belohnungen bei diesen Siegzahlen (je Woche)
 export const WEEK_ONCE = [{ at: 2, r: G4 }, { at: 4, r: L(2) }, { at: 6, r: { t: 'gems', n: 15 } }, { at: 8, r: L(3) }, { at: 10, r: { t: 'wild', n: 1 } }, { at: 12, r: L(5) }];
@@ -191,11 +190,11 @@ export function weekClaim(p, at, day, grant, rnd = Math.random) {
   m.weekGot.push(at);
   return grant(p, o.r, rnd);
 }
-// Gegner in einer Serie: mit jedem Sieg stärker, wie im Vorbild (dort trifft man Spieler mit gleich vielen Siegen)
+// Gegner in einer Serie: mit jedem Sieg stärker
 export const seriesAi = (id, wins) => (id === 'gross' ? (wins < 3 ? 'mittel' : 'schwer') : wins < 3 ? 'leicht' : wins < 8 ? 'mittel' : 'schwer');
 
-// ---- Rangliste: Ligen und Stufen -------------------------------------------------------------------------------------------
-// Wie im Vorbild (Stand 2025): drei Ligen mit je 11 Stufen und goldenen Stufen (jede fünfte, sechste, siebte), drei mit je 10 Stufen
+// ---- Ligen und Stufen -------------------------------------------------------------------------------------------
+// Drei Ligen mit je 11 Stufen und goldenen Stufen (jede fünfte, sechste, siebte), drei mit je 10 Stufen
 // ohne goldene, dann die oberste Liga mit Wertung. Sieg: eine Stufe hinauf. Niederlage: eine hinab – außer man steht auf einer
 // goldenen Stufe oder am Fuß der Liga (aus einer Liga steigt man nie ab). Unentschieden: nichts. Am Monatsanfang beginnen alle
 // unten; wer letzte Saison höher stand, steigt mit jedem Sieg mehrere Stufen (boost), bis er wieder dort ist.
@@ -208,7 +207,7 @@ export const LEAGUES = [
   { name: 'Königsliga',    steps: 10, gold: 0, boost: 9, once: { t: 'runebox' }, season: { t: 'jk', r: 'legendaer', n: 1 } },
   { name: 'Ewige Liga',    steps: 0,  gold: 0, boost: 10, once: L(5), season: { t: 'hero', n: 30 } },
 ];
-export const RANK_ARENA = 6;   // offen ab der siebten Arena (im Vorbild erst am Ende des Trophäenwegs; hier früher, damit es etwas zu erspielen gibt)
+export const RANK_ARENA = 6;   // offen ab der siebten Arena (nicht erst am Ende des Trophäenwegs, damit es früh etwas zu erspielen gibt)
 export const rankOpen = p => P.arenaIndex(Math.max(p.best || 0, p.trophies || 0)) >= RANK_ARENA;
 export const isGolden = (league, step) => step === 0 || (LEAGUES[league].gold > 0 && step % LEAGUES[league].gold === 0);
 function rankSeason(p) {

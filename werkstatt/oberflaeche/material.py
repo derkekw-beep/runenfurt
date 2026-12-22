@@ -60,6 +60,6 @@ def karte(name, farbe, zier=None, rost=0.3, w=420, h=546):
     speichern(name, c * a[..., None], np.maximum(a, innen * (1 - a)), 86)
 os.makedirs(ZIEL, exist_ok=True)
 kachel('schiefer', '#121618', '#2a3134'); kachel('leder', '#1d1612', '#3a2c22', rauh=1.1); kachel('pergament', '#8d7a58', '#d9c79e', rauh=0.5, q=66)
-rahmen('rahmen'); rahmen('rahmen_messing', farbe='#8d6a3a', rost=0.2); rahmen('rahmen_duenn', n=96, b=7, r=9, niete=False)
+rahmen('rahmen_duenn', n=96, b=7, r=9, niete=False)
 knopf('knopf', '#4a5257', rost=0.4); knopf('knopf_messing', '#8f6733', rost=0.15); knopf('knopf_siegel', '#74281f', rost=0.2); knopf('knopf_rune', '#463a68', rost=0.15); knopf('knopf_moos', '#4c5a34', rost=0.2)
-karte('k_gewoehnlich', '#6a7276', rost=0.55); karte('k_selten', '#7d5636', rost=0.4); karte('k_episch', '#5b5f6c', '#7d55c4', rost=0.1); karte('k_legendaer', '#9a7638', '#e6bd66', rost=0.1); karte('k_held', '#a08146', '#8c2a22', rost=0.08); karte('k_turm', '#5c625f', rost=0.35)
+karte('k_gewoehnlich', '#6a7276', rost=0.55); karte('k_selten', '#7d5636', rost=0.4); karte('k_episch', '#5b5f6c', '#7d55c4', rost=0.1); karte('k_legendaer', '#9a7638', '#e6bd66', rost=0.1); karte('k_held', '#a08146', '#8c2a22', rost=0.08)

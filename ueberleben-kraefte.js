@@ -68,7 +68,7 @@ export const RELIKTE = {
   sanduhr:     { name: 'Gesprungene Sanduhr', gut: 'Deine Kraft fließt ein Viertel schneller.', schlecht: 'Zwischen den Wellen gibt es keine Atempause.', wert: 6 },
   hungerstein: { name: 'Hungerstein', gut: 'Gehaltene Furtsteine geben dir die dreifache Kraft.', schlecht: 'Steine in Feindeshand nehmen dir so viel Kraft, wie sonst einer gibt.', wert: 6 },
   leichenkarren:{ name: 'Leichenkarren', gut: 'Je vier eigene Gefallene bringen am Morgen 1 Vorrat, höchstens 10.', schlecht: 'Getreue heilen über Nacht nicht mehr von selbst.', wert: 4, lager: true },
-  soeldner:    { name: 'Söldnerbrief', gut: 'Jede Nacht stehen vier Barbaren an deinen Brücken bereit.', schlecht: 'Das kostet 4 Vorräte je Nacht. Bist du blank, kommen sie mit der ersten Welle – auf der anderen Seite.', wert: 5, lager: true },
+  soeldner:    { name: 'Söldnerbrief', gut: 'Jede Nacht stehen vier Flussräuber an deinen Brücken bereit.', schlecht: 'Das kostet 4 Vorräte je Nacht. Bist du blank, kommen sie mit der ersten Welle – auf der anderen Seite.', wert: 5, lager: true },
   henkersmaske:{ name: 'Henkersmaske', gut: 'Feinde unter einem Sechstel ihres Lebens fallen sofort.', schlecht: 'Deine Truppen unter einem Zehntel auch.', wert: 5 },
   runenstab:   { name: 'Rissiger Runenstab', gut: 'Zauber kosten 1 weniger.', schlecht: 'Gebäude kosten 2 mehr.', wert: 5 },
   atemstein:   { name: 'Atmender Stein', gut: 'Jeder gefallene Feind heilt deinen am schwersten getroffenen Turm um 25.', schlecht: 'Im Lager lässt sich an den Mauern nichts mehr flicken.', wert: 5, lager: true },
@@ -101,7 +101,7 @@ export const BAUTEN = {
   ballista:  { name: 'Ballista', unit: 'feldballista', preis: 26, text: 'Schießt 8,5 Felder weit auf einzelne Ziele, auch auf Flieger.' },
   feuerbecken: { name: 'Feuerbecken', unit: 'feuerbecken', preis: 15, text: 'Leuchtet neun Felder weit in den Nebel. Schützen im Umkreis von fünf Feldern schießen Brandpfeile: 25 % mehr Schaden. Im Regen erlischt es.' },
   lazarett:  { name: 'Feldlazarett', unit: 'lazarett', preis: 22, text: 'Heilt Truppen im Umkreis von fünfeinhalb Feldern, 3 % je Sekunde. Schwer verwundete Getreue ziehen sich dorthin zurück und heilen über Nacht um ein Viertel mehr.' },
-  glocke:    { name: 'Wachtglocke', unit: 'wachtglocke', preis: 20, text: 'Kommt ein Feind über den Fluss, ruft sie zwei Barbaren, bis zu dreimal je Nacht.' },
+  glocke:    { name: 'Wachtglocke', unit: 'wachtglocke', preis: 20, text: 'Kommt ein Feind über den Fluss, ruft sie zwei Flussräuber, bis zu dreimal je Nacht.' },
 };
 export const BAU_IDS = Object.keys(BAUTEN);
 
@@ -112,7 +112,7 @@ export const MERKMALE = {
   riesentoeter:  { name: 'Riesentöter', gut: true, text: '25 % mehr Schaden gegen alles ab 1.500 Leben', an: e => { e.mRiese = 1.25; } },
   unerschuetterlich: { name: 'Unerschütterlich', gut: true, text: 'weder zu betäuben noch zu stoßen', an: e => { e.standhaft = true; e.fest = true; } },
   zaeh:          { name: 'Zäh', gut: true, text: '20 % mehr Leben', an: e => mehrLeben(e, 1.2) },
-  schnitter:     { name: 'Schnitter', gut: true, text: 'jeder gefällte Gegner heilt 6 % seines Lebens', an: e => { e.mErnte = 0.06; } },
+  schnitter:     { name: 'Blutdurstig', gut: true, text: 'jeder gefällte Gegner heilt 6 % seines Lebens', an: e => { e.mErnte = 0.06; } },
   vorkaempfer:   { name: 'Vorkämpfer', gut: true, text: 'Truppen im Umkreis von drei Feldern schlagen 10 % härter', an: e => { e.vorkampf = true; } },
   leichtfuss:    { name: 'Leichtfuß', gut: true, text: 'läuft ein Viertel schneller und schlägt 8 % schneller', an: e => { e.speed *= 1.25; e.atk *= 0.92; } },
   drillmeister:  { name: 'Drillmeister', gut: true, text: 'Truppen seiner Art kommen einen Dienstgrad höher', an: () => {} },
