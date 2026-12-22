@@ -84,7 +84,7 @@ export const UNITS = {
   zitterling:      { hp: 529,  dmg: 117, atk: 2.2, range: 4.5, speed: MEDIUM, r: 0.6, mass: 4, sight: 5, hitsAir: true, proj: 21.6, stunHit: 0.5, first: 0.8 },
   // zerfällt zweimal; jedes Stück, das fällt, schenkt dem Gegner Kraft
   kraftkloss:      { hp: 1569, dmg: 253, atk: 1.1, range: 0.8, speed: SLOW, r: 0.6, mass: 15, sight: 7.5, noKnock: true, targets: 'buildings', bounty: 1, deathSpawn: { unit: 'kraftkloss_m', count: 2 }, first: 0.8 },
-  kraftkloss_m:    { hp: 762,  dmg: 128, atk: 1.1, range: 0.8, speed: MEDIUM, r: 0.5, mass: 10, sight: 7.5, targets: 'buildings', bounty: 0.5, deathSpawn: { unit: 'kraftkloss_k', count: 2 }, first: 0.8 },
+  kraftkloss_m:    { hp: 762,  dmg: 128, atk: 1.1, range: 0.8, speed: MEDIUM, r: 0.5, mass: 10, sight: 7.5, targets: 'buildings', bounty: 0.5, deathSpawn: { unit: 'kraftkloss_k', count: 2 }, first: 0.8, model: 'kraftkloss_mittel' },   // Bild heißt anders: kraftkloss_m.webp ist schon die Teammaske von kraftkloss
   kraftkloss_k:    { hp: 360,  dmg: 64,  atk: 1.1, range: 0.8, speed: FAST, r: 0.4, mass: 5, sight: 7.5, targets: 'buildings', bounty: 0.5, first: 0.8 },
   distelritter:    { hp: 1200, shield: 256, dmg: 266, atk: 1.4, range: 1.2, speed: MEDIUM, r: 0.6, mass: 6, splash: 1.1, noKnock: true, ford: true, charge: { after: 3.0, speed: 2, dmg: 2 }, first: 0.6 },
   sichelwerfer:    { hp: 1280, dmg: 179, atk: 2.4, range: 4.5, speed: MEDIUM, r: 0.6, mass: 4, hitsAir: true, proj: 11, line: { len: 7.0, w: 2.0, back: true }, first: 0.5 },
@@ -196,18 +196,18 @@ Object.assign(UNITS, {
   sturmbruder_r:    rune('sturmbruder', { spear: { min: 3.5, max: 5, dmg: 384, cd: 5, trail: { radius: 1, dur: 3, haste: 1, linger: 0.3, fx: 'wut' } } }),
   dornenkoloss_r:   rune('dornenkoloss', { drain: { every: 6, first: 3.5, r: 6 } }),
 });
-// Belagerung (ueberleben.js): Bauten des Lagers, Karren, Gerät und Belagerer. Gibt es (noch) kein eigenes Bild, nennt model eine vorhandene Figur.
+// Belagerung (ueberleben.js): Bauten des Lagers, Karren, Gerät und Belagerer. Wer kein eigenes Bild hat, borgt sich mit model eine vorhandene Figur.
 Object.assign(UNITS, {
-  palisade:      { building: true, hp: 2400, r: 1.0, model: 'kieselhaufen' },
-  fallgrube:     { building: true, hp: 1, r: 0.9, model: 'erdloch' },
-  feldballista:  { building: true, hp: 1000, dmg: 250, atk: 2.4, range: 8.5, r: 0.7, hitsAir: true, proj: 24, first: 0.8, model: 'kurbelbogen' },
-  feuerbecken:   { building: true, hp: 800, r: 0.6, licht: 9, model: 'kesselturm' },
-  lazarett:      { building: true, hp: 1000, r: 0.9, model: 'raeuberlager' },
-  wachtglocke:   { building: true, hp: 850, r: 0.7, model: 'wolfszwinger' },
-  karren:        { building: true, hp: 1250, r: 0.8, model: 'gewitterkarren' },
+  palisade:      { building: true, hp: 2400, r: 1.0 },
+  fallgrube:     { building: true, hp: 1, r: 0.9 },
+  feldballista:  { building: true, hp: 1000, dmg: 250, atk: 2.4, range: 8.5, r: 0.7, hitsAir: true, proj: 24, first: 0.8, model: 'ballista' },
+  feuerbecken:   { building: true, hp: 800, r: 0.6, licht: 9 },
+  lazarett:      { building: true, hp: 1000, r: 0.9 },
+  wachtglocke:   { building: true, hp: 850, r: 0.7 },
+  karren:        { building: true, hp: 1250, r: 0.8 },
   steinwerfer:   { hp: 950, dmg: 180, atk: 4.5, range: 14, speed: SLOW, r: 0.75, mass: 12, targets: 'buildings', proj: 9, splash: 1.2, first: 1.2, model: 'brockenwerfer' },
-  heerlager:     { building: true, hp: 4000, r: 1.2, model: 'raeuberlager' },
-  brutei:        { building: true, hp: 460, r: 0.5, model: 'glutei' },
+  heerlager:     { building: true, hp: 4000, r: 1.2 },
+  brutei:        { building: true, hp: 460, r: 0.5 },
   b_rammer:      { hp: 5200, dmg: 420, atk: 2.0, range: 0.8, speed: SLOW, r: 0.95, mass: 20, noKnock: true, targets: 'buildings', first: 0.8, model: 'stammlaeufer' },
   b_brut:        { hp: 4300, dmg: 150, atk: 1.2, range: 3.0, speed: SLOW, r: 0.85, mass: 18, noKnock: true, hitsAir: true, proj: 12, splash: 1.3, first: 0.7, model: 'wurzelmutter' },
   b_reiter:      { hp: 4500, dmg: 360, atk: 1.5, range: 1.6, speed: MEDIUM, r: 0.8, mass: 16, noKnock: true, charge: { after: 2.5, speed: 1.8, dmg: 1.8 }, first: 0.5, model: 'hornbulle' },

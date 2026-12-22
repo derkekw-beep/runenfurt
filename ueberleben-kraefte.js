@@ -4,8 +4,8 @@
 // damit der Computer beim Vorausdenken (denken.js) in seiner Kopie dieselben Regeln durchspielt.
 //   g.lager = { p: { kartenId: [kraft] }, r: { relikt: 1 }, z: { berg, links, rechts: zweig }, drill: { einheit: 1 }, … Zähler (siehe lagerDaten) }
 import { CARDS, UNITS } from './cards.js';
-import { W, H, RIVER_BOT, BRIDGES, MAX_KRAFT, KRAFT_RATE, STD_LEVEL, spawnUnit, hurt } from './sim.js';
-import { ruestungVon, waffeVon, RANG } from './taktik.js';
+import { W, H, RIVER_BOT, BRIDGES, MAX_KRAFT, STD_LEVEL, kraftRate, spawnUnit, hurt } from './sim.js';
+import { ruestungVon, waffeVon, RANG, STEIN_KRAFT } from './taktik.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const emit = (g, e) => { if (g.events.length < 400) g.events.push(e); };
@@ -20,10 +20,10 @@ const zauberKarte = id => !!CARDS[id] && CARDS[id].type === 'spell';
 export const POWERS = {
   raserei:   { name: 'Raserei',      rar: 0, text: 'dauerhaft 30 % schneller im Lauf und im Kampf', fits: (c, d) => !d.building && d.dmg > 0, on: (g, e) => { e.hasteT = 1e9; } },
   schild:    { name: 'Schildträger', rar: 0, text: 'ein Schild in Höhe von 35 % des Lebens', fits: (c, d) => !d.shield, on: (g, e) => { e.shield = e.maxShield = Math.round(e.maxHp * 0.35); } },
-  hagel:     { name: 'Schnellfeuer', rar: 0, text: 'Hiebe und Schüsse um 40 % schneller', fits: (c, d) => d.dmg > 0 && !d.kamikaze, on: (g, e) => { e.atk /= 1.4; } },
+  hagel:     { name: 'Schnellfeuer', rar: 0, text: 'Hiebe und Schüsse um die Hälfte schneller', fits: (c, d) => d.dmg > 0 && !d.kamikaze, on: (g, e) => { e.atk /= 1.5; } },
   weitblick: { name: 'Weitblick',    rar: 0, text: 'um 40 % mehr Reichweite', fits: (c, d) => d.range >= 3, on: (g, e) => { e.range *= 1.4; e.sight = Math.max(e.sight || 0, e.range + 1); } },
   spender:   { name: 'Kraftspender', rar: 0, text: 'beim Aufstellen kommt eine Kraft zurück', fits: c => c.cost >= 3, on: (g, e, erste) => { if (erste) kraftDazu(g, 1); } },
-  frosthieb: { name: 'Frosthieb',    rar: 0, text: 'jeder Treffer bremst das Ziel zwei Sekunden lang', fits: (c, d) => d.dmg > 0 && !d.slow && !d.kamikaze, on: (g, e) => { e.frostHit = 2; } },
+  frosthieb: { name: 'Frosthieb',    rar: 0, text: 'jeder Treffer bremst das Ziel drei Sekunden lang', fits: (c, d) => d.dmg > 0 && !d.slow && !d.kamikaze, on: (g, e) => { e.frostHit = 3; } },
   dornen:    { name: 'Dornenpanzer', rar: 0, text: 'wer aus der Nähe zuschlägt, bekommt 40 % des Schadens zurück', fits: (c, d) => d.hp >= 400, on: (g, e) => { e.thorns = 0.4; } },
   mauerschritt: { name: 'Fester Stand', rar: 0, text: 'nimmt in der eigenen Hälfte 25 % weniger Schaden', fits: (c, d) => !d.building && d.hp >= 300, on: (g, e) => { e.stand = true; } },
   dauerbau:  { name: 'Dauerbau',     rar: 0, text: 'steht doppelt so lange', fits: (c, d) => !!d.building && d.life > 0, on: (g, e) => { e.lifeF = (e.lifeF || 1) * 2; } },
@@ -32,16 +32,16 @@ export const POWERS = {
   laehm:     { name: 'Lähmschlag',   rar: 1, text: 'jeder Schuss lähmt das Ziel 0,4 Sekunden', fits: (c, d) => d.proj > 0 && !d.stunHit && !d.building, on: (g, e) => { e.d = { ...e.d, stunHit: 0.4 }; } },
   gefolge:   { name: 'Gefolge',      rar: 1, text: 'drei Skelette ziehen mit', fits: (c, d) => !d.building && !d.air && c.unit !== 'kiesel', on: (g, e, erste) => { if (erste) for (let i = 0; i < 3; i++) spawnUnit(g, 'kiesel', 0, clamp(e.x + (i - 1) * 0.7, 0.4, W - 0.4), e.y + 0.8, e.lvl, { deployT: e.deployT }); } },
   brut:      { name: 'Totenbrut',    rar: 1, text: 'aus jedem Gefallenen steigen zwei Skelette', fits: (c, d) => !d.deathSpawn && !d.building && c.unit !== 'kiesel' && d.hp >= 300, on: (g, e) => { e.d = { ...e.d, deathSpawn: { unit: 'kiesel', count: 2 } }; } },
-  wucht:     { name: 'Wuchtschlag',  rar: 1, text: 'jeder Treffer gilt allem im Umkreis von 1,3 Feldern', fits: (c, d) => !d.splash && d.dmg > 0 && !d.building && !d.line && !d.kamikaze, on: (g, e) => { e.splash = 1.3; } },
+  wucht:     { name: 'Wuchtschlag',  rar: 1, text: 'jeder Treffer gilt allem im Umkreis von 1,6 Feldern', fits: (c, d) => !d.splash && d.dmg > 0 && !d.building && !d.line && !d.kamikaze, on: (g, e) => { e.splash = 1.6; } },
   vampir:    { name: 'Blutsauger',   rar: 1, text: 'ein Viertel des angerichteten Schadens heilt die eigenen Wunden', fits: (c, d) => !d.building && d.dmg > 0 && !d.kamikaze, on: (g, e) => { e.vamp = 0.25; } },
   gift:      { name: 'Giftklinge',   rar: 1, text: 'jeder Treffer vergiftet: drei Sekunden lang Schaden', fits: (c, d) => d.dmg > 0 && !d.kamikaze, on: (g, e) => { e.giftHieb = true; } },
   spreng:    { name: 'Sprengschlag', rar: 1, text: 'jeder dritte Treffer explodiert im Umkreis von zwei Feldern', fits: (c, d) => d.dmg > 0 && !d.building && !d.kamikaze, on: (g, e) => { e.boomC = 0; e.boomN = 3; } },
-  ernte:     { name: 'Seelenernte',  rar: 1, text: 'jeder gefällte Gegner bringt 8 % mehr Schaden (bis 64 %)', fits: (c, d) => d.dmg > 0 && !d.kamikaze, on: (g, e) => { e.reap = 0; } },
-  bombe:     { name: 'Totenladung',  rar: 2, text: 'beim Tod geht eine Bombe hoch: 230 Schaden im Umkreis von drei Feldern', fits: (c, d) => !d.deathDmg && !d.kamikaze, on: (g, e) => { e.d = { ...e.d, deathDmg: { dmg: 230, r: 3, knock: 1.5 } }; } },
+  ernte:     { name: 'Seelenernte',  rar: 1, text: 'jeder gefällte Gegner heilt ein Zehntel des Lebens und bringt 12 % mehr Schaden (bis 72 %)', fits: (c, d) => d.dmg > 0 && !d.kamikaze, on: (g, e) => { e.reap = 0; } },
+  bombe:     { name: 'Totenladung',  rar: 2, text: 'beim Tod geht eine Bombe hoch: 360 Schaden im Umkreis von drei Feldern', fits: (c, d) => !d.deathDmg && !d.kamikaze, on: (g, e) => { e.d = { ...e.d, deathDmg: { dmg: 360, r: 3, knock: 1.5 } }; } },
   berserker: { name: 'Todesmut',     rar: 2, text: 'unter halbem Leben Raserei: 30 % schneller, 40 % mehr Schaden', fits: (c, d) => !d.building && d.dmg > 0 && d.hp >= 500, on: (g, e) => { e.bers = 1; } },
   riese:     { name: 'Riesenwuchs',  rar: 2, text: '60 % mehr Leben und 40 % mehr Schaden', fits: (c, d) => !d.building && d.dmg > 0 && c.cost >= 4, on: (g, e) => { mehrLeben(e, 1.6); e.dmg = Math.round(e.dmg * 1.4); } },
   zwilling:  { name: 'Zwilling',     rar: 2, text: 'jede Figur erscheint doppelt, aber mit zwei Dritteln ihres Lebens', fits: (c, d) => !d.building && c.cost <= 5 && !c.hero, on: (g, e) => { mehrLeben(e, 0.67); mehrLeben(spawnUnit(g, e.type, 0, clamp(e.x + 0.7, 0.4, W - 0.4), e.y, e.lvl, { deployT: e.deployT }), 0.67); } },
-  kette:     { name: 'Kettenblitz',  rar: 2, text: 'jeder Treffer springt mit 40 % der Wucht auf zwei weitere Gegner über', fits: (c, d) => d.dmg > 0 && !d.chain && !d.kamikaze, on: (g, e) => { e.kette = 2; } },
+  kette:     { name: 'Kettenblitz',  rar: 2, text: 'jeder Treffer springt mit 60 % der Wucht auf zwei weitere Gegner über', fits: (c, d) => d.dmg > 0 && !d.chain && !d.kamikaze, on: (g, e) => { e.kette = 2; } },
   wieder:    { name: 'Wiedergeburt', rar: 2, text: 'nach dem ersten Tod Rückkehr mit 40 % Leben', fits: (c, d) => !d.building && d.hp >= 300 && !d.kamikaze, on: (g, e) => { e.revive = true; } },
   wachstum:  { name: 'Wachstum',     rar: 2, text: 'mit jedem gefällten Gegner 7 % mehr Leben und Schaden, bis zu acht Mal', fits: (c, d) => !d.building && d.dmg > 0 && !d.kamikaze, on: (g, e) => { e.grow = 0; } },
   // Zauber: wirken auf den Kreis, den der Zauber beim Ausspielen bekommt (zauber unten)
@@ -58,26 +58,26 @@ export const powerFits = (pid, id) => { const P = POWERS[pid], c = CARDS[id]; re
 // ---- Relikte: verändern den Lauf und haben alle eine Kehrseite ----------------------------------------------------------------------------------
 //   lager: wirkt (auch) zwischen den Nächten – siehe ueberleben.js · wert: Schätzung für den Computer-Spieler (lagerKi)
 export const RELIKTE = {
-  krone:       { name: 'Zerbrochene Krone', gut: 'Jeder achte Gefallene, gleich von welcher Seite, steht für dich auf.', schlecht: 'Deine Heilung wirkt nur halb.', wert: 8 },
+  krone:       { name: 'Zerbrochene Krone', gut: 'Jeder zwölfte Gefallene, gleich von welcher Seite, steht für dich auf.', schlecht: 'Deine Heilung wirkt nur halb.', wert: 7 },
   kerbholz:    { name: 'Kerbholz', gut: 'Hat seit acht Sekunden kein Feind dein Ufer betreten, kosten Karten 1 weniger.', schlecht: 'Dein Kraftvorrat fasst nur acht.', wert: 5 },
-  brandpfeile: { name: 'Brandpfeile', gut: 'Deine Türme setzen ihre Ziele vier Sekunden in Brand.', schlecht: 'Sie schießen ein Viertel langsamer.', wert: 6 },
-  blutschwur:  { name: 'Blutschwur', gut: 'Deine Truppen schlagen ein Viertel härter.', schlecht: 'Sie kommen mit einem Fünftel weniger Leben.', wert: 4 },
+  brandpfeile: { name: 'Brandpfeile', gut: 'Deine Türme setzen ihre Ziele vier Sekunden in Brand.', schlecht: 'Sie schießen ein Zehntel langsamer.', wert: 5 },
+  blutschwur:  { name: 'Blutschwur', gut: 'Deine Truppen schlagen ein Viertel härter.', schlecht: 'Sie kommen mit einem Fünftel weniger Leben.', wert: 5 },
   schuldschein:{ name: 'Schuldschein', gut: 'Sofort 40 Vorräte.', schlecht: 'Vor jeder Nacht fordert der Gläubiger 5 zurück. Kannst du nicht zahlen, bricht er Steine aus dem Bergfried (300 Leben).', wert: 5, lager: true },
-  glocke:      { name: 'Geborstene Glocke', gut: 'Fällt ein Wehrturm oder der Bergfried unter die Hälfte, stehen einmal je Nacht alle Feinde vier Sekunden still.', schlecht: 'Jede Nacht beginnt mit leerer Kraft.', wert: 4 },
-  kette:       { name: 'Brückenkette', gut: 'Die linke Brücke ist versperrt: Feindliche Fußtruppen kommen alle über die rechte.', schlecht: 'Dein rechter Wehrturm nimmt ein Drittel mehr Schaden.', wert: 6 },
-  sanduhr:     { name: 'Gesprungene Sanduhr', gut: 'Deine Kraft fließt ein Viertel schneller.', schlecht: 'Zwischen den Wellen gibt es keine Atempause.', wert: 7 },
-  hungerstein: { name: 'Hungerstein', gut: 'Gehaltene Furtsteine geben dir die dreifache Kraft.', schlecht: 'Steine in Feindeshand entziehen dir Kraft.', wert: 6 },
+  glocke:      { name: 'Geborstene Glocke', gut: 'Sinkt einer deiner Türme unter die Hälfte oder fällt er, stehen alle Feinde fünf Sekunden still. Je Turm einmal in der Nacht.', schlecht: 'Jede Nacht beginnt mit halber Kraft.', wert: 4 },
+  kette:       { name: 'Brückenkette', gut: 'Die linke Brücke ist versperrt: Feindliche Fußtruppen kommen alle über die rechte, und wer den Umweg nimmt, verliert unterwegs jeden vierten Mann.', schlecht: 'Dein rechter Wehrturm nimmt ein Fünftel mehr Schaden.', wert: 6 },
+  sanduhr:     { name: 'Gesprungene Sanduhr', gut: 'Deine Kraft fließt ein Viertel schneller.', schlecht: 'Zwischen den Wellen gibt es keine Atempause.', wert: 6 },
+  hungerstein: { name: 'Hungerstein', gut: 'Gehaltene Furtsteine geben dir die dreifache Kraft.', schlecht: 'Steine in Feindeshand nehmen dir so viel Kraft, wie sonst einer gibt.', wert: 6 },
   leichenkarren:{ name: 'Leichenkarren', gut: 'Je vier eigene Gefallene bringen am Morgen 1 Vorrat, höchstens 10.', schlecht: 'Getreue heilen über Nacht nicht mehr von selbst.', wert: 4, lager: true },
   soeldner:    { name: 'Söldnerbrief', gut: 'Jede Nacht stehen vier Barbaren an deinen Brücken bereit.', schlecht: 'Das kostet 4 Vorräte je Nacht. Bist du blank, kommen sie mit der ersten Welle – auf der anderen Seite.', wert: 5, lager: true },
-  henkersmaske:{ name: 'Henkersmaske', gut: 'Feinde unter einem Achtel ihres Lebens fallen sofort.', schlecht: 'Deine Truppen auch.', wert: 6 },
+  henkersmaske:{ name: 'Henkersmaske', gut: 'Feinde unter einem Sechstel ihres Lebens fallen sofort.', schlecht: 'Deine Truppen unter einem Zehntel auch.', wert: 5 },
   runenstab:   { name: 'Rissiger Runenstab', gut: 'Zauber kosten 1 weniger.', schlecht: 'Gebäude kosten 2 mehr.', wert: 5 },
-  atemstein:   { name: 'Atmender Stein', gut: 'Jeder gefallene Feind heilt deinen am schwersten getroffenen Turm um 25.', schlecht: 'Im Lager lässt sich an den Mauern nichts mehr flicken.', wert: 7, lager: true },
+  atemstein:   { name: 'Atmender Stein', gut: 'Jeder gefallene Feind heilt deinen am schwersten getroffenen Turm um 25.', schlecht: 'Im Lager lässt sich an den Mauern nichts mehr flicken.', wert: 5, lager: true },
   wolfsbanner: { name: 'Wolfsbanner', gut: 'Truppen bis 2 Kraft erscheinen doppelt.', schlecht: 'Karten ab 5 Kraft kosten 1 mehr.', wert: 5 },
-  ahnenwaffen: { name: 'Ahnenwaffen', gut: 'Deine Getreuen schlagen die Hälfte härter.', schlecht: 'Sie ziehen sich nie mehr zurück, auch nicht schwer verwundet.', wert: 5 },
+  ahnenwaffen: { name: 'Ahnenwaffen', gut: 'Deine Getreuen schlagen die Hälfte härter.', schlecht: 'Sie ziehen sich nie mehr zurück, auch nicht schwer verwundet.', wert: 6 },
   kopfgeld:    { name: 'Kopfgeldliste', gut: 'Gefallene Kriegsherren und Belagerer bringen 20 Vorräte mehr.', schlecht: 'Sie haben ein Viertel mehr Leben.', wert: 4, lager: true },
-  wintersplitter:{ name: 'Splitter des Winters', gut: 'Alle Feinde laufen ein Fünftel langsamer.', schlecht: 'Jede Nacht ist Frost: Der Fluss hält niemanden mehr auf.', wert: 4, lager: true },
-  pestfahne:   { name: 'Pestfahne', gut: 'Jeder Treffer deiner Truppen vergiftet.', schlecht: 'Deine Truppen verlieren jede Sekunde selbst 1 % ihres Lebens.', wert: 5 },
-  spiegelscherbe:{ name: 'Spiegelscherbe', gut: 'Die erste Truppenkarte jeder Welle erscheint doppelt.', schlecht: 'Mit jeder Welle verlierst du 2 Kraft.', wert: 6 },
+  wintersplitter:{ name: 'Splitter des Winters', gut: 'Alle Feinde laufen ein Fünftel langsamer.', schlecht: 'Jede Nacht ist Frost: Der Fluss hält niemanden mehr auf.', wert: 6, lager: true },
+  pestfahne:   { name: 'Pestfahne', gut: 'Jeder Treffer deiner Truppen vergiftet.', schlecht: 'Deine Truppen verlieren alle zwei Sekunden selbst 1 % ihres Lebens.', wert: 4 },
+  spiegelscherbe:{ name: 'Spiegelscherbe', gut: 'Die erste Truppenkarte jeder Welle erscheint doppelt.', schlecht: 'Mit jeder Welle verlierst du 2 Kraft.', wert: 5 },
   eidring:     { name: 'Eidring', gut: 'Je lebendem Getreuen schlagen alle deine Truppen 8 % härter.', schlecht: 'Fällt einer von ihnen, bricht der Bergfried um 400 Leben.', wert: 5 },
   bleistiefel: { name: 'Bleistiefel', gut: 'Deine Truppen lassen sich weder betäuben noch stoßen.', schlecht: 'Sie laufen ein Viertel langsamer.', wert: 3 },
   ration:      { name: 'Letzte Ration', gut: 'Getreue heilen über Nacht vollständig.', schlecht: 'Jeder von ihnen verlangt dafür 2 Vorräte je Nacht.', wert: 4, lager: true },
@@ -96,11 +96,11 @@ export const ZWEIGE = {
 // ---- Bauten: vier Plätze in der eigenen Hälfte, zwei an den Brücken, zwei dahinter --------------------------------------------------------------------
 export const PLAETZE = [{ x: BRIDGES[0], y: 19.4, name: 'Linke Brücke' }, { x: BRIDGES[1], y: 19.4, name: 'Rechte Brücke' }, { x: 6.6, y: 22.4, name: 'Links dahinter' }, { x: 11.4, y: 22.4, name: 'Rechts dahinter' }];
 export const BAUTEN = {
-  palisade:  { name: 'Palisade', unit: 'palisade', preis: 14, text: 'Hält auf. 2400 Leben, sonst nichts.' },
-  fallgrube: { name: 'Fallgrube', unit: 'fallgrube', preis: 11, text: 'Unsichtbar. Einmal je Nacht stürzen Fußtruppen im Umkreis von zwei Feldern hinein: 420 Schaden, zweieinhalb Sekunden gefangen.' },
+  palisade:  { name: 'Palisade', unit: 'palisade', preis: 14, text: 'Hält auf. 2.400 Leben, sonst nichts.' },
+  fallgrube: { name: 'Fallgrube', unit: 'fallgrube', preis: 11, text: 'Unsichtbar. Einmal je Nacht stürzen Fußtruppen im Umkreis von zwei Feldern hinein: 560 Schaden, drei Sekunden gefangen.' },
   ballista:  { name: 'Ballista', unit: 'feldballista', preis: 26, text: 'Schießt 8,5 Felder weit auf einzelne Ziele, auch auf Flieger.' },
-  feuerbecken: { name: 'Feuerbecken', unit: 'feuerbecken', preis: 15, text: 'Leuchtet neun Felder weit in den Nebel. Schützen im Umkreis von vier Feldern schießen Brandpfeile: 20 % mehr Schaden. Im Regen erlischt es.' },
-  lazarett:  { name: 'Feldlazarett', unit: 'lazarett', preis: 22, text: 'Heilt Truppen im Umkreis von viereinhalb Feldern, 3 % je Sekunde. Getreue heilen über Nacht um ein Viertel mehr.' },
+  feuerbecken: { name: 'Feuerbecken', unit: 'feuerbecken', preis: 15, text: 'Leuchtet neun Felder weit in den Nebel. Schützen im Umkreis von fünf Feldern schießen Brandpfeile: 25 % mehr Schaden. Im Regen erlischt es.' },
+  lazarett:  { name: 'Feldlazarett', unit: 'lazarett', preis: 22, text: 'Heilt Truppen im Umkreis von fünfeinhalb Feldern, 3 % je Sekunde. Schwer verwundete Getreue ziehen sich dorthin zurück und heilen über Nacht um ein Viertel mehr.' },
   glocke:    { name: 'Wachtglocke', unit: 'wachtglocke', preis: 20, text: 'Kommt ein Feind über den Fluss, ruft sie zwei Barbaren, bis zu dreimal je Nacht.' },
 };
 export const BAU_IDS = Object.keys(BAUTEN);
@@ -109,7 +109,7 @@ export const BAU_IDS = Object.keys(BAUTEN);
 //   an(e): wirkt beim Aufstellen; Feld m… wertet treffer aus
 export const MERKMALE = {
   drachentoeter: { name: 'Drachentöter', gut: true, text: '35 % mehr Schaden gegen Flieger', an: e => { e.mLuft = 1.35; } },
-  riesentoeter:  { name: 'Riesentöter', gut: true, text: '25 % mehr Schaden gegen alles ab 1500 Leben', an: e => { e.mRiese = 1.25; } },
+  riesentoeter:  { name: 'Riesentöter', gut: true, text: '25 % mehr Schaden gegen alles ab 1.500 Leben', an: e => { e.mRiese = 1.25; } },
   unerschuetterlich: { name: 'Unerschütterlich', gut: true, text: 'weder zu betäuben noch zu stoßen', an: e => { e.standhaft = true; e.fest = true; } },
   zaeh:          { name: 'Zäh', gut: true, text: '20 % mehr Leben', an: e => mehrLeben(e, 1.2) },
   schnitter:     { name: 'Schnitter', gut: true, text: 'jeder gefällte Gegner heilt 6 % seines Lebens', an: e => { e.mErnte = 0.06; } },
@@ -138,7 +138,7 @@ export const EIGENSCHAFTEN = {
   dornen:   { name: 'Stachelpanzer', text: 'Wer aus der Nähe zuschlägt, bekommt ein Viertel zurück.', rat: 'Abstand halten', an: e => { e.thorns = 0.25; } },
   leichen:  { name: 'Leichenfresser', text: 'Fällt jemand im Umkreis von fünf Feldern, heilt er 4 % seines Lebens.', rat: 'Nichts verheizen', an: e => { e.eFrisst = 0.04; } },
   eisern:   { name: 'Unaufhaltsam', text: 'Weder zu betäuben, einzufrieren, zu stoßen noch zu bremsen.', rat: 'Nicht auf Kontrolle setzen', an: e => { e.standhaft = true; e.fest = true; e.eEisern = true; } },
-  rufer:    { name: 'Rufer', text: 'Ruft alle elf Sekunden drei aus seinem Volk.', rat: 'Schnell sein', an: e => { e.eRuf = 9; } },
+  rufer:    { name: 'Rufer', text: 'Ruft alle elf Sekunden ein paar Leute aus seinem Volk.', rat: 'Schnell sein', an: e => { e.eRuf = 9; } },
   erdstoss: { name: 'Erdstoß', text: 'Schlägt alle neun Sekunden angekündigt auf den Boden: Schaden und Betäubung ringsum.', rat: 'Räumen, wenn er ausholt', an: e => { e.eStoss = 7; } },
   eishauch: { name: 'Eishauch', text: 'Alles im Umkreis von drei Feldern ist gebremst.', rat: 'Schützen', an: e => { e.eEis = true; } },
   rache:    { name: 'Blutrache', text: 'Fällt er, geraten seine Leute acht Sekunden in Raserei.', rat: 'Ihn zuletzt', an: e => { e.eRache = true; } },
@@ -148,7 +148,7 @@ export const EIGENSCHAFTEN = {
 export const EIGEN_IDS = Object.keys(EIGENSCHAFTEN);
 
 // ---- Haken --------------------------------------------------------------------------------------------------------------------------------------------
-export const lagerDaten = o => ({ p: {}, r: {}, z: {}, drill: {}, treu: 0, tote: [], eigene: 0, feinde: 0, seelen: 0, ruhe: 0, puls: 0, welle: 0, scherbe: -1, geklingelt: 0, glockeT: 0, glockeN: 0, gelaeutet: false, spaeter: [], ketteAn: false, fx: 0, ...o });
+export const lagerDaten = o => ({ p: {}, r: {}, z: {}, drill: {}, treu: 0, tote: [], eigene: 0, feinde: 0, seelen: 0, ruhe: 0, puls: 0, welle: 0, scherbe: -1, geklingelt: 0, glockeT: 0, glockeN: 0, klang: null, klangDa: null, spaeter: [], ketteAn: false, fx: 0, ...o });
 const istTot = r => r === 'knochen' || r === 'geist';
 const gift = (g, e, dmg, seite, sek = 3) => { e.psnT = Math.max(e.psnT || 0, sek); e.psnDmg = Math.max(e.psnDmg || 0, dmg); e.psnBy = seite; };
 
@@ -158,8 +158,8 @@ function geboren(g, e) {
   if (e.kind === 'tower') {
     const z = L.z[e.main ? 'berg' : e.lane === 0 ? 'links' : 'rechts'];
     if (z && ZWEIGE[z[0]]) ZWEIGE[z[0]].on(e, z[1] || 1);
-    if (r.brandpfeile) { e.brand = 4; e.atk *= 1.25; }
-    if (r.kette && e.lane === 1) e.nimmt = 1.33;
+    if (r.brandpfeile) { e.brand = 4; e.atk *= 1.1; }
+    if (r.kette && e.lane === 1) e.nimmt = 1.2;
     return;
   }
   if (e.kind === 'unit') {
@@ -192,23 +192,23 @@ function treffer(g, s, e, amt, seite) {
     if (s.kind === 'unit') {
       if (r.eidring && L.treu) amt *= 1 + 0.08 * L.treu;
       if (s.getreu && r.ahnenwaffen) amt *= 1.5;
-      if (s.glut) amt *= 1.2;
+      if (s.glut) amt *= 1.25;
       if (s.angefuehrt) amt *= 1.1;
       if (s.mLuft && e.air) amt *= s.mLuft;
       if (s.mRiese && e.maxHp >= 1500) amt *= s.mRiese;
       if (s.mToten && istTot(e.ruestung ??= ruestungVon(e.type))) amt *= s.mToten;
       if (s.vamp && s.hp > 0 && s.hp < s.maxHp) { s.hp = Math.min(s.maxHp, s.hp + Math.round(amt * s.vamp * g.heilF)); if (++L.fx % 3 === 0) emit(g, { t: 'heal', x: s.x, y: s.y }); }
     }
-    if (s.reap) amt *= 1 + Math.min(0.64, s.reap * 0.08);
+    if (s.reap) amt *= 1 + Math.min(0.72, s.reap * 0.12);
     if (e.kind === 'unit') {
       if (s.frostHit && !e.eEisern) e.slowT = Math.max(e.slowT, s.frostHit);
-      if (s.giftHieb) gift(g, e, Math.round(s.dmg * (s.karte && (L.p[s.karte] || []).includes('gift') ? 0.22 : 0.12)), 0);
+      if (s.giftHieb) gift(g, e, Math.round(s.dmg * (s.karte && (L.p[s.karte] || []).includes('gift') ? 0.36 : 0.16)), 0);
     }
     if (s.boomN && ++s.boomC >= s.boomN) { s.boomC = 0; g.zones.push({ blast: { dmg: Math.round(amt * 0.8), slow: 0, tf: 0.5 }, side: 0, x: e.x, y: e.y, r: 2, delay: 0.01, dur: 0, done: false }); }
     if (s.kette && !L.ketteAn) {
       L.ketteAn = true;
       const mehr = g.ents.filter(o => o !== e && o.side === 1 && o.kind !== 'tower' && o.hp > 0 && !o.hidden && nah(o, e) <= 3.5).sort((a, b) => nah(a, e) - nah(b, e)).slice(0, s.kette);
-      if (mehr.length) { emit(g, { t: 'chain', side: 0, x: e.x, y: e.y, air: e.air, hits: mehr.map(o => ({ x: o.x, y: o.y, air: o.air })) }); for (const o of mehr) hurt(g, o, Math.round(amt * 0.4), 0); }
+      if (mehr.length) { emit(g, { t: 'chain', side: 0, x: e.x, y: e.y, air: e.air, hits: mehr.map(o => ({ x: o.x, y: o.y, air: o.air })) }); for (const o of mehr) hurt(g, o, Math.round(amt * 0.6), 0); }
       L.ketteAn = false;
     }
     if (e.beschirmt) amt *= 0.7;
@@ -236,12 +236,12 @@ function gefallen(g, e) {
     if (e.side === 0) { if (!e.ausTod) L.eigene++; if (e.getreu) { const k = e.lastBy ? g.byId.get(e.lastBy) : null; L.tote.push({ nr: e.getreu, von: k ? k.type : '', name: k ? k.fuehrerName || '' : '', t: Math.round(g.time) }); L.treu = Math.max(0, L.treu - 1); emit(g, { t: 'getreufall', x: e.x, y: e.y, nr: e.getreu }); if (r.eidring) { const b = g.ents.find(o => o.main && o.side === 0); if (b && b.hp > 0) hurt(g, b, 400, 1); } } L.asche = L.asche || []; L.asche.push([e.x, e.y, g.time]); if (L.asche.length > 10) L.asche.shift(); }
     else L.feinde++;
     for (const o of g.ents) if (o.eFrisst && o.hp > 0 && o !== e && nah(o, e) <= 5) { o.hp = Math.min(o.maxHp, o.hp + Math.round(o.maxHp * o.eFrisst)); emit(g, { t: 'heal', x: o.x, y: o.y }); }
-    if (r.krone && !e.fuehrer && !UNITS[e.type].building && ++L.seelen >= 8) { L.seelen = 0; const k = spawnUnit(g, e.type, 0, e.x, e.y > 15 && e.y < 17 ? 17.4 : e.y, e.lvl, { deployT: 0.9, wieder: true }); emit(g, { t: 'rise', side: 0, x: k.x, y: k.y }); }
+    if (r.krone && !e.fuehrer && !UNITS[e.type].building && ++L.seelen >= 12) { L.seelen = 0; const k = spawnUnit(g, e.type, 0, e.x, e.y > 15 && e.y < 17 ? 17.4 : e.y, e.lvl, { deployT: 0.9, wieder: true }); emit(g, { t: 'rise', side: 0, x: k.x, y: k.y }); }
   }
   if (e.side === 1) {
     const k = e.lastBy ? g.byId.get(e.lastBy) : null;
     if (k && k.side === 0 && k.hp > 0) {
-      if (k.reap !== undefined) k.reap++;
+      if (k.reap !== undefined) { k.reap++; k.hp = Math.min(k.maxHp, k.hp + Math.round(k.maxHp * 0.1 * g.heilF)); }
       if (k.grow !== undefined && k.grow < 8) { k.grow++; const d = Math.round(k.maxHp * 0.07); k.maxHp += d; k.hp += d; k.dmg = Math.round(k.dmg * 1.07); emit(g, { t: 'grow', x: k.x, y: k.y }); }
       if (k.mErnte) { k.hp = Math.min(k.maxHp, k.hp + Math.round(k.maxHp * k.mErnte * g.heilF)); }
       if (k.getreu && e.kind === 'unit') { if (e.air) k.nLuft = (k.nLuft || 0) + 1; if (e.maxHp >= 1500) k.nRiese = (k.nRiese || 0) + 1; }
@@ -289,8 +289,8 @@ export function kosten(g, seite, id, v) {
 function takt(g, dt) {
   const L = g.lager, r = L.r;
   if (L.spaeter.length) spaeter(g, L);
-  // Hungerstein: gehaltene Steine geben das Dreifache, verlorene zehren
-  if (r.hungerstein && g.takt) for (const q of g.takt.steine) if (q.seite === 0) kraftDazu(g, KRAFT_RATE * 0.24 * dt); else if (q.seite === 1) kraftDazu(g, -KRAFT_RATE * 0.2 * dt);
+  // Hungerstein: gehaltene Steine geben das Dreifache, verlorene nehmen, was sonst einer gibt
+  if (r.hungerstein && g.takt) { const fluss = kraftRate(g) * g.sides[0].kraftMult * STEIN_KRAFT * dt; for (const q of g.takt.steine) if (q.seite === 0) kraftDazu(g, 2 * fluss); else if (q.seite === 1) kraftDazu(g, -fluss); }
   L.puls += dt; const schlag = L.puls >= 0.5; if (!schlag) return;
   L.puls -= 0.5; L.halb = !L.halb; const voll = L.halb;   // zweimal je Sekunde nachsehen, einmal je Sekunde zählen
   let drueben = false; const becken = [], fahnen = [], herren = [], laz = [];
@@ -304,21 +304,21 @@ function takt(g, dt) {
   for (const e of [...g.ents]) {
     if (e.hp <= 0 || e.stub) continue;
     const eigen = e.side === 0;
+    if (e.eBlut) { if (e.lastHp === undefined || e.hp < e.lastHp - 1) e.ruhT = 0; else e.ruhT = (e.ruhT || 0) + 0.5; if (e.ruhT >= 3 && voll && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * e.eBlut)); emit(g, { t: 'heal', x: e.x, y: e.y }); } e.lastHp = e.hp; }   // auch der Mauerbrecher, der ein Bau ist
     if (e.kind === 'unit') {
       if (eigen) {
-        e.glut = becken.length > 0 && e.range >= 3 && becken.some(b => nah(b, e) <= 4);
+        e.glut = becken.length > 0 && e.range >= 3 && becken.some(b => nah(b, e) <= 5);
         e.angefuehrt = fahnen.length > 0 && fahnen.some(b => b !== e && nah(b, e) <= 3);
         if (e.getreu) { const flieht = !e.trotz && !r.ahnenwaffen; e.rueckzug = flieht && (e.rueckzug ? e.hp < e.maxHp * 0.5 : e.hp < e.maxHp * 0.26); }
-        if (r.henkersmaske && e.hp < e.maxHp * 0.125 && !e.clone) { hurt(g, e, e.hp + e.shield + 1, 1); continue; }
+        if (r.henkersmaske && e.hp < e.maxHp * 0.1 && !e.clone) { hurt(g, e, e.hp + e.shield + 1, 1); continue; }
         if (voll) {
-          if (laz.length && e.hp < e.maxHp && laz.some(b => nah(b, e) <= 4.5)) { e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * 0.03 * g.heilF)); emit(g, { t: 'heal', x: e.x, y: e.y }); }
-          if (r.pestfahne && !e.clone && !(e.maxHp <= 1)) hurt(g, e, Math.max(1, Math.round(e.maxHp * 0.01)), 1);
+          if (laz.length && e.hp < e.maxHp && laz.some(b => nah(b, e) <= 5.5)) { e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * 0.03 * g.heilF)); emit(g, { t: 'heal', x: e.x, y: e.y }); }
+          if (r.pestfahne && Math.floor(g.time) % 2 === 0 && !e.clone && !(e.maxHp <= 1)) hurt(g, e, Math.max(1, Math.round(e.maxHp * 0.01)), 1);
         }
       } else {
         e.beschirmt = herren.length > 0 && herren.some(h => h !== e && nah(h, e) <= 4);
-        if (r.henkersmaske && e.hp < e.maxHp * 0.125 && !e.fuehrer) { hurt(g, e, e.hp + e.shield + 1, 0); continue; }
+        if (r.henkersmaske && e.hp < e.maxHp / 6 && !e.fuehrer) { hurt(g, e, e.hp + e.shield + 1, 0); continue; }
         if (e.eTarn && e.y > RIVER_BOT) { e.eTarn = false; e.cloakT = 0; }
-        if (e.eBlut) { if (e.lastHp === undefined || e.hp < e.lastHp - 1) e.ruhT = 0; else e.ruhT = (e.ruhT || 0) + 0.5; if (e.ruhT >= 3 && voll && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * e.eBlut)); emit(g, { t: 'heal', x: e.x, y: e.y }); } e.lastHp = e.hp; }
         if (e.eEis) for (const o of g.ents) if (o.side === 0 && o.hp > 0 && o.kind !== 'tower' && nah(o, e) <= 3 + o.r) o.slowT = Math.max(o.slowT, 0.9);
         if (e.eEisern) { e.slowT = 0; e.snareT = 0; e.rootT = 0; }
       }
@@ -330,7 +330,7 @@ function takt(g, dt) {
       const drin = g.ents.filter(o => o.side === 1 && o.kind === 'unit' && o.hp > 0 && !o.air && !(o.deployT > 0) && nah(o, e) <= 2);
       if (drin.length >= 3 || drin.some(o => o.maxHp >= 1200 || o.fuehrer)) {
         e.hp = 0; g.byId.delete(e.id); emit(g, { t: 'falle', x: e.x, y: e.y, r: 2 }); emit(g, { t: 'burst', x: e.x, y: e.y, r: 2, side: 0 }); L.falleZu = true;
-        for (const o of drin) { if (!o.standhaft) { o.stunT = Math.max(o.stunT, 2.5); o.inRange = false; o.runT = 0; o.charging = false; } hurt(g, o, 420, 0); }
+        for (const o of drin) { if (!o.standhaft) { o.stunT = Math.max(o.stunT, 3); o.inRange = false; o.runT = 0; o.charging = false; } hurt(g, o, 560, 0); }
       }
     } else if (eigen && e.type === 'wachtglocke' && drueben && L.glockeN < 3 && L.glockeT <= 0) {
       L.glockeN++; L.glockeT = 14; const f = g.ents.filter(o => o.side === 1 && o.kind === 'unit' && o.hp > 0 && o.y > RIVER_BOT - 0.2).sort((a, b) => b.y - a.y)[0], x = f && f.x > W / 2 ? BRIDGES[1] : BRIDGES[0];
@@ -339,11 +339,16 @@ function takt(g, dt) {
     }
   }
   if (g.ents.some(e => e.hp <= 0 && e.type === 'fallgrube')) g.ents = g.ents.filter(e => !(e.hp <= 0 && e.type === 'fallgrube'));
-  // Geborstene Glocke: einmal je Nacht, wenn es eng wird
-  if (r.glocke && !L.gelaeutet) {
-    const b = g.ents.find(e => e.main && e.side === 0), wehr = g.ents.filter(e => e.kind === 'tower' && e.side === 0 && !e.main && e.hp > 0).length;
-    if (L.wehr === undefined) L.wehr = wehr;
-    if ((b && b.hp < b.maxHp / 2 && b.hp < (L.berg0 ?? Infinity) - 1) || wehr < L.wehr) { L.gelaeutet = true; for (const e of g.ents) if (e.side === 1 && e.kind === 'unit' && e.hp > 0 && !e.standhaft) { e.stunT = Math.max(e.stunT, 4); e.inRange = false; } emit(g, { t: 'glocke', x: b ? b.x : 9, y: b ? b.y : 29, gross: true }); }
+  // Geborstene Glocke: Jeder Turm läutet sie einmal, wenn er in dieser Nacht unter die Hälfte sinkt oder fällt
+  if (r.glocke) {
+    const da = g.ents.filter(e => e.kind === 'tower' && e.side === 0 && !e.stub && e.hp > 0), eng = da.filter(e => e.hp < e.maxHp / 2).map(e => e.id);
+    if (!L.klang) { L.klang = eng; L.klangDa = da.map(e => e.id); }   // wer schon angeschlagen in die Nacht geht, läutet erst im Fallen
+    const neu = [...eng.filter(id => !L.klang.includes(id)), ...L.klangDa.filter(id => !da.some(e => e.id === id))];
+    if (neu.length) {
+      L.klang.push(...neu); L.klangDa = L.klangDa.filter(id => !neu.includes(id)); const b = da.find(e => e.main);
+      for (const e of g.ents) if (e.side === 1 && e.kind === 'unit' && e.hp > 0 && !e.standhaft) { e.stunT = Math.max(e.stunT, 5); e.inRange = false; }
+      emit(g, { t: 'glocke', x: b ? b.x : 9, y: b ? b.y : 29, gross: true });
+    }
   }
   // Erdstoß und Rufer brauchen Ankündigung und Verstärkung: das besorgt die Regie (ueberleben-nacht.js)
 }

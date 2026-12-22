@@ -476,7 +476,7 @@ def lappen(breite, laenge, falten=3, tiefe=.03, zipfel=.12, saat=0, nu=18, nv=12
     return n.verdickt(dicke)
 
 
-# ---- Moorschleim (kraftkloss, kraftkloss_m, kraftkloss_k)
+# ---- Moorschleim (kraftkloss, kraftkloss_mittel, kraftkloss_k)
 def schleimhaut(farbe='#4a4c22', hell='#7f7c3a', dunkel='#191a0c', dicht=.80):
     """Zäher, trüber Moorschleim: nass, zum Rand hin dicht, mit Schlieren und Blasen; Eingeschlossenes schimmert durch."""
     b = S.Bau('schleim')

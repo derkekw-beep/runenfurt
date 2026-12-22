@@ -7,7 +7,7 @@
 // Die KI liest nie Hand, Nachziehkarte, Stapel oder Kraft des Gegners; ihr Gedächtnis liegt in ai.mem.
 import { CARDS, UNITS, RUNES, TOWER_SPELL_FACTOR } from './cards.js';
 import { W, H, RIVER_TOP, RIVER_BOT, POCKET, MAX_KRAFT, KRAFT_RATE, playCard, clampDeploy, cardCost, rnd, kraftRate, timeLeft, abilities, useAbility, gibBefehl, mainTower } from './sim.js';
-import { befehlLohnt } from './taktik.js';
+import { befehlLohnt, NACHLASS } from './taktik.js';
 import { startThought, advanceThought, bestOf } from './denken.js';
 
 // think: Sekunden zwischen zwei Überlegungen · react: Reaktionszeit auf Neues · minAttack: Kraft für einen Angriff aus der Ruhe
@@ -178,7 +178,7 @@ function observe(g, side, ai, live) {
   }
   if (g.nextId !== m.lastId) {
     const E = g.ents;
-    let counts = null, sx = 0, sy = 0, n = 0, hero = '', heroesOut = 0, eilig = false;   // eilig: sofort kampfbereit, also aus dem Hinterhalt und drei Kraft billiger
+    let counts = null, sx = 0, sy = 0, n = 0, hero = '', heroesOut = 0, eilig = false;   // eilig: sofort kampfbereit, also aus dem Hinterhalt und billiger
     for (let i = E.length - 1; i >= 0 && E[i].id >= m.lastId; i--) {
       const e = E[i];
       if (e.side === side || e.kind === 'tower' || !e.karte || g.lager) continue; // nur Ausgespieltes (Nachwuchs und Gerufene gehören zu keiner Karte; Belagerer spielen keine)
@@ -190,7 +190,7 @@ function observe(g, side, ai, live) {
     if (n) {
       for (const e of E) if (e.side !== side && e.cardId) heroesOut++;
       const id = hero || cardOfGroup(counts);
-      if (id) { notePlay(g, m, id, sx / n, sy / n, hero ? heroesOut - 1 : heroesOut, eilig ? 3 : 0); played = true; }
+      if (id) { notePlay(g, m, id, sx / n, sy / n, hero ? heroesOut - 1 : heroesOut, eilig ? NACHLASS : 0); played = true; }
     }
     m.q.push(g.time, g.nextId);
     m.lastId = g.nextId;

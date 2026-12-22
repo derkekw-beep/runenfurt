@@ -37,7 +37,7 @@ export function createFeldzugUi(ctx) {
 
   // Lagebesprechung vor einem Einsatz
   function lage(m) {
-    const f = feld(), bits = f.st[m.id] || 0, d = el('div', 'fzLage'), A = F.aufstellung(m, P.towerLevel(ctx.profile()), P.startLevel), lvl = A.levels.lvl, mein = P.towerLevel(ctx.profile());
+    const f = feld(), bits = f.st[m.id] || 0, d = el('div', 'fzLage'), A = F.aufstellung(m, P.towerLevel(ctx.profile())), lvl = A.levels.lvl, mein = P.towerLevel(ctx.profile());
     d.append(el('div', 'fzBild', `<h3>${m.name}</h3>`)); d.firstChild.style.backgroundImage = `url(./ui/orte/${String(m.ort + 1).padStart(2, '0')}.webp)`;
     d.append(el('p', 'fzText', m.text));
     const zeig = m.boss ? [m.boss.unit] : [], feind = el('div', 'fzFeind', `${m.feldherr ? `<span class="fh ${m.feldherr}"></span>` : ''}<span><small>Gegner</small><b>${m.gegner}</b><small>${m.feldherr ? `folgt dem Banner von ${TK.FELDHERREN[m.feldherr].name}, ` : ''}Stufe ${lvl}${lvl > mein + 1 ? ', deutlich über deiner' : ''}</small></span>`); void zeig;

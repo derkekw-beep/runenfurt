@@ -45,10 +45,21 @@ const tRow = (row, lvl) => { const l = Math.max(1, Math.round(lvl || STD_LEVEL))
 export const towerMult = (lvl, main) => tRow(main ? T_HP_MAIN : T_HP, lvl);   // Leben
 export const towerDmg = lvl => tRow(T_DMG, lvl);                                // Schaden
 
+// Was Figuren erst unterwegs bekommen (Schub, Dienstgrad, Kräfte der Belagerung …), steht von Anfang an leer in jeder: Haben alle dieselbe Form,
+// rechnet der Browser rund doppelt so schnell. Ein neues Feld hier einzutragen ist nur für das Tempo gut, nie für die Regeln nötig.
+const LEER = Object.fromEntries(('rt rampIdle xp beschirmt maxHp0 rank cardId pack karte dmg0 waffe schritt0 marschiert glut angefuehrt lane lastBy siege ruestung wert '
+  + 'aufgabe marsch ownerId platzNr wieder ruferId fuehrerName getreu platz rueckzug stub imNebel eis rauschT fest ausTod fuehrer flach formId formGroup '
+  + 'boss eisN nRiese giftHieb mErnte kette bolzen nLuft mLuft nimmt bers mRiese sight landed brand segenT vorkampf posten curseWait curseHit1 first '
+  + 'standhaft abilityUsed vamp revive trotz brennT brennD psnT lifeF karren cloakSlow vorn psnDmg psnBy mToten grow digT digAll digFrom digFx gustT gustF '
+  + 'thorns veiled veilT reap eierN wehrT stand gerufen tauntId tauntT boomC boomN frostHit castT castA regen chainLast chainN hp0 pan spearT ePanzer '
+  + 'called formMode formT drainT eRuf reifT morphed eRache shotN eRunen venom reborn trailT keep eHerr revived eHetzt eStoss air0 speed0 eFrisst hopN '
+  + 'pulseCd trailN barraged eEis ghost netT spinT spinA home onFoot awayT dropped dropNow cagedBy leechN leechT captive cageT pulseN pulseT pulseA lord '
+  + 'sturmT eEisern eBlut eTarn lastHp ruhT spent fly').split(' ').map(k => [k, undefined]));
 function spawn(g, type, side, x, y, extra, lvl = STD_LEVEL) {
   const d = UNITS[type];
   const m = d.tower ? towerMult(lvl, !!d.main) : cardMult(lvl), md = d.tower ? towerDmg(lvl) : m;
   const e = {
+    ...LEER, psx: 0, psy: 0, psn: 0, av: 0,
     id: g.nextId++, type, model: d.model || type, d, side, x, y, ox: x, oy: y,
     kind: d.tower ? 'tower' : d.building ? 'building' : 'unit',
     rune: !!d.rune, hero: !!d.hero,
@@ -132,7 +143,7 @@ export function createGame({ decks, levels, seed = 1, duration = 180, overtime =
     sudden: !!rules.sudden, kraftFixed: rules.kraftFixed || 0, kraftPlan: Array.isArray(rules.kraftPlan) && rules.kraftPlan.length ? rules.kraftPlan : null, rageAll: !!rules.rage,
     rifts: !!rules.ohneTuerme,
     seed: seed >>> 0, time: 0, duration, overtime, phase: 'main', over: false, winner: null,
-    linie: rules.linie ? { voll: [false, false] } : null, wetter: rules.wetter || '', haken: rules.haken || null, lager: rules.lager || null, heilF: rules.heilF || 1,
+    linie: rules.linie ? { voll: [false, false], ausfall: [false, false], laz: null } : null, wetter: rules.wetter || '', haken: rules.haken || null, lager: rules.lager || null, heilF: rules.heilF || 1,
     ents: [], projs: [], zones: [], events: [], dead: [], byId: new Map(), nextId: 1, sides: [], banners: [], whirls: [], arcs: [], gusts: [], nextGroup: 1,
   };
   for (let s = 0; s < 2; s++) {
@@ -628,7 +639,7 @@ function processDeaths(g) {
     if (g.over) continue;
     if (g.haken && g.haken.gefallen) g.haken.gefallen(g, e);
     if (g.wetter === 'blutmond' && e.kind === 'unit' && !e.clone && !e.wieder && !e.spent && !e.fuehrer && !d.deathSpawn && !(e.curseT > 0)) { // steht einmal wieder auf
-      const k = spawn(g, e.type, e.side, e.x, UNITS[e.type].air ? e.y : offRiver(e.y), { deployT: 1.3, wieder: true, ...(e.aufgabe ? { aufgabe: e.aufgabe, targets: e.targets } : {}) }, e.lvl);
+      const k = spawn(g, e.type, e.side, e.x, UNITS[e.type].air ? e.y : offRiver(e.y), { deployT: 1.3, wieder: true, ...(e.aufgabe ? { aufgabe: e.aufgabe, targets: e.targets, ...(e.posten ? { posten: e.posten } : {}) } : {}) }, e.lvl);
       k.hp = Math.max(1, Math.round(k.maxHp * BLUTMOND_HP)); k.shield = 0; emit(g, { t: 'rise', side: e.side, x: k.x, y: k.y });
     }
     evoDeath(EVO_API, g, e);
@@ -946,7 +957,7 @@ function auftrag(g, u) {
   const wo = u.aufgabe; u.marsch = null;
   let best, bd = wo === 'schuetze' ? (u.d.sight || SIGHT) + 2.5 : Infinity;
   if (wo === 'pluendern' || wo === 'schuetze') { for (const e of g.ents) { if (e.kind !== 'building' || !canHit(u, e)) continue; const d = dist(u, e); if (d < bd) { bd = d; best = e; } } return best; }
-  if (wo === 'wache') { for (const e of g.ents) { if (!canHit(u, e) || Math.hypot(e.x - u.posten[0], e.y - u.posten[1]) > 7) continue; const d = dist(u, e); if (d < bd) { bd = d; best = e; } } u.marsch = u.posten; return best; }
+  if (wo === 'wache') { if (!u.posten) return undefined; for (const e of g.ents) { if (!canHit(u, e) || Math.hypot(e.x - u.posten[0], e.y - u.posten[1]) > 7) continue; const d = dist(u, e); if (d < bd) { bd = d; best = e; } } u.marsch = u.posten; return best; }
   if (wo === 'abzug') { u.marsch = [u.x < W / 2 ? BRIDGES[0] : BRIDGES[1], u.side === 1 ? 0.6 : H - 0.6]; return null; }
   if (wo === 'geraet') { // Belagerungsgerät geht am eigenen Ufer in Stellung und beschießt von dort erst Bauten, dann Mauern
     const vorn = u.side === 1 ? 12.4 : H - 12.4; if ((u.side === 1 ? u.y < vorn - 0.3 : u.y > vorn + 0.3) && !u.inRange) { u.marsch = [u.x, vorn]; return null; }
@@ -962,16 +973,18 @@ function auftrag(g, u) {
 }
 // Linie halten (g.linie): Weiter als bis auf die Brücke geht keine eigene Truppe vor – ein Ziel zählt nur, wenn sie es von dort erreicht.
 // Reserve am Bergfried (platz 2) lässt sich nicht weglocken; wer sich schwer verwundet zurückzieht, wehrt sich nur noch.
-export const LINIE_VOR = 16.2, LINIE_WEIT = 9;
+export const LINIE_VOR = 16.2, LINIE_WEIT = 9, AUSFALL_AB = 7.5;
 const inReichweite = (u, e) => dist(u, e) <= u.range + u.r + e.r + 0.3;
-const linieErlaubt = (u, e) => (u.rueckzug ? inReichweite(u, e) : u.platz === 2 ? e.y >= 19.5 || inReichweite(u, e) : e.y + u.range + u.r + e.r >= LINIE_VOR || inReichweite(u, e));
+// Ausfall: Steht einer Bahn drüben nur noch, wer schießt, geht sie hinüber und holt ihn – sonst stünde ein Heer vor einem Bogenschützen still.
+const linieErlaubt = (g, u, e) => (u.rueckzug ? inReichweite(u, e) : u.platz === 2 ? e.y >= 19.5 || inReichweite(u, e) : e.y + u.range + u.r + e.r >= LINIE_VOR || inReichweite(u, e) || ausfall(g, e));
+const ausfall = (g, e) => e.y > AUSFALL_AB && e.range >= 3 && g.linie.ausfall[e.x < W / 2 ? 0 : 1];
 export function pickTarget(g, u) {
   const isStatic = u.kind !== 'unit', sight = isStatic ? u.range : u.sight || u.d.sight || SIGHT, min = u.d.minRange || 0;
   let best = null, bd = Infinity;
   if (u.aufgabe && !isStatic) { const t = auftrag(g, u); if (t !== undefined) return t; }
   const halten = !!g.linie && u.side === 0 && !isStatic;
   for (const e of g.ents) {
-    if (!canHit(u, e) || (halten && !linieErlaubt(u, e))) continue;
+    if (!canHit(u, e) || (halten && !linieErlaubt(g, u, e))) continue;
     const d = dist(u, e), rr = u.r + e.r;
     if (min && d < min + rr) continue; // zu nah für eine Belagerungswaffe
     if (d > sight + rr + (e.kind === 'tower' && !isStatic ? 2 : 0)) continue;
@@ -982,7 +995,7 @@ export function pickTarget(g, u) {
   // los, wo immer er steht (bis 2026-11-15 blieben sie stehen, bis einer in Sicht kam, und warteten so hinten am Turm).
   if (halten) { // niemand in Sicht: wer über den Fluss gekommen ist und nicht zu weit weg steht, wird gestellt
     if (u.rueckzug) return null;
-    for (const e of g.ents) { if (e.kind === 'tower' || e.y < RIVER_BOT - 0.5 || !canHit(u, e) || !linieErlaubt(u, e)) continue; const d = dist(u, e); if (d > LINIE_WEIT || (min && d < min + u.r + e.r)) continue; if (d < bd) { bd = d; best = e; } }
+    for (const e of g.ents) { if (e.kind === 'tower' || (e.y < RIVER_BOT - 0.5 && !ausfall(g, e)) || !canHit(u, e) || !linieErlaubt(g, u, e)) continue; const d = dist(u, e); if (d > LINIE_WEIT || (min && d < min + u.r + e.r)) continue; if (d < bd) { bd = d; best = e; } }
     return best;
   }
   if (g.rifts && u.side === 0) {
@@ -1315,10 +1328,10 @@ function updateEnt(g, u, dt) {
     if (d.spawn.busy && u.inRange) u.spawnT = Math.min(u.spawnT, d.spawn.busy);   // busy: kürzerer Takt, solange sie kämpft
     if (u.spawnT <= 0 && (!d.spawn.below || u.hp <= u.maxHp * d.spawn.below) && (!d.spawn.near || g.ents.some(e => e.side !== u.side && e.hp > 0 && !e.hidden && Math.hypot(e.x - u.x, e.y - u.y) - e.r <= d.spawn.near))) {   // near: nur wenn ein Gegner so nah ist
       u.spawnT = d.spawn.busy && u.inRange ? d.spawn.busy : d.spawn.every;
-      const f = u.side === 0 ? -1 : 1, n = d.spawn.count || 1;
+      const f = u.side === 0 ? -1 : 1, da = g.lager ? g.ents.filter(e => e.ruferId === u.id && e.hp > 0).length : 0, n = Math.min(d.spawn.count || 1, g.lager ? Math.max(6, 2 * (d.spawn.count || 1)) - da : 99);   // Belagerung: Wer nicht vorrückt, verliert auch nichts – darum hält ein Rufer dort höchstens zwei Schübe
       for (let i = 0; i < n; i++) {
         const heals = d.spawnHeal && (!d.spawnHeal.first || (u.called = (u.called || 0) + 1) <= d.spawnHeal.first);   // Evolution: nur die ersten Gerufenen heilen sie
-        spawn(g, d.spawn.unit, u.side, clamp(u.x + (i - (n - 1) / 2) * 0.6 + (rnd(g) - 0.5) * 0.3, 0.4, W - 0.4), clamp(u.y + f * (d.spawn.back ? -d.spawn.back : u.r + 0.4), 0.4, H - 0.4), { deployT: 0.3 + i * (d.spawn.gap || 0), ownerId: heals ? u.id : 0, ...(d.spawn.hit1 ? { first: d.spawn.hit1 } : {}) }, u.lvl);   // gap: die Gerufenen kommen nacheinander, hit1: eigener erster Schlag
+        spawn(g, d.spawn.unit, u.side, clamp(u.x + (i - (n - 1) / 2) * 0.6 + (rnd(g) - 0.5) * 0.3, 0.4, W - 0.4), clamp(u.y + f * (d.spawn.back ? -d.spawn.back : u.r + 0.4), 0.4, H - 0.4), { deployT: 0.3 + i * (d.spawn.gap || 0), ownerId: heals ? u.id : 0, ...(g.lager ? { ruferId: u.id } : {}), ...(d.spawn.hit1 ? { first: d.spawn.hit1 } : {}) }, u.lvl);   // gap: die Gerufenen kommen nacheinander, hit1: eigener erster Schlag
       }
       u.anim = 0.3;
     }
@@ -1422,13 +1435,21 @@ export function rallyPoint(u) {
 }
 // Linie halten: vorn die Nahkämpfer gleich am Ufer, dahinter Schützen und Flieger – steht auf dem Bauplatz der Brücke etwas, hinter dem Bau
 export function liniePlatz(g, u) {
-  if (u.rueckzug) return [W / 2 + (u.id % 2 ? 1.9 : -1.9), H - 4.4];
+  if (u.rueckzug) { const l = g.linie.laz; return l ? [l[0] + (u.id % 2 ? 1.1 : -1.1), l[1] + 1.1] : [W / 2 + (u.id % 2 ? 1.9 : -1.9), H - 4.4]; }   // schwer verwundet: ins Feldlazarett, sonst hinter den Bergfried
   if (u.platz === 2) return [W / 2 + ((u.id * 7) % 5 - 2) * 0.8, H - 7.6];
   const lane = u.platz ?? (Math.abs(u.x - BRIDGES[0]) <= Math.abs(u.x - BRIDGES[1]) ? 0 : 1), fern = u.range > 2.5 || u.air;
   return [BRIDGES[lane] + ((u.id * 7) % 5 - 2) * 0.62, RIVER_BOT + (fern ? (g.linie.voll[lane] ? 4.1 : 2.6) : 0.75) + ((u.id * 3) % 3) * 0.45];
 }
 const postenVon = (g, u) => (u.side === 1 ? u.marsch : g.linie ? liniePlatz(g, u) : g.rifts ? rallyPoint(u) : null);
-function linieTakt(g) { const v = g.linie.voll; v[0] = v[1] = false; for (const e of g.ents) if (e.kind === 'building' && e.side === 0 && e.hp > 0 && e.y < 21 && !e.flach) for (const l of [0, 1]) if (Math.abs(e.x - BRIDGES[l]) < 1.4) v[l] = true; }
+function linieTakt(g) {
+  const v = g.linie.voll, a = g.linie.ausfall, schuetzen = [0, 0], andere = [0, 0]; v[0] = v[1] = false; g.linie.laz = null;
+  for (const e of g.ents) {
+    if (e.hp <= 0) continue;
+    if (e.side === 0) { if (e.type === 'lazarett') g.linie.laz = [e.x, e.y]; if (e.kind === 'building' && e.y < 21 && !e.flach) for (const l of [0, 1]) if (Math.abs(e.x - BRIDGES[l]) < 1.4) v[l] = true; }
+    else if (e.kind === 'unit' && e.y < RIVER_BOT + 0.5 && e.aufgabe !== 'abzug') { const l = e.x < W / 2 ? 0 : 1; if (e.range >= 3 && e.y > AUSFALL_AB && e.y < RIVER_TOP + 0.5 && !e.fuehrer) schuetzen[l]++; else andere[l]++; }
+  }
+  for (const l of [0, 1]) a[l] = schuetzen[l] > 0 && !andere[l];
+}
 // Schützen der Belagerer weichen zurück, während sie nachladen, wenn ihnen jemand auf den Leib rückt
 function weiche(g, u, dt, rate) {
   let n = null, nd = 1.7;
@@ -1502,11 +1523,12 @@ function separate(g) {
     if (a.hp <= 0 || a.digT > 0 || a.stub || a.flach || noContact(a)) continue;
     for (let j = i + 1; j < E.length; j++) {
       const b = E[j];
-      if (b.hp <= 0 || b.digT > 0 || b.stub || b.flach || a.air !== b.air || noContact(b)) continue;
+      let dx = b.x - a.x, dy = b.y - a.y;
+      const d2 = dx * dx + dy * dy, r2 = a.r + b.r;
+      if (d2 >= r2 * r2 || b.hp <= 0 || a.air !== b.air || b.digT > 0 || b.stub || b.flach || noContact(b)) continue;   // die Entfernung zuerst: Die meisten Paare stehen weit auseinander
       const aS = a.kind !== 'unit', bS = b.kind !== 'unit';
       if (aS && bS) continue;
-      let dx = b.x - a.x, dy = b.y - a.y;
-      const min = aS ? a.r + Math.min(b.r, 0.5) : bS ? b.r + Math.min(a.r, 0.5) : a.r + b.r, d2 = dx * dx + dy * dy; // ein Gebäude reicht höchstens ein halbes Feld in die Figur hinein
+      const min = aS ? a.r + Math.min(b.r, 0.5) : bS ? b.r + Math.min(a.r, 0.5) : r2; // ein Gebäude reicht höchstens ein halbes Feld in die Figur hinein
       if (d2 >= min * min) continue;
       let d = Math.sqrt(d2);
       if (d < 1e-4) { dx = ((a.id * 7 + b.id) % 5) - 2 || 1; dy = ((a.id + b.id * 3) % 5) - 2; d = Math.hypot(dx, dy); }

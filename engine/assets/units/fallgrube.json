@@ -1,0 +1,1 @@
+{"name":"fallgrube","size":[1024,136],"ppu":72,"dirs":1,"per":1,"h":0.5,"hold":"idle","stride":1,"anims":{"idle":{"start":0,"n":1,"loop":true}},"bau":{"heil":0,"schaden":1,"truemmer":2,"oben":null,"feuer":[[0.3,0.0,0.2]],"licht":[]},"frames":[[186,2,181,127,-86.4,-61.5],[2,2,181,130,-86.4,-61.5],[370,2,181,127,-86.4,-61.5]]}

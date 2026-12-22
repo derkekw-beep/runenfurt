@@ -1,7 +1,7 @@
 // Belagerung: eine Nacht. Völker mit ihren Verbänden, Kriegsherren und Belagerer, Zusatzziele und die Regie, die daraus Wellen macht.
 // Der Spielkern (sim.js) kennt davon nur rules.regie = { schritt(api, g, dt), ende(g), stand(g) } und rules.haken (ueberleben-kraefte.js).
 // Was eine Nacht bringt, steht vorher fest (weg im Laufstand, ueberleben.js) – der Spähbericht liest dieselben Funktionen wie die Regie:
-//   wellenVon(weg, nacht, L)  → [{ name, zeit, verbaende: [{ id, name, text, bruecke, trupp: [[einheit, anzahl]] }] }]
+//   wellenVon(weg, kette)  → [{ name, zeit, verbaende: [{ id, name, text, bruecke, trupp: [[einheit, anzahl]] }] }]
 import { CARDS, UNITS, UNIT_NAMES, RUNES } from './cards.js';
 import { W, BRIDGES, STD_LEVEL, cardMult } from './sim.js';
 import { waffeVon, ruestungVon, RANG, steineVon } from './taktik.js';
@@ -17,7 +17,7 @@ export const wahl = (r, l) => l[Math.floor(r() * l.length)];
 const KARTENNAME = new Map(); for (const id in CARDS) { const c = CARDS[id]; if (c.unit && (c.count || 1) === 1 && !c.mix && !KARTENNAME.has(c.unit)) KARTENNAME.set(c.unit, c.name); }
 // Mehrzahl, wo sie vom Kartennamen abweicht: [Einheit]: Endung oder ganzes Wort
 const MEHRZAHL = { knallfrosch: '+s', blasrohrwicht: '+s', pulverwicht: '+s', segelwicht: '+', stelzenkessel: '+n', stammlaeufer: 'Rammböcke', eisbrocken: '+s', glutofen: '+s', panzerbaer: 'Minotauren', zuendler: '+e', fasstraeger: '+e', wurzelmutter: '+n', wurzelkoenig: 'Totenkönige', bolzenschuetzin: '+nen', feldheilerin: '+nen', rochen: '+n', erzritter: 'Schwarze Ritter' };
-export const einheitName = (u, n = 1) => { if (UNIT_NAMES[u]) return UNIT_NAMES[u][n === 1 ? 0 : 1]; const e = KARTENNAME.get(u) || KARTENNAME.get((UNITS[u] || {}).model) || u, m = n === 1 ? '' : MEHRZAHL[u] || ''; return m[0] === '+' ? e + m.slice(1) : m || e; };
+export const einheitName = (u, n = 1) => { if (UNIT_NAMES[u]) return UNIT_NAMES[u][n === 1 ? 0 : 1]; const e = KARTENNAME.get(u) || KARTENNAME.get((UNITS[u] || {}).model) || KARTENNAME.get(u.replace(/_.*/, '')) || u, m = n === 1 ? '' : MEHRZAHL[u] || ''; return m[0] === '+' ? e + m.slice(1) : m || e; };
 // Wert einer Einheit in Kraft: ihr Anteil an der billigsten Karte, die sie bringt
 const WERT = new Map(); for (const id in CARDS) { const c = CARDS[id]; if (!c.unit && !c.mix) continue; const l = c.mix || [[c.unit, c.count || 1]], n = l.reduce((s, m) => s + m[1], 0); for (const [u] of l) if (c.type === 'troop' && (!WERT.has(u) || WERT.get(u) > c.cost / n)) WERT.set(u, c.cost / n); const R = RUNES[id]; if (R && R.unit && !WERT.has(R.unit)) WERT.set(R.unit, c.cost / (R.count || c.count || 1)); }
 WERT.set('steinwerfer', 4);
@@ -75,7 +75,7 @@ export const VOELKER = {
 };
 export const VOLK_IDS = Object.keys(VOELKER);
 // Belagerungsgerät fährt bei jedem Volk mit, ab der dritten Nacht: Es ist der Grund, warum Mauern auch in guten Nächten Steine verlieren
-export const GERAET = { id: 'x1', name: 'Belagerungsgerät', welle: '', text: 'Ein Steinwerfer geht am anderen Ufer in Stellung und beschießt Bauten, dann Mauern. Ballisten und Zauber reichen hinüber.', l: [['steinwerfer', 1, 0, 'geraet']] };
+export const GERAET = { id: 'x1', name: 'Belagerungsgerät', welle: '', text: 'Ein Steinwerfer geht am anderen Ufer in Stellung und beschießt Bauten, dann Mauern. Ballisten und Zauber reichen hinüber; steht er allein, holen ihn deine Leute.', l: [['steinwerfer', 1, 0, 'geraet']] };
 const VERBAND = new Map([[GERAET.id, { ...GERAET, volk: '' }]]); for (const v in VOELKER) for (const b of VOELKER[v].verbaende) VERBAND.set(b.id, { ...b, volk: v });
 export const verband = id => VERBAND.get(id) || null;
 export const verbandWert = b => b.l.reduce((s, [u, n]) => s + wertVon(u) * n, 0);
@@ -96,7 +96,7 @@ export const WETTER = {
   frost:    { name: 'Frost', text: 'Der Fluss ist zugefroren. Jeder kommt überall hinüber, die Brücken sind nichts wert.' },
   nebel:    { name: 'Nebel', text: 'Feinde sind erst wenige Felder vor deinen Truppen, Türmen und Feuerbecken zu sehen und zu treffen.' },
   regen:    { name: 'Regen', text: 'Schützen und Feuer treffen gut ein Viertel schwächer, Schlamm bremst Schwere. Das gilt für beide Seiten.' },
-  blutmond: { name: 'Blutmond', text: 'Wer fällt, steht einmal wieder auf, mit zwei Fünfteln seines Lebens. Auf beiden Seiten. Mehr Beute.' },
+  blutmond: { name: 'Blutmond', text: 'Wer fällt, steht einmal wieder auf, mit zwei Fünfteln seines Lebens. Auf beiden Seiten, nur Getreue bleiben liegen. Mehr Beute.' },
   sturm:    { name: 'Sturm', text: 'Flieger kommen nicht hoch und gehen zu Fuß. Zauber streuen.' },
 };
 export const WETTER_IDS = Object.keys(WETTER);
@@ -104,9 +104,9 @@ export const WETTER_IDS = Object.keys(WETTER);
 // ---- Wegarten --------------------------------------------------------------------------------------------------------------------------------------------------
 export const ARTEN = {
   ueberfall:   { name: 'Überfall', text: 'Eine gewöhnliche Nacht: drei Wellen, dann Ruhe.' },
-  kriegsherr:  { name: 'Kriegsherr', text: 'Ein Anführer mit zwei Eigenschaften kommt mit der Hauptmacht. Fällt er, bringt er ein Relikt.' },
+  kriegsherr:  { name: 'Kriegsherr', text: 'Ein Anführer mit Namen kommt mit der Hauptmacht. Lies, was er kann. Fällt er, bringt er ein Relikt.' },
   fluechtlinge:{ name: 'Flüchtlingszug', text: 'Drei Karren stehen in deiner Hälfte. Jeder, der den Morgen erlebt, bringt Vorräte; ist einer dabei, schließt sich ein Rekrut an.' },
-  steinwacht:  { name: 'Steinwacht', text: 'Haltet die Furtsteine, zusammen 70 Sekunden. Sonst zieht die nächste Nacht mehr Volk an.' },
+  steinwacht:  { name: 'Steinwacht', text: 'Halt die Furtsteine, zusammen 70 Sekunden. Jeder Stein zählt für sich. Sonst zieht die nächste Nacht mehr Volk an.' },
   gegenstoss:  { name: 'Gegenstoß', text: 'Drüben steht ihr Belagerungslager. Deine Truppen gehen über den Fluss. Fällt es vor dem Morgen, gehört dir, was darin liegt.' },
   ruhe:        { name: 'Ruhige Nacht', text: 'Kein Kampf. Die Mauern gewinnen ein Viertel zurück, die Getreuen heilen. Keine Beute, und der Belagerer dieses Abschnitts wird stärker.' },
   belagerer:   { name: 'Belagerer', text: 'Er ist da.' },
@@ -129,28 +129,28 @@ export const BOSS_LEBEN = { 4: 2, 8: 3.3, 12: 4, 13: 4.6 };   // Faktor auf das 
 export const bossLeben = nacht => BOSS_LEBEN[nacht] || 4 * Math.pow(1.12, nacht - 12);
 
 // ---- Zusatzziele: eines je Nacht, bringt Vorräte -----------------------------------------------------------------------------------------------------------------
-//   geht(L, weg): passt es zu dieser Nacht? · ok(g, Z): erfüllt?
-const eigenTuerme = g => g.ents.filter(e => e.side === 0 && e.kind === 'tower' && e.hp > 0);
+//   geht(L, weg): passt es zu dieser Nacht? · ok(g, Z): erfüllt? · stand(g, Z): was die Anzeige im Kampf dazu sagt, [Text, -1 verfehlt, 0 offen, 1 sicher]
+const eigenTuerme = g => g.ents.filter(e => e.side === 0 && e.kind === 'tower' && e.hp > 0), mauerWeg = (g, Z) => Math.max(0, Z.mauer0 - eigenTuerme(g).reduce((s, e) => s + e.hp, 0));
 export const ZIELE = {
-  turm:    { name: 'Heile Mauern', text: () => 'Die Türme verlieren zusammen höchstens 400 Leben', geht: () => true, ok: (g, Z) => Z.mauer0 - eigenTuerme(g).reduce((s, e) => s + e.hp, 0) <= 400 },
-  bau:     { name: 'Kein Bau verloren', text: () => 'Kein Bau wird zerstört', geht: (L, w) => L.bauten.filter(b => b && b.art !== 'fallgrube').length > 0, ok: (g, Z) => Z.bau0 > 0 && g.ents.filter(e => e.platzNr >= 0 && e.type !== 'fallgrube' && e.hp > 0).length >= Z.bau0 },
-  eilig:   { name: 'Vor dem ersten Licht', text: n => `Alles vorbei vor ${n} Sekunden`, n: (w, wellen) => (wellen > 3 ? 112 : 88), geht: (L, w) => w.art !== 'gegenstoss', ok: (g, Z, n) => g.time <= n && Z.leer },
-  sparsam: { name: 'Sparsam', text: n => `Spiel höchstens ${n} Karten`, n: (w, wellen) => (wellen > 3 ? 16 : 13), geht: () => true, ok: (g, Z, n) => Z.karten <= n },
-  zauber:  { name: 'Mit blanker Waffe', text: () => 'Wirk keinen Zauber', geht: L => L.deck.some(id => CARDS[id].type === 'spell'), ok: g => !(g.sides[0].zauber > 0) },
-  steine:  { name: 'Hand auf dem Stein', text: n => `Halt beide Furtsteine zugleich, zusammen ${n} Sekunden`, n: () => 30, geht: (L, w) => w.art !== 'steinwacht' && w.art !== 'gegenstoss', ok: (g, Z, n) => Z.beide >= n },
-  getreue: { name: 'Keinen verloren', text: () => 'Kein Getreuer fällt', geht: L => L.getreue.some(t => t.platz !== 'ruht'), ok: g => !g.lager.tote.length },
-  zuerst:  { name: 'Den Kopf zuerst', text: () => 'Der Kriegsherr fällt, bevor die letzte Welle kommt', geht: (L, w) => w.art === 'kriegsherr', ok: (g, Z) => Z.herrTot > 0 && Z.herrTot <= Z.letzteZeit },
-  rang:    { name: 'Bewährt', text: () => 'Eine Truppe dieser Nacht wird Veteran', geht: () => true, ok: (g, Z) => Z.rang >= 2 },
+  turm:    { name: 'Heile Mauern', text: () => 'Die Türme verlieren zusammen höchstens 400 Leben', geht: () => true, ok: (g, Z) => mauerWeg(g, Z) <= 400, stand: (g, Z) => (mauerWeg(g, Z) > 400 ? ['', -1] : [`${Math.round(mauerWeg(g, Z))} von 400 verloren`, 0]) },
+  bau:     { name: 'Kein Bau verloren', text: () => 'Kein Bau wird zerstört', geht: (L, w) => L.bauten.filter(b => b && b.art !== 'fallgrube').length > 0, ok: (g, Z) => Z.bau0 > 0 && g.ents.filter(e => e.platzNr >= 0 && e.type !== 'fallgrube' && e.hp > 0).length >= Z.bau0, stand: (g, Z) => ['', ZIELE.bau.ok(g, Z) ? 0 : -1] },
+  eilig:   { name: 'Vor dem ersten Licht', text: n => `Alles vorbei vor ${n} Sekunden`, n: (w, wellen) => (wellen > 3 ? 116 : 85), geht: (L, w) => w.art !== 'gegenstoss', ok: (g, Z, n) => g.time <= n && Z.leer, stand: (g, Z, n) => (g.time > n ? ['', -1] : [`noch ${Math.ceil(n - g.time)} s`, 0]) },
+  sparsam: { name: 'Sparsam', text: n => `Spiel höchstens ${n} Karten`, n: (w, wellen) => (wellen > 3 ? 16 : 13), geht: () => true, ok: (g, Z, n) => Z.karten <= n, stand: (g, Z, n) => [`${Z.karten} von ${n} Karten`, Z.karten > n ? -1 : 0] },
+  zauber:  { name: 'Mit blanker Waffe', text: () => 'Wirk keinen Zauber', geht: L => L.deck.some(id => CARDS[id].type === 'spell'), ok: g => !(g.sides[0].zauber > 0), stand: g => ['', g.sides[0].zauber > 0 ? -1 : 0] },
+  steine:  { name: 'Hand auf dem Stein', text: n => `Halt beide Furtsteine zugleich, zusammen ${n} Sekunden`, n: () => 30, geht: (L, w) => w.art !== 'steinwacht' && w.art !== 'gegenstoss', ok: (g, Z, n) => Z.beide >= n, stand: (g, Z, n) => [`${Math.min(n, Math.floor(Z.beide))} von ${n} s`, Z.beide >= n ? 1 : 0] },
+  getreue: { name: 'Keinen verloren', text: () => 'Kein Getreuer fällt', geht: L => L.getreue.some(t => t.platz !== 'ruht'), ok: g => !g.lager.tote.length, stand: g => ['', g.lager.tote.length ? -1 : 0] },
+  zuerst:  { name: 'Den Kopf zuerst', text: n => `Der Kriegsherr fällt binnen ${n} Sekunden`, n: () => 14, geht: (L, w) => w.art === 'kriegsherr', ok: (g, Z, n) => Z.herrTot > 0 && Z.herrTot - Z.herrAb <= n, stand: (g, Z, n) => (Z.herrTot > 0 ? ['', ZIELE.zuerst.ok(g, Z, n) ? 1 : -1] : !Z.herr ? ['', 0] : g.time - Z.herrAb > n ? ['', -1] : [`noch ${Math.ceil(n - g.time + Z.herrAb)} s`, 0]) },
+  rang:    { name: 'Bewährt', text: () => 'Eine Truppe dieser Nacht wird Veteran', geht: () => true, ok: (g, Z) => Z.rang >= 2, stand: (g, Z) => ['', Z.rang >= 2 ? 1 : 0] },
 };
 export const zielText = z => (ZIELE[z.id] ? ZIELE[z.id].text(z.n) : '');
 
 // ---- Wellen eines Wegs -------------------------------------------------------------------------------------------------------------------------------------------------
 export const WELLE_NAME = ['Vorhut', 'Hauptmacht', 'Sturm', 'Nachzug'];
-export const ZEIT = [4, 31, 60, 86], ENDE = { 3: 125, 4: 150 };   // spätester Beginn jeder Welle · Morgengrauen
+export const ZEIT = [4, 34, 67, 97], FRUEH = 10, ENDE = { 3: 132, 4: 162 }, STAFFEL = 7;   // spätester Beginn jeder Welle · so viel früher höchstens, wenn das Feld geräumt ist · Morgengrauen · Sekunden zwischen den Verbänden einer Welle
 // Liest den Weg aus: weg.w = je Welle [[Verband, Brücke (0, 1, 2 beide), Stärke in Zehntelkraft]]. kette: Relikt Brückenkette
 export function wellenVon(weg, kette = false) {
   return (weg.w || []).map((l, i) => ({ name: WELLE_NAME[Math.min(i, 3)], zeit: ZEIT[i] || 0, verbaende: l.map(([id, br, st]) => {
-    const b = verband(id), trupp = besetzung(id, st / 10), gelaende = b.graeber ? 3 : kette && br !== 1 && !b.l.every(q => UNITS[q[0]].air) ? 1 : br;
+    const b = verband(id), umweg = kette && br !== 1 && !b.graeber && !b.l.every(q => UNITS[q[0]].air), trupp = besetzung(id, st / 10 * (umweg ? 0.75 : 1)), gelaende = b.graeber ? 3 : umweg ? 1 : br;
     return { id, name: b.name, volk: b.volk || weg.volk, text: b.text, bruecke: gelaende, graeber: !!b.graeber, trupp, waffen: [...new Set(trupp.map(q => waffeVon(q.unit)))], ruestung: [...new Set(trupp.map(q => ruestungVon(q.unit)))], luft: trupp.some(q => UNITS[q.unit].air) }; }) }));
 }
 export const wegWert = weg => (weg.w || []).reduce((s, l) => s + l.reduce((t, q) => t + q[2] / 10, 0), 0);
@@ -171,7 +171,8 @@ function start(api, g) {
   for (const t of A.getreue) {
     const wo = t.platz === 'links' ? 0 : t.platz === 'rechts' ? 1 : 2, lang = A.getreue.filter(o => o.platz === t.platz).indexOf(t), x = wo === 2 ? 9 + (lang - 1) * 1.6 : BRIDGES[wo] + (lang - 0.5) * 1.3;
     const e = api.spawn(g, t.typ, 0, x, wo === 2 ? 24.6 : 18.2, { getreu: t.nr, fuehrerName: t.name, platz: wo, wieder: true, wert: 5 + t.rang }, STD_LEVEL);
-    const f = Math.max(1.3, Math.min(6, 900 / e.maxHp)); e.maxHp = Math.round(e.maxHp * f); e.dmg = Math.round(e.dmg * (1.12 + Math.max(0, Math.sqrt(f / 1.3) - 1) * 0.7));
+    const f = Math.max(1.3, Math.min(6, 900 / e.maxHp)); e.maxHp = Math.round(e.maxHp * f * (e.range < 2.5 && !e.air ? 1.4 : 1));   // wer vorn steht, muss mehr aushalten als ein Schütze
+    e.dmg = Math.round(e.dmg * (1.12 + Math.max(0, Math.sqrt(f / 1.3) - 1) * 0.7) * (e.d.line ? 0.75 : 1));   // ein rollender Fels trifft die ganze Brücke
     e.maxHp0 = e.maxHp; e.dmg0 = e.dmg; e.rank = t.rang; e.xp = Math.max(RANG.ab[t.rang], t.xp || 0); e.maxHp = Math.round(e.maxHp * (1 + RANG.leben * t.rang)); e.dmg = Math.round(e.dmg * (1 + RANG.schaden * t.rang));
     e.hp = e.maxHp; for (const m of t.mk) if (MERKMALE[m]) MERKMALE[m].an(e);
     e.hp = Math.max(1, Math.round(e.maxHp * t.hp)); L.treu++;
@@ -191,32 +192,42 @@ const SCHLAG = 1.6;   // so lange kündigt sich ein Schlag an
 //      ueberlaeufer: Söldner kommen mit der ersten Welle, herrLeben, bossLeben: Faktoren, rang: Dienstgrad der Feinde }
 export function regie(N) {
   const { weg } = N, wellen = wellenVon(weg, N.kette), Zeiten = ZEIT.slice(0, wellen.length), schluss = ENDE[Math.max(3, wellen.length)];
-  const Z = { N, i: 0, naechste: Zeiten[0] || 4, letzteZeit: 0, leer: false, leerT: 0, los: false, wehr: 0, mauer0: 0, bau0: 0, karren: 0, beide: 0, steinT: 0, karten: 0, rang: 0, herr: 0, herrTot: 0, boss: 0, bossTot: 0, lager: 0, lagerTot: 0, phase: 0, kunstT: 8, schlaege: [], uhr: 0, eiT: 5, eisT: 3, landT: 9, unten: 0, wellen, schluss, wachen: [] };
+  const Z = { N, i: 0, naechste: Zeiten[0] || 4, leer: false, leerT: 0, los: false, wehr: 0, mauer0: 0, bau0: 0, karren: 0, beide: 0, steinT: 0, karten: 0, rang: 0, herr: 0, herrAb: 0, herrTot: 0, boss: 0, bossTot: 0, lager: 0, lagerTot: 0, schub: [], phase: 0, kunstT: 8, schlaege: [], uhr: 0, eiT: 5, eisT: 3, landT: 9, unten: 0, wellen, schluss, wachen: [] };
   const zufall = wuerfel(hash(`regie${N.keim}|${N.nacht}`));
   const eigen = (g, f) => g.ents.filter(e => e.side === 0 && e.hp > 0 && !e.hidden && e.kind !== 'tower' && (!f || f(e)));
 
   // Ein Feind betritt das Feld, ab dem zweiten Abschnitt als Kämpfer, später als Veteran (N.rang)
   const stelle = (api, g, unit, x, y, warte, mit = {}) => { const e = api.spawn(g, unit, 1, clamp(x, 0.5, W - 0.5), y, { deployT: warte, ...mit }, STD_LEVEL); if (N.rang && e.kind === 'unit' && !(e.maxHp <= 1)) { e.maxHp0 = e.maxHp; e.dmg0 = e.dmg; e.maxHp = e.hp = Math.round(e.maxHp * (1 + RANG.leben * N.rang)); e.dmg = Math.round(e.dmg * (1 + RANG.schaden * N.rang)); e.rank = N.rang; e.xp = RANG.ab[N.rang]; } return e; };
-  const sende = (api, g, v, eile) => {
+  const sende = (api, g, v) => {
     const b = verband(v.id), stein = 1 + 0.12 * steineVon(g, 1), orte = v.bruecke === 2 ? BRIDGES : [BRIDGES[v.bruecke] ?? BRIDGES[0]], hetzt = v.hetzt ? 1.33 : 1;
-    if (v.graeber) { let k = 0; const n = v.trupp.reduce((s, q) => s + q.n, 0); for (const q of v.trupp) for (let i = 0; i < q.n; i++) { const a = k++ / n * 6.283, x = 9 + Math.cos(a) * (4.6 + (k % 3)), y = 22.4 + Math.sin(a) * 2.6; api.emit(g, { t: 'rise', x, y }); stelle(api, g, q.unit, x, y, 1.3 + eile); } return; }
-    // geschlossen marschieren: der Verband läuft so schnell wie sein Langsamster, bis er Feindberührung hat
-    const boden = v.trupp.filter(q => !UNITS[q.unit].kamikaze), vmin = boden.length ? Math.min(...boden.map(q => UNITS[q.unit].speed)) : 9;
-    for (const q of v.trupp) for (let i = 0; i < q.n; i++) {
-      const o = orte[i % orte.length], j = Math.floor(i / orte.length), breit = q.n / orte.length > 6 ? 5 : 3, x = o + ((j % breit) - (Math.min(breit, Math.ceil(q.n / orte.length)) - 1) / 2) * 0.95, y = 6.2 - q.reihe * 1.55 - Math.floor(j / breit) * 0.8;
-      const e = stelle(api, g, q.unit, x, Math.max(0.8, y), 0.8 + eile, q.aufgabe ? { aufgabe: q.aufgabe } : {});
-      if (b.volk && q.aufgabe !== 'spaeher') { e.schritt0 = e.speed; e.speed = Math.min(e.speed, vmin * 1.15 * (e.speed / UNITS[q.unit].speed)); e.marschiert = true; }
-      e.speed *= stein * hetzt; if (e.schritt0) e.schritt0 *= stein * hetzt;
-      if (q.aufgabe === 'schamane') e.segenT = 3;
+    if (v.graeber) { let k = 0; const n = v.trupp.reduce((s, q) => s + q.n, 0); for (const q of v.trupp) for (let i = 0; i < q.n; i++) { const a = k++ / n * 6.283, x = 9 + Math.cos(a) * (4.6 + (k % 3)), y = 22.4 + Math.sin(a) * 2.6; api.emit(g, { t: 'rise', x, y }); stelle(api, g, q.unit, x, y, 1.3 + (k % 3) * 0.6); } return; }
+    // geschlossen marschieren: der Verband läuft so schnell wie sein Langsamster, bis er Feindberührung hat. Er kommt Glied für Glied aus dem Wald,
+    // nicht als Traube: Sonst räumte ein einziger Zauber am Waldrand die halbe Welle ab
+    const boden = v.trupp.filter(q => !UNITS[q.unit].kamikaze), vmin = boden.length ? Math.min(...boden.map(q => UNITS[q.unit].speed)) : 9, treibt = stein * hetzt;
+    for (const q of v.trupp) {
+      const lauf = UNITS[q.unit].speed, marsch = !!b.volk && q.aufgabe !== 'spaeher', tempo = Math.max(0.5, marsch ? Math.min(lauf, vmin * 1.15) : lauf) * treibt, breit = q.n / orte.length > 6 ? 5 : 3;
+      for (let i = 0; i < q.n; i++) {
+        const o = orte[i % orte.length], j = Math.floor(i / orte.length), glied = Math.floor(j / breit), x = o + ((j % breit) - (Math.min(breit, Math.ceil(q.n / orte.length)) - 1) / 2) * 0.95;
+        const k = { t: g.time + (q.reihe * 1.6 + glied * 1.3) / tempo, unit: q.unit, x, aufgabe: q.aufgabe, marsch: marsch ? Math.min(lauf, vmin * 1.15) / lauf : 0, treibt };
+        if (k.t > g.time) Z.schub.push(k); else tritt(api, g, k);
+      }
     }
     for (const o of orte) api.emit(g, { t: 'deploy', side: 1, x: o, y: 5.5, card: '', air: v.luft });
   };
+  // Einer tritt aus dem Wald
+  const tritt = (api, g, k) => {
+    const e = stelle(api, g, k.unit, k.x, 5.8, 0.7, k.aufgabe ? { aufgabe: k.aufgabe } : {});
+    if (k.marsch) { e.schritt0 = e.speed * k.treibt; e.speed *= k.marsch; e.marschiert = true; }
+    e.speed *= k.treibt; if (k.aufgabe === 'schamane') e.segenT = 3;
+  };
+  // Ist der Belagerer tot, kommt jeder weitere Verband nur noch halb
+  const schicke = (api, g, v) => sende(api, g, Z.bossTot ? { ...v, trupp: v.trupp.map(q => ({ ...q, n: Math.max(1, Math.round(q.n / 2)) })) } : v);
   const welle = (api, g) => {
-    const i = Z.i++, w = wellen[i], stark = Z.bossTot ? 0.5 : 1; Z.leerT = 0; Z.naechste = Zeiten[Z.i] ?? Infinity; Z.letzteZeit = Zeiten.length === Z.i ? g.time : Z.letzteZeit || Infinity; if (Z.i < Zeiten.length) Z.letzteZeit = Infinity;
+    const i = Z.i++, w = wellen[i]; Z.leerT = 0; Z.naechste = Zeiten[Z.i] ?? Infinity;
     g.lager.welle = Z.i; if (g.lager.r.spiegelscherbe) g.sides[0].kraft = Math.max(0, g.sides[0].kraft - 2);
     api.emit(g, { t: 'wave', n: Z.i, of: wellen.length, name: w.name });
     const herrHier = weg.herr && i === Math.min(1, wellen.length - 1);
-    w.verbaende.forEach((v, k) => sende(api, g, { ...v, trupp: stark < 1 ? v.trupp.map(q => ({ ...q, n: Math.max(1, Math.round(q.n * stark)) })) : v.trupp, hetzt: herrHier && weg.herr.eig.includes('hetzer') }, k * 0.9));
+    w.verbaende.forEach((v, k) => { const q = { v: { ...v, hetzt: herrHier && weg.herr.eig.includes('hetzer') }, t: g.time + k * STAFFEL }; if (k) Z.schub.push(q); else schicke(api, g, q.v); });   // gestaffelt: Eine Welle rollt an, sie fällt nicht vom Himmel
     if (i === 0 && N.ueberlaeufer) for (const x of [2.9, 4.1, 13.9, 15.1]) stelle(api, g, 'raeuber', x, 6.5, 0.8);
     if (herrHier) herr(api, g);
     if (weg.boss && i === Math.min(1, wellen.length - 1)) boss(api, g);
@@ -226,7 +237,7 @@ export function regie(N) {
     e.maxHp = e.hp = Math.round((1700 + 330 * N.nacht) * f); e.dmg = Math.round(Math.max(e.dmg, 190) * 1.15); e.fuehrer = true; e.fuehrerName = H.name; e.r *= 1.2; if (e.shield) e.shield = e.maxShield = 0; e.targets = 'all'; e.clone = false; if (e.d.deathSpawn) e.d = { ...e.d, deathSpawn: null }; e.cardId = '';
     if (!e.air) e.speed = Math.min(1.3, Math.max(0.95, e.speed));
     for (const q of H.eig) EIGENSCHAFTEN[q].an(e);
-    e.wert = 9; Z.herr = e.id; api.emit(g, { t: 'wave', n: 0, boss: true, name: H.name });
+    e.wert = 9; Z.herr = e.id; Z.herrAb = g.time; api.emit(g, { t: 'wave', n: 0, boss: true, name: H.name });
   };
   const boss = (api, g) => {
     const B = BELAGERER[weg.boss], bau = !!UNITS[B.unit].building, e = stelle(api, g, B.unit, 9, bau ? 8.5 : 5, 2);
@@ -277,12 +288,12 @@ export function regie(N) {
       if (Z.eiT <= 0 && e.y > 9 && e.eierN < 2 + Z.phase) { Z.eiT = 8; const s = zufall() < 0.5 ? -1 : 1, y = Math.max(17.8, e.y + 2.3); const o = stelle(api, g, 'brutei', e.x + s * (0.8 + zufall()), y, 0.3); o.maxHp = o.hp = Math.round(o.maxHp * (0.9 + N.nacht * 0.05)); api.emit(g, { t: 'rise', x: o.x, y: o.y }); }
     }
     if (art === 'drache') { // fliegen und landen
-      if (Z.unten > 0) { Z.unten -= dt; if (Z.unten <= 0) { e.air = true; e.nimmt = 1; e.rootT = 0; Z.landT = 14 / tempo; api.emit(g, { t: 'launch', x: e.x, y: e.y, side: 1 }); } }
+      if (Z.unten > 0) { Z.unten -= dt; if (Z.unten <= 0) { e.air = g.wetter !== 'sturm'; e.nimmt = 1; e.rootT = 0; Z.landT = 14 / tempo; api.emit(g, { t: 'launch', x: e.x, y: e.y, side: 1 }); } }
       else { Z.landT -= dt; if (Z.landT <= 0 && e.y > 12) { Z.unten = 6; e.air = false; e.y = api.offRiver(e.y); e.nimmt = 1.35; e.rootT = 6; api.emit(g, { t: 'impact', x: e.x, y: e.y, r: 2 }); } }
     }
     if (regelTod) { // erhebt, wer für dich gefallen ist
       Z.uhr -= dt * tempo;
-      if (Z.uhr <= 0) { Z.uhr = 8; const l = (g.lager.asche || []).filter(q => g.time - q[2] <= 13).slice(-(4 + Z.phase)); g.lager.asche = []; if (l.length) drohe(api, g, 'erheben', l.map(q => [q[0], q[1]]), 0.7, 0); }
+      if (Z.uhr <= 0) { Z.uhr = 9; const l = (g.lager.asche || []).filter(q => g.time - q[2] <= 13).slice(-(3 + Z.phase)); g.lager.asche = []; if (l.length) drohe(api, g, 'erheben', l.map(q => [q[0], q[1]]), 0.7, 0); }
     }
     if (e.stunT > 0) return;
     Z.kunstT -= dt * tempo; if (Z.kunstT > 0) return;
@@ -312,10 +323,11 @@ export function regie(N) {
     const wehr = eigenTuerme(g).filter(e => !e.main).length; if (wehr < Z.wehr) { for (const e of g.ents) if (e.side === 1 && e.kind === 'unit' && e.hp > 0 && !e.fuehrer && e.aufgabe !== 'wache') { e.aufgabe = 'abzug'; e.hasteT = Math.max(e.hasteT, 9); e.inRange = false; } api.emit(g, { t: 'abzug', x: 9, y: 24 }); } Z.wehr = wehr;
     let heim = false; for (const e of g.ents) if (e.aufgabe === 'abzug' && e.y < 1.8 && e.hp > 0) { e.hp = 0; g.byId.delete(e.id); heim = true; } if (heim) g.ents = g.ents.filter(e => e.aufgabe !== 'abzug' || e.hp > 0);
     // Wellen: spätestens zur festen Zeit, früher, wenn das Feld geräumt ist
-    const feinde = g.ents.some(e => e.side === 1 && e.hp > 0 && e.kind !== 'tower' && e.id !== Z.lager && e.aufgabe !== 'abzug');
+    for (let i = 0; i < Z.schub.length; i++) if (Z.schub[i].t <= g.time) { const [q] = Z.schub.splice(i--, 1); if (q.v) schicke(api, g, q.v); else tritt(api, g, q); }
+    const feinde = Z.schub.length > 0 || g.ents.some(e => e.side === 1 && e.hp > 0 && e.kind !== 'tower' && e.id !== Z.lager && e.aufgabe !== 'abzug');
     Z.leerT = feinde ? 0 : Z.leerT + dt;
-    if (Z.i > 0 && Z.i < wellen.length && Z.leerT > 1 && Z.naechste > g.time + N.atem) Z.naechste = g.time + N.atem;
-    if (N.atem <= 0 && Z.i > 0 && Z.i < wellen.length) Z.naechste = Math.min(Z.naechste, Zeiten[0] + Z.i * 21);
+    if (Z.i > 0 && Z.i < wellen.length && Z.leerT > 1 && Z.naechste > g.time + N.atem) Z.naechste = Math.max(g.time + N.atem, Math.min(Z.naechste, Zeiten[Z.i] - FRUEH));
+    if (N.atem <= 0 && Z.i > 0 && Z.i < wellen.length) Z.naechste = Math.min(Z.naechste, Zeiten[0] + Z.i * 25);
     if (Z.i < wellen.length && g.time >= Z.naechste) welle(api, g);
     // Marschordnung lösen, Schamanen treiben an
     for (const e of g.ents) if (e.side === 1 && e.hp > 0) {
@@ -337,7 +349,7 @@ export function regie(N) {
   // Anzeige oben im Kampf: { text, a, b, boss } wie im Feldzug, dazu Angaben für die Belagerungsanzeige
   Z.stand = g => {
     const e = Z.boss && !Z.bossTot ? g.byId.get(Z.boss) : Z.herr && !Z.herrTot ? g.byId.get(Z.herr) : null, z = weg.ziel;
-    const basis = { welle: Z.i, von: wellen.length, name: Z.i ? wellen[Z.i - 1].name : 'Stille', naechste: Z.i < wellen.length ? Math.max(0, Z.naechste - g.time) : 0, rest: Math.max(0, schluss - g.time), ziel: z ? { id: z.id, name: ZIELE[z.id].name, text: zielText(z) } : null, art: weg.art,
+    const basis = { welle: Z.i, von: wellen.length, name: Z.i ? wellen[Z.i - 1].name : 'Stille', naechste: Z.i < wellen.length ? Math.max(0, Z.naechste - g.time) : 0, rest: Math.max(0, schluss - g.time), ziel: z ? { id: z.id, name: ZIELE[z.id].name, text: zielText(z), stand: ZIELE[z.id].stand(g, Z, z.n) } : null, art: weg.art,
       steine: weg.art === 'steinwacht' ? Math.min(1, Z.steinT / STEINWACHT_ZIEL) : null, karren: weg.art === 'fluechtlinge' ? g.ents.filter(o => o.karren && o.hp > 0).length : null, lager: Z.lager ? (Z.lagerTot ? 0 : Math.max(0, (g.byId.get(Z.lager) || { hp: 0 }).hp / lagerLeben(N.nacht))) : null, eis: e && e.eisN > 0 };
     if (e) return { ...basis, text: e.fuehrerName, b: Math.max(0, e.hp / e.maxHp), boss: true };
     if (basis.steine !== null) return { ...basis, text: `Steinwacht ${Math.floor(Z.steinT)} von ${STEINWACHT_ZIEL}`, a: basis.steine };

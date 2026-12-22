@@ -1,0 +1,1 @@
+{"name":"kieselhaufen","size":[1024,208],"ppu":72,"dirs":1,"per":1,"h":1.75,"hold":"idle","stride":1,"anims":{"idle":{"start":0,"n":1,"loop":true}},"bau":{"heil":0,"schaden":1,"truemmer":2,"oben":null,"feuer":[[0.4,-0.1,1.0],[-0.1,0.3,1.2]],"licht":[]},"frames":[[2,2,232,202,-106.4,-74.5],[237,2,231,202,-106.4,-74.5],[471,2,221,173,-106.4,-74.5]]}

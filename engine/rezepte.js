@@ -21,7 +21,7 @@ const strom = (fx, a, b, n, c, c2, dur = 0.35) => { for (let i = 0; i < n; i++) 
 Object.assign(MELEE, {
   sturmbruder: 'slash', speerwache: 'stich', trommelschlaeger: 'punch', nebelschleicher: 'slash', feldheilerin: 'heilig', muellerbursche: 'punch', wegelagerin: 'slash', falterhueterin: 'slash', seilwerfer: 'punch',
   fasstraeger: 'slam', erzritter: 'slam', splitterjaeger: 'punch', marschall: 'slash', wurzelkoenig: 'slam', windlaeufer: 'slash', stollenmeister: 'slash', flussmoench: 'punch', leibwaechterin: 'slash',
-  funkling: 'blitz', tauling: 'heilig', frostling: 'frost', glutling: 'bomb', sprengkaefer: 'bomb', wuehler: 'slash', kraftkloss: 'slam', kraftkloss_m: 'punch', kraftkloss_k: 'bite', irrwisch: 'bite', wanderbusch: 'bite', buschwicht: 'stich', pulverwicht_k: 'bomb',
+  funkling: 'blitz', tauling: 'heilig', frostling: 'frost', glutling: 'bomb', sprengkaefer: 'bomb', wuehler: 'slash', kraftkloss: 'slam', kraftkloss_mittel: 'punch', kraftkloss_k: 'bite', irrwisch: 'bite', wanderbusch: 'bite', buschwicht: 'stich', pulverwicht_k: 'bomb',
   steinling: 'punch', eisbrocken: 'slam', basaltriese: 'slam', astriese: 'slam', dornenkoloss: 'slam', runenhuene: 'slam', stelzenkessel: 'slam', laternenfisch: 'glutsplitter',
   keiler: 'slam', zwingerwolf: 'bite', hornbulle: 'stich', panzerbaer: 'slam', rankenreiterin: 'slash', nachtfalter: 'bite', panzerhornisse: 'bite', donnerkaefer: 'shell', flugsamen: 'bomb', glutfalke: 'glutsplitter', gewitterrochen: 'blitz',
 });
@@ -97,6 +97,14 @@ Object.assign(EVENTS, {
   riftbolt(fx, ev) { const y = ev.air ? 1.5 : 0.8; fx.bogen({ from: [ev.x, 1.4, ev.y], to: [ev.tx, y, ev.ty], color: '#b08ae0', width: 1.2, dur: 0.3 }); fx.sheet('magie', { x: ev.tx, y, z: ev.ty, r: 0.4, dur: 0.35, color: F.bann, add: 0.6, rot: turn() }); rauch(fx, ev.tx, y, ev.ty, 0.32, { color: '#352844', dur: 0.7, alpha: 0.7 }); },
   // Überleben – Giftklinge
   poison(fx, ev) { const y = ev.air ? 1.5 : 0.55; fx.burst({ x: ev.x, y, z: ev.y, n: 3, cell: CELL.smoke, add: 0, color: '#8a944a', color2: '#434a1e', alpha: 0.5, size: [0.22, 0.34], size2: [0.5, 0.75], life: [0.5, 0.8], speed: [0.1, 0.4], up: [0.3, 0.9], drag: 1.6, spread: 0.22 }); },
+  // Belagerung – wer brennt: kleine Flamme an der Figur, etwas Ruß
+  brand(fx, ev) { const y = ev.air ? 1.3 : 0.25; fx.sheet('brand', { x: ev.x, y, z: ev.y + 0.05, r: 0.34, dur: 0.85, fadeIn: 0.08, fadeOut: 0.45, add: 0.25, fps: 18, flip: Math.random() < 0.5 }); schwaden(fx, ev.x, ev.y, 1, { y: y + 0.5, size: [0.16, 0.24], size2: [0.4, 0.6], alpha: 0.4, life: [0.5, 0.8] }); },
+  // Belagerung – Fallgrube bricht ein: die Decke aus Zweigen gibt nach, Erde und Holz fliegen, der Boden bleibt aufgerissen
+  falle(fx, ev, C) { const r = ev.r || 2; staub(fx, ev.x, ev.y, r * 1.1, { dur: 1.0, alpha: 0.95 }); rauch(fx, ev.x, 0.4, ev.y, r * 0.5, { dur: 1.1 }); brocken(fx, ev.x, ev.y, 9, { color: F.holz, color2: F.holz2, spread: r * 0.5, kraft: 0.8 }); fx.sheet('riss', { x: ev.x, z: ev.y, r: r * 0.8, dur: 14, fadeIn: 0.04, fadeOut: 4, alpha: 0.85, rot: turn() }); fx.decal({ x: ev.x, z: ev.y, r: r * 0.75, dur: 14, strength: 0.8, art: 'erde' }); C.shake(0.26); },
+  // Belagerung – die Wachtglocke schlägt an: Schallringe laufen über den Boden, Staub rieselt vom Balken
+  glocke(fx, ev) { const n = ev.gross ? 3 : 2, r = ev.gross ? 6.5 : 3.6; for (let i = 0; i < n; i++) fx.ring({ x: ev.x, z: ev.y, r0: 0.5, r: r - i * 0.6, dur: 1.1, delay: i * 0.28, color: '#c9a05a', hdr: 0.9, width: 0.09, alpha: 0.6 - i * 0.14 }); rauch(fx, ev.x, 1.0, ev.y, 0.5, { dur: 0.9, alpha: 0.5 }); },
+  // Belagerung – ein Getreuer fällt: ein dunkler Kreis, aus dem noch eine Weile Glut steigt. Man soll sehen, wo es war.
+  getreufall(fx, ev) { fx.puddle({ x: ev.x, z: ev.y, r: 0.9, color: '#8a5f1c', alpha: 0.28 }); fx.ring({ x: ev.x, z: ev.y, r0: 0.3, r: 2.2, dur: 0.9, color: '#c9a05a', hdr: 1.0, width: 0.1, alpha: 0.7 }); every(fx, 2.4, 0.3, () => glutpunkte(fx, ev.x, ev.y, 2, { spread: 0.4, up: [0.6, 1.3] })); },
   // Überleben – Wachstum: Staub unter den Füßen, warme Glut
   grow(fx, ev) { staub(fx, ev.x, ev.y, 1.0, { dur: 0.7, alpha: 0.7 }); schein(fx, ev.x, 0.7, ev.y, 0.7, '#c98a3c'); glutpunkte(fx, ev.x, ev.y, 6, { spread: 0.45, up: [1, 2] }); },
   // Überleben – Goldhand, Goldwicht: Münzen spritzen weg

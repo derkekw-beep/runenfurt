@@ -39,9 +39,9 @@ function copy(o, memo) {
   if (Array.isArray(o)) { const a = new Array(o.length); memo.set(o, a); for (let i = 0; i < o.length; i++) a[i] = copy(o[i], memo); return a; }
   if (o instanceof Map) { const m = new Map(); memo.set(o, m); for (const [k, v] of o) m.set(k, copy(v, memo)); return m; }
   if (o instanceof Set) { const s = new Set(); memo.set(o, s); for (const v of o) s.add(copy(v, memo)); return s; }
-  const c = {};
+  const c = { ...o };   // als Ganzes übernommen: Feld für Feld gefüllt, hielte V8 die Figuren als langsame Wörterbücher, und die Kopie rechnete doppelt so lang
   memo.set(o, c);
-  for (const k in o) c[k] = copy(o[k], memo);
+  for (const k in c) { const v = c[k]; if (v && typeof v === 'object') c[k] = copy(v, memo); }
   return c;
 }
 

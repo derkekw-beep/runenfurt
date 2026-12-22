@@ -185,7 +185,7 @@ function show(name) {
 }
 // Die Bühne im Hauptmenü läuft nur, wenn man sie sieht: Reiter „Kampf“, kein Kampf, keine Einblendung, Seite im Vordergrund
 function stageSync() {
-  const on = screen === 'menu' && tab === 'home' && overlay.hidden && fxLayer.hidden && !document.hidden;
+  const on = screen === 'menu' && tab === 'home' && overlay.hidden && fxLayer.hidden && !document.hidden && $('#belager').hidden;
   if (on) { stage.setArena(profile.arena); stage.start(); } else stage.stop();
 }
 // Entfernte Karten ohne Vorbild (cards.js: GONE): einmal sagen, was zurückerstattet wurde
@@ -1695,8 +1695,8 @@ function startDraft(extra = {}) {   // extra: weitere Angaben für startBattle (
 // ---- Kampf -------------------------------------------------------------------------------------
 const B = { arena: null, g: null, ai: null, auto: null, acc: 0, last: 0, sel: null, ghost: null, paused: false, running: false, endAt: 0, drag: null, flags: {}, hand: [], next: null };
 // Belagerung (Überleben): Lager, Ansagen im Kampf und Morgenbericht stehen in ueberleben-ui.js
-const survUi = createSurvUi({ el, fmt, sfx, B, P, art, inset: px => { rand.mehr = px; renderer.setInset(rand.oben + px, rand.unten); }, banner: t => banner(t), toast: (t, ms) => toast(t, ms), openSheet, closeSheet, setDismiss: fn => { sheetDismiss = fn; }, profile: () => profile, save, today, start: o => startBattle(o), auto: () => !!B.auto || SPEED > 1,
-  mileRow, rewardParts, collected: (b, loot, title) => collected(b, loot, title, () => survUi.sheet()), askHelp: go => { if (!profile.seenHelp) showHelp(go); else go(); }, back: () => { if (screen === 'battle') { B.running = false; show('home'); } showModes(); } });
+const survUi = createSurvUi({ el, fmt, esc, sfx, B, P, cardEl, kopf: blattKopf, ortBild: () => new URL(ortUrl(profile.arena), document.baseURI).href, banner: (t, a) => banner(t, a), toast: (t, ms) => toast(t, ms), openSheet, closeSheet, setDismiss: fn => { sheetDismiss = fn; }, profile: () => profile, save, today, start: o => startBattle(o),
+  mileRow, collected: (b, loot, title, dann) => collected(b, loot, title, dann), askHelp: go => { if (!profile.seenHelp) showHelp(go); else go(); }, heim: () => { if (screen === 'battle') { B.running = false; show('home'); } else stageSync(); }, modi: () => { stageSync(); showModes(); } });
 const modiUi = createModiUi({ el, fmt, sfx, P, profile: () => profile, save, today, start: o => startBattle(o), draft: o => startDraft(o), surv: () => survUi.sheet(), survOpen: () => survUi.open(), openSheet, closeSheet, setDismiss: fn => { sheetDismiss = fn; }, cardEl, art, gemaelde: (...a) => gemaelde(...a),
   rewardParts, mileRow, collected: (b, loot, title, dann) => collected(b, loot, title, dann), askHelp: go => { if (!profile.seenHelp) showHelp(go); else go(); }, untilMidnight, render: () => render(), home: () => { closeSheet(); B.running = false; show('home'); }, fast: () => SPEED > 1,
   rnd: () => { let q = ((Number(params.get('seed')) || Date.now()) >>> 0) || 1; return () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296); } });
@@ -1709,7 +1709,7 @@ function layout() {
   const vw = window.innerWidth, vh = appHeight(sat);
   const root = getComputedStyle(document.documentElement);
   const hud = parseFloat(root.getPropertyValue('--hud')) || 44, panel = parseFloat(root.getPropertyValue('--panel')) || 148;
-  rand.oben = sat + hud + (B.g && B.g.regie && B.g.regie.stand(B.g) ? 24 : 0); rand.unten = sab + panel - 6;
+  rand.oben = sat + hud + (B.g && B.g.regie && B.g.regie.stand(B.g) ? (B.nacht ? 42 : 24) : 0); rand.unten = sab + panel - 6;
   renderer.resize(vw, vh, Math.min(3, window.devicePixelRatio || 1), B.arena ?? profile.arena);   // das Bild füllt den Schirm, das Feld liegt zwischen Anzeige und Hand
   renderer.setInset(rand.oben + rand.mehr, rand.unten);
 }
@@ -1735,7 +1735,7 @@ function startBattle(opts) {
   levels[1].towerType = foeTower; levels[1].outer = Math.max(P.startLevel(foeTower), levels[1].tower);   // keine Turmkarte steht unter der Startstufe ihrer Seltenheit
   const einsatz = opts.feld ? Feld.einsatz(opts.feld) : null;
   if (einsatz) {
-    const A = Feld.aufstellung(einsatz, P.towerLevel(profile), P.startLevel);
+    const A = Feld.aufstellung(einsatz, P.towerLevel(profile));
     decks[1] = A.deck; levels[1] = A.levels; rules = A.rules; aiLevel = A.ki; B.foe = einsatz.gegner; B.label = Feld.ART[einsatz.art][0];
   } else if (boss != null) {
     const set = P.bossSetup(profile, boss);
@@ -1778,6 +1778,7 @@ function startBattle(opts) {
   B.acc = 0; B.last = performance.now(); B.sel = null; B.ghost = null; B.drag = null; B.fieldPtr = null; floatCard(null); B.paused = false; B.endAt = 0; B.flags = {}; B.hand = []; B.next = null; B.booked = false; rand.mehr = 0;
   $('#foeName').textContent = B.foe;
   renderer.reset();
+  survUi.start(B.g);   // Belagerung: Lagerseite weg, Anzeige der Nacht an (sonst aus)
   show('battle');
   layout();
   updateHud(true);
@@ -1793,7 +1794,7 @@ function startBattle(opts) {
   B.loading = true;
   if (renderer.prepare) {
     const t0 = performance.now(), kurz = SPEED > 1 || AUTO ? 0 : 1100, dann = () => setTimeout(go, Math.max(0, kurz - (performance.now() - t0)));   // steht mindestens gut eine Sekunde, sonst blitzt er nur auf
-    ladeBild({ ort: B.arena, titel: einsatz ? einsatz.name : nacht ? B.label : '', gegner: B.foe, feldherr: levels[1].feldherr || '', satz: einsatz ? Feld.ART[einsatz.art][1] : boss != null ? P.BOSSES[boss].text : nacht ? nacht.satz : `Seine Karten stehen auf Stufe ${opp.lvl}.` });
+    ladeBild({ ort: B.arena, titel: einsatz ? einsatz.name : nacht ? B.label : '', gegner: nacht ? nacht.gegner : B.foe, feldherr: levels[1].feldherr || '', satz: einsatz ? Feld.ART[einsatz.art][1] : boss != null ? P.BOSSES[boss].text : nacht ? nacht.satz : `Seine Karten stehen auf Stufe ${opp.lvl}.` });
     Promise.resolve(renderer.prepare(B.g, (n, of) => { if (B.g === g0 && B.loading) ladeStand(n / of); })).then(dann, dann);
     setTimeout(go, 20000);   // hängt das Netz, geht es trotzdem los; fehlende Figuren erscheinen dann, sobald sie da sind
   } else go();
@@ -1888,7 +1889,6 @@ function handleEvents() {
     else if (ev.t === 'ability') sfx(ev.id, 'ability');
     else if (ev.t === 'burst' || ev.t === 'impact') sfx('heavy', null, at);
     else if (ev.t === 'launch') sfx('wucht', null, at);   // Aufwärtshaken
-    else if (ev.t === 'riftbolt') sfx('magie_treffer', null, at);   // Überleben: der Riss schießt
     else if (ev.t === 'healaura') sfx('magie', 'heal', at);
     else if (ev.t === 'cast') sfx(ev.fx != null ? 'launch' : 'cast');
     else if (ev.t === 'aura') sfx('aura');
@@ -1906,7 +1906,7 @@ function handleEvents() {
     else if (ev.t === 'pulse') sfx('pulse');
     else if (ev.t === 'morph' || ev.t === 'hatch' || ev.t === 'curse' || ev.t === 'clone') sfx('morph');
     else if (ev.t === 'ench') sfx('heavy');
-    else if (ev.t === 'die' && ev.kind === 'tower') { sfx('fall', null, at); setTimeout(() => sfx('krone'), 850); if (!ev.main && !g.over) banner(ev.side === 1 ? 'Turm gefallen' : 'Turm verloren', ev.side === 1 ? 'gut' : 'boese'); flyCrown(ev); }
+    else if (ev.t === 'die' && ev.kind === 'tower') { sfx('fall', null, at); setTimeout(() => sfx('krone'), 850); if (!ev.main && !g.over) banner(ev.side === 1 ? 'Turm gefallen' : 'Turm verloren', ev.side === 1 ? 'gut' : 'boese'); if (!B.nacht) flyCrown(ev); }
     else if (ev.t === 'wake') sfx('wake');
     else if (ev.t === 'shield' || ev.t === 'fuse') sfx(ev.t);
     else if (ev.t === 'kraft') { if (ev.side === 0) sfx('kraft'); }
@@ -1958,6 +1958,7 @@ function frame(now) {
   renderer.draw(g, g.over || B.paused ? 1 : Math.min(1, B.acc / sim.DT), B, now);
   updateHud(false);
   feldUi.anzeige(g);
+  survUi.update(g);
   if (profile.set.fps) { fpsN++; if (now - fpsT >= 500) { fpsBox.textContent = `${Math.round(fpsN * 1000 / (now - fpsT))} Bilder/s`; fpsN = 0; fpsT = now; } }
   if (g.over && !B.endAt) { B.endAt = now + 1700; B.sel = null; B.ghost = null; }
   if (g.over && B.endAt && now >= B.endAt && !B.booked) finishBattle();
@@ -1976,7 +1977,7 @@ function updateHud(force) {
   if (force || B.flags.cr !== cr) { B.flags.cr = cr; $('#crownFoe').textContent = g.sides[1].crowns; $('#crownMe').textContent = S.crowns; }
   $('#kraftFill').style.width = `${S.kraft * 10}%`;
   const k = Math.floor(S.kraft + 1e-6);
-  if (force || B.flags.k !== k) { B.flags.k = k; $('#kraftNum').textContent = k; $('#kraft').classList.toggle('full', k >= sim.MAX_KRAFT); $('#hand').classList.toggle('full', k >= sim.MAX_KRAFT); if (k >= sim.MAX_KRAFT && !force && !g.over) sfx('voll'); }
+  if (force || B.flags.k !== k) { const voll = k >= (S.kraftMax || sim.MAX_KRAFT); B.flags.k = k; $('#kraftNum').textContent = k; $('#kraft').classList.toggle('full', voll); $('#hand').classList.toggle('full', voll); if (voll && !force && !g.over) sfx('voll'); }
   const bo = Math.round((sim.kraftBonus(g, 0) - 1) * 100), bt = bo ? `+${bo} %` : '';
   if (force || B.flags.bt !== bt) { B.flags.bt = bt; $('#kraftPlus').textContent = bt; }
   const bf = g.takt && g.takt.feld[0], bb = $('#befehl'); if (force) { bb.hidden = !bf; if (bf) { bb.className = ''; bb.children[0].className = `fh ${bf.id}`; bb.children[2].textContent = FELDHERREN[bf.id].befehl; bb.setAttribute('aria-label', `Befehl: ${FELDHERREN[bf.id].befehl}`); } }
@@ -2121,10 +2122,11 @@ function pause() {
   const verlust = profile.trophies - Math.max(P.ARENAS[profile.arena].at, profile.trophies + P.TROPHY[B.level][1]);
   d.append(el('div', 'pauseStand', B.nacht ? `<span class="uhr"><b>${$('#time').textContent}</b><small>bis zum Morgen</small></span>` : `<span class="me"><b>${g.sides[0].crowns}</b><span class="ico crown"></span><small>Du</small></span><span class="uhr"><b>${$('#time').textContent}</b><small>bleiben</small></span><span class="foe"><b>${g.sides[1].crowns}</b><span class="ico crown"></span><small>${esc(B.foe)}</small></span>`));
   if (m) { const z = el('ul', 'fzZiele'); for (const t of feldUi.ziele(m)) z.append(el('li', '', `<i></i><span>${t}</span>`)); d.append(z); }
+  if (B.nacht) d.append(survUi.pause(g));
   const ton = el('button', `setRow${profile.sound ? ' on' : ''}`, '<span><b>Ton</b></span><i class="switch"></i>');
   ton.addEventListener('click', () => { profile.sound = !profile.sound; ton.classList.toggle('on', profile.sound); save(); applySettings(); sfx('click'); });
   d.append(ton);
-  const row = el('div', 'btns'), quit = el('button', 'btn warn', 'Aufgeben'), go = el('button', 'btn primary', 'Weiter');
+  const row = el('div', 'btns'), quit = el('button', 'btn warn', B.nacht ? 'Abbrechen' : 'Aufgeben'), go = el('button', 'btn primary', 'Weiter');
   go.addEventListener('click', () => { sfx('click'); closeSheet(); sheetDismiss = null; B.paused = false; B.last = performance.now(); });
   quit.addEventListener('click', () => { sfx('click'); closeSheet(); sheetDismiss = null; B.paused = false; B.g.over = true; B.g.winner = 1; B.g.phase = 'end'; B.gaveUp = true; B.endAt = performance.now(); });
   row.append(quit, go);

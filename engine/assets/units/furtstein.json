@@ -1,0 +1,1 @@
+{"name":"furtstein","size":[1024,152],"ppu":72,"dirs":1,"per":1,"h":1.7,"hold":"idle","stride":1,"anims":{"idle":{"start":0,"n":1,"loop":true}},"bau":{"heil":0,"schaden":1,"truemmer":2,"oben":null,"feuer":[],"licht":[]},"frames":[[2,2,189,148,-67.4,-38.5],[194,2,189,148,-67.4,-38.5],[386,2,189,148,-67.4,-38.5]]}

@@ -1,0 +1,1 @@
+{"name":"erdloch","size":[1024,200],"ppu":72,"dirs":1,"per":1,"h":2.0,"hold":"idle","stride":1,"anims":{"idle":{"start":0,"n":1,"loop":true}},"bau":{"heil":0,"schaden":1,"truemmer":2,"oben":null,"feuer":[[0.35,-0.25,0.8],[0.1,0.1,1.5]],"licht":[]},"frames":[[2,2,212,193,-97.4,-77.5],[217,2,212,187,-97.4,-77.5],[432,2,192,151,-97.4,-77.5]]}

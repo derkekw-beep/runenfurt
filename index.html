@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="stil/wege.css">
 <link rel="stylesheet" href="stil/modi.css">
 <link rel="stylesheet" href="stil/feldzug.css">
+<link rel="stylesheet" href="stil/belagerung.css">
 <script src="boot.js"></script>
 <script type="module" src="main.js"></script>
 </head>
@@ -126,11 +127,13 @@
 <section id="battle" class="screen" hidden>
   <div id="hud">
     <div class="score foe"><span class="ico crown"></span><b id="crownFoe">0</b><small id="foeName"></small></div>
+    <div id="nWelle" hidden><span class="kerben"></span><small></small></div>
     <div id="clock"><b id="time">3:00</b><small id="phase"></small></div>
     <div class="score me"><b id="crownMe">0</b><span class="ico crown"></span></div>
+    <div id="nWetter" hidden></div>
     <button class="round" id="pauseBtn" aria-label="Pause"><span class="ico pause"></span></button>
   </div>
-  <div id="auftrag" hidden><span></span><div class="zug"><i class="a"></i><i class="b"></i></div></div>
+  <div id="auftrag" hidden><span></span><div class="zug"><i class="a"></i><i class="b"></i></div><small id="nZiel" hidden></small></div>
   <div id="arenaWrap">
     <canvas id="arena"></canvas>
     <canvas id="labels" aria-hidden="true"></canvas>
@@ -149,6 +152,14 @@
     </div>
     <div id="kraft"><div id="kraftBar"><i id="kraftFill"></i><span class="ticks"></span><span class="plus" id="kraftPlus"></span></div><b id="kraftNum">5</b></div>
   </div>
+</section>
+
+<!-- Belagerung: Aufbruch, Lager, Morgenbericht und Ende (ueberleben-ui.js) -->
+<section id="belager" class="screen" hidden>
+  <div class="blBild" aria-hidden="true"></div>
+  <header id="blKopf"></header>
+  <div class="scroll" id="blLeib"></div>
+  <footer id="blFuss"></footer>
 </section>
 
 <div id="overlay" hidden><div id="sheet"></div></div>

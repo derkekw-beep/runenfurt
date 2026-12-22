@@ -68,7 +68,7 @@ export function createModiUi(ctx) {
     const los = taste('btn primary', 'Antreten', () => { sfx('click'); go({ mode: top }); }); los.dataset.mode = top;
     a.append(los); body.append(a);
     const n = ctx.survOpen(), list = el('div', 'zeilen');
-    list.append(modeRow('ansturm', 'Überleben', M.EVENTS.ansturm.text, { cls: ' survRow', note: n ? `<em class="ok">${n === 1 ? 'Eine Belohnung liegt' : `${n} Belohnungen liegen`} bereit</em>` : p.surv.lauf ? `<em>Dein Lauf wartet vor Nacht ${p.surv.lauf.nacht}</em>` : p.surv.nacht ? `<em>Du hast ${p.surv.nacht} ${p.surv.nacht === 1 ? 'Nacht' : 'Nächte'} überstanden</em>` : '' }, () => ctx.surv()));
+    list.append(modeRow('ansturm', M.EVENTS.ansturm.name, M.EVENTS.ansturm.text, { cls: ' survRow', note: n ? `<em class="ok">${n === 1 ? 'Eine Belohnung liegt' : `${n} Belohnungen liegen`} bereit</em>` : p.surv.lauf ? `<em>${p.surv.lauf.phase === 'ende' ? 'Dein Lauf ist zu Ende, die Abrechnung steht aus' : `Dein Lauf wartet vor Nacht ${p.surv.lauf.nacht}`}</em>` : p.surv.nacht ? `<em>Du hast ${p.surv.nacht} ${p.surv.nacht === 1 ? 'Nacht' : 'Nächte'} überstanden</em>` : '' }, () => ctx.surv()));
     list.append(modeRow('uebung', 'Übungskampf', 'Ein gewöhnlicher Kampf, der nicht zählt. Zum Ausprobieren neuer Decks.', {}, () => ctx.askHelp(() => ctx.start({ training: true }))));
     body.append(el('div', 'sub', '<b>Immer offen</b>'), list);
     const heute = el('div', 'zeilen');

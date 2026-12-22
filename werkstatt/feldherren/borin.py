@@ -116,14 +116,20 @@ def haar(b):
         zu=0.7,
     )
     brauen(b, haarstoff('#80654c', '#c2b294', '#38261a'), 1300, 0.019, 0.22, wild=0.45, dick=0.00034)
-    # Drei Zöpfe mit Eisenringen
-    eisen_ = S.bronze(farbe='#8a7450', dunkel='#40321e', rost=0.3)
+    # Drei Zöpfe mit Bronzeringen
+    brust = np.vstack([d.v for d in b.dinge if d.name in ('geflecht_grund', 'schuerze')])
+    vorn = cKDTree(brust[:, [0, 2]])
+    bronze = S.bronze(farbe='#8a7450', dunkel='#40321e', rost=0.3)
     for i, (x, x1, z1, r) in enumerate(((0, 0.010, 1.135, 0.030), (0.44, 0.115, 1.225, 0.021), (-0.44, -0.105, 1.215, 0.021))):
         a = k.ort(x, -1.04 if x == 0 else -0.90, -0.86 if x == 0 else -0.78)
         e = b.lage(v3(x1, -0.25, z1)[None] * b.f, b.fig.w_starr(1, 'brust'))[0]
         P = kurve([a, a * 0.62 + e * 0.38 + v3(x * 0.05, -0.034, 0), a * 0.25 + e * 0.75 + v3(x * 0.03, -0.022, 0), e], 24)
-        P = P + wand.hinaus(P, r * 1.3, 0.09)
-        flechtzopf(
+        # Der Zopf liegt vor allem, was auf der Brust getragen wird
+        _, nah = vorn.query(P[:, [0, 2]], 24)
+        davor = np.minimum(P[:, 1], brust[nah, 1].min(1) - r * b.f * 1.05)
+        P[2:-2, 1] = np.convolve(davor, np.ones(5) / 5, 'valid')
+        P[-2:, 1] = P[-3, 1]
+        zopf = flechtzopf(
             b,
             f'zopf{i}',
             P,
@@ -136,14 +142,14 @@ def haar(b):
             quaste=0.05,
             lose=0.07,
         )
-        for j, (t, br) in enumerate(((0.84, 0.90),)):
-            p, d = P[int(t * 23)], norm(P[int(t * 23) + 1] - P[int(t * 23)])
-            reif = (
-                drehteil([(1.0, -0.6), (1.12, -0.5), (1.05, -0.2), (1.05, 0.2), (1.12, 0.5), (1.0, 0.6)], 26, deckel=False)
-                .verdickt(0.14)
-                .skaliert(r * br)
-            )
-            b.dazu(f'reif{i}{j}', reif.matrix(ausrichten((0, 0, 1), d), p), eisen_)
+        # Bronzering über der Quaste, das Haar darin eingeschnürt
+        m, d = kurve(P, 60)[49], norm(P[20] - P[19])
+        H = zopf.v.reshape(-1, 60, 3)
+        eng = 0.45 * np.exp(-(((np.arange(60) - 49) / 3.0) ** 2))[None, :, None]
+        zopf.v = (H + (kurve(P, 60)[None] - H) * eng).reshape(-1, 3)
+        reif = drehteil([(1.0, -0.6), (1.12, -0.5), (1.05, -0.2), (1.05, 0.2), (1.12, 0.5), (1.0, 0.6)], 26, deckel=False)
+        reif = reif.verdickt(0.14).skaliert(r * b.f * 0.80)
+        b.dazu(f'reif{i}', reif.matrix(ausrichten((0, 0, 1), d), m), bronze)
 
 
 def zirkel(laenge=0.34):

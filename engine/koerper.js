@@ -6,7 +6,7 @@ const LISTE = {
   eis: ['eisbrocken'],
   eisen: ['eisenwaechter', 'erzritter', 'distelritter', 'leibwaechterin', 'glutofen', 'stelzenkessel', 'stollenmeister'],
   holz: ['stammlaeufer', 'gewitterkarren', 'armbrustwagen', 'wanderbusch', 'segelwicht', 'donnerkaefer'],
-  geist: ['nebelschleicher', 'tauling', 'zitterling', 'irrwisch', 'nachtfalter', 'glutfalke', 'kraftkloss', 'kraftkloss_m', 'kraftkloss_k'],
+  geist: ['nebelschleicher', 'tauling', 'zitterling', 'irrwisch', 'nachtfalter', 'glutfalke', 'kraftkloss', 'kraftkloss_mittel', 'kraftkloss_k'],
 };
 const MAP = new Map(); for (const [k, l] of Object.entries(LISTE)) for (const m of l) MAP.set(m, k);
 export const setStoffe = o => { for (const [m, k] of Object.entries(o)) MAP.set(m, k); };

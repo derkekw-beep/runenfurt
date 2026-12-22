@@ -1140,7 +1140,7 @@ export const MODES = {
   dreifach: { name: 'Dreifache Kraft',  text: 'Die Kraft fließt von Anfang an dreimal so schnell. Teure Karten, volles Feld.' },
   tod:      { name: 'Plötzlicher Tod',  text: 'Der erste zerstörte Turm entscheidet das Spiel sofort.' },
   spiegel:  { name: 'Spiegelkampf',     text: 'Der Gegner spielt genau dein Deck – auf gleicher Stufe.' },
-  ansturm:  { name: 'Überleben',        text: 'Zwölf Nächte Belagerung. Was fällt, bleibt gefallen: Mauern, Vorräte und Getreue gehen mit in die nächste Nacht. Wer Nacht 4 übersteht, hat den Sieg des Tages; Meilensteine bringen einmalige Belohnungen.' },
+  ansturm:  { name: 'Belagerung',       text: 'Zwölf Nächte überleben. Was fällt, bleibt gefallen: Mauern, Vorräte und Getreue gehen mit in die nächste Nacht. Wer Nacht 4 übersteht, hat den Sieg des Tages; Meilensteine bringen einmalige Belohnungen.' },
 };
 export const MODE_IDS = Object.keys(MODES);
 export const MODE_BONUS = 5; // Runensplitter für den ersten Sieg des Tages im Modus des Tages
