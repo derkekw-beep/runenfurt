@@ -1,5 +1,5 @@
 // Bilder im Offline-Speicher (sw.js): was fehlt noch, alles auf einmal holen („Für unterwegs laden“) und still nachholen, was der nächste Kampf braucht
-const MB = /*MB*/{"ui/karten":0.068,"ui/orte":0.052,"ui/feldherren":0.187,"engine/assets/arena":0.027,"engine/assets/units":0.267}/*Ende*/;   // mittlere Größe einer Datei je Ordner, schreibt werkstatt/auslieferung.py
+const MB = /*MB*/{"ui/karten":0.069,"ui/orte":0.269,"ui/feldherren":0.187,"engine/assets/arena":0.405,"engine/assets/units":0.219}/*Ende*/;   // mittlere Größe einer Datei je Ordner, schreibt werkstatt/auslieferung.py
 const ALLES = 'runenfurt-unterwegs';   // gemerkt, wenn einmal alles gespeichert war
 const frage = (neu = false) => new Promise((ok, nein) => {
   const w = 'serviceWorker' in navigator && navigator.serviceWorker.controller; if (!w) { nein(new Error('kein Offline-Speicher')); return; }
