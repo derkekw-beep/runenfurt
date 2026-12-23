@@ -1,28 +1,27 @@
-// Heldenformen gewöhnlicher Karten – wie beim Vorbild: Steht eine Karte mit freigeschalteter Heldenform auf dem Heldenplatz
+// Heldenformen gewöhnlicher Karten: Steht eine Karte mit freigeschalteter Heldenform auf dem Heldenplatz
 // oder dem freien Platz, kommt sie als Held aufs Feld und bringt eine Fähigkeit mit (Knopf über der Hand, kostet Kraft,
-// einmal je Einsatz). Werte der Stufe 11 aus dem Wiki des Vorbilds (Seiten „<Karte>/Hero“, Stand 2026-11-10;
-// `node tools/abgleich/helden.mjs` holt sie neu). Namen und Texte sind eigene.
+// einmal je Einsatz). Die Werte gelten für Stufe 11.
 // Der Spielkern (sim.js) ruft formUse, formTick, formWorld, formStrike, formHurt und formDeath an wenigen Stellen auf.
 import { UNITS } from './cards.js';
 
 const A = (id, name, cost, extra, desc) => ({ id, name, cost, cd: 999, once: true, form: true, delay: 0.93, ...extra, desc });
 export const HERO_FORMS = {
-  eisenwaechter:    { ability: A('schildruf', 'Schildruf', 2, { radius: 6.5, dur: 5, shield: 512 }, 'Hebt für fünf Sekunden einen Schild und ruft alle Gegner im Umkreis von 6,5 Feldern auf sich – Truppen wie Gebäude.') },
-  steinhueter:      { ability: A('felswurf', 'Felswurf', 2, { radius: 2, far: 9, stun: 2, dmg: 135 }, 'Packt den zähesten Gegner in zwei Feldern Umkreis und schleudert ihn neun Felder quer übers Feld; er ist danach zwei Sekunden benommen.') },
-  hammerschmied:    { ability: A('glutmahl', 'Glutmahl', 1, { heal: 0.3, bar: 22, perHit: 10, levels: [1, 2, 3, 5] }, 'Stärkt sich: heilt 30 % und steigt um Stufen auf – je länger er gewartet und je öfter er zugeschlagen hat, desto mehr (bis fünf).') },
-  bolzenschuetzin:  { ability: A('bolzenstand', 'Bolzenstand', 3, { ahead: 3, unit: 'heldengeschuetz' }, 'Stellt drei Felder vor sich ein Schnellfeuergeschütz auf, das zehn Sekunden hält und beim Aufsetzen Schaden macht.') },
-  funkenweberin:    { ability: A('funkenflug', 'Funkenflug', 2, { dur: 5, speed: 1.5, radius: 3, whirl: 2, dmg: 43, towerF: 0.36 }, 'Hebt für fünf Sekunden ab und fliegt schneller; jeder Feuerball hinterlässt einen Wirbel, der Gegner zur Mitte zieht und versengt.') },
-  eisbrocken:       { ability: A('schneetreiben', 'Schneetreiben', 2, { radius: 4, pulses: 3, every: 1, dmg: 69, slow: 2 }, 'Drei Schneeböen im Umkreis von vier Feldern: jede schadet und bremst alle Gegner zwei Sekunden lang.') },
-  wurzelwichte:     { ability: A('bannerruf', 'Bannerruf', 1, { banner: 5, unit: 'wicht', count: 2, back: 1, delay: 0 }, 'Fällt der letzte Wicht, bleibt fünf Sekunden ihr Banner stehen. In dieser Zeit ruft der Knopf zwei weitere Wichte dorthin.') },
-  panzerhornisse:   { ability: A('stachelsprung', 'Stachelsprung', 2, { dmg: 399, towerF: 0.25, back: 3.5, delay: 1.5 }, 'Springt zum nächsten Gegner, wo immer er steht, und sticht hart zu. Fällt das Ziel oder vergehen 3,5 Sekunden, kehrt sie zurück.') },
-  hohlstamm:        { ability: A('zweiterlauf', 'Zweiter Lauf', 1, { len: 3, w: 2.6, dmg: 116, heal: 0.5, delay: 0 }, 'Der Räuber rollt im Stamm noch einmal drei Felder vor, trifft alle Bodentruppen und heilt die Hälfte seiner Wunden.') },
-  sternschuetzin:   { ability: A('sternentrug', 'Sternentrug', 2, { back: 3.5, unit: 'trugbildnis', shots: 3, dmg: 48, len: 13.5, w: 0.5, delay: 0 }, 'Springt 3,5 Felder zurück, lässt ein Trugbild stehen und schießt drei Pfeile, die alles in ihrer Bahn durchschlagen.') },
-  donnerkaefer:     { ability: A('kieselspringer', 'Kieselspringer', 2, { radius: 6.5, unit: 'sargspringer', dmg: 263, towerF: 0.1, delay: 0 }, 'Ein Kiesel springt aus dem Korb auf den nächsten Bodengegner in 6,5 Feldern, schlägt beim Landen ein und kämpft weiter.') },
-  distelritter:     { ability: A('absprung', 'Absprung', 3, { unit: 'sturmkeiler', dmg: 307, radius: 2, delay: 1 }, 'Springt vom Reittier und schlägt beim Aufprall ein. Das Tier stürmt allein auf Gebäude los; er kämpft zu Fuß weiter, ohne Anlauf.') },
-  kegler:           { ability: A('standwurf', 'Standwurf', 2, { delay: 2.5, dur: 7.3, atk: 1.9, range: 11.5, dmg: 508, towerF: 0.5, splash: 2, proj: 6 }, 'Stellt sich fest hin und wirft 7,3 Sekunden lang schwere Brocken im hohen Bogen – bis zu 11,5 Felder weit.') },
-  kieselhaufen:     { ability: A('grabmutter', 'Grabmutter', 5, { unit: 'grabmutter', delay: 1 }, 'Aus dem Haufen erhebt sich die Grabmutter: ein Koloss, der nur Gebäude angreift.') },
-  wueterich:        { ability: A('baerenzorn', 'Bärenzorn', 3, { dur: 4, atk: 0.2, speed: 2.7, dmg: 167, towerF: 0.25, delay: 0 }, 'Vier Sekunden Raserei: rasend schnelle Hiebe, rasender Lauf – und sein Leben fällt in dieser Zeit nicht unter eins.') },
-  klingentaenzerin: { ability: A('klingenwirbel', 'Klingenwirbel', 3, { dur: 3.5, every: 0.25, dmg: 97, radius: 2.5, towerF: 0.5, ward: 0.85, dash: 5.5, delay: 0 }, 'Wirbelt 3,5 Sekunden lang voran: trifft viermal je Sekunde alles um sich und nimmt dabei 15 % weniger Schaden.') },
+  eisenwaechter:    { ability: A('schildruf', 'Schildruf', 2, { radius: 6.5, dur: 5, shield: 512 }, 'Hebt für fünf Sekunden den Schild und zwingt alle Gegner im Umkreis von 6,5 Feldern auf sich – Truppen wie Gebäude.') },
+  steinhueter:      { ability: A('felswurf', 'Riesenwurf', 2, { radius: 2, far: 9, stun: 2, dmg: 135 }, 'Packt den zähesten Gegner in zwei Feldern Umkreis und schleudert ihn neun Felder quer übers Feld; der liegt danach zwei Sekunden benommen.') },
+  hammerschmied:    { ability: A('glutmahl', 'Henkersmahl', 1, { heal: 0.3, bar: 22, perHit: 10, levels: [1, 2, 3, 5] }, 'Hält sein Mahl: heilt 30 % und steigt um Stufen auf – je länger er gewartet und je öfter er zugeschlagen hat, desto mehr (bis fünf).') },
+  bolzenschuetzin:  { ability: A('bolzenstand', 'Geschützstand', 3, { ahead: 3, unit: 'heldengeschuetz' }, 'Stellt drei Felder vor sich ein Schnellfeuergeschütz auf, das zehn Sekunden hält und beim Aufsetzen Schaden macht.') },
+  funkenweberin:    { ability: A('funkenflug', 'Flammenflug', 2, { dur: 5, speed: 1.5, radius: 3, whirl: 2, dmg: 43, towerF: 0.36 }, 'Hebt für fünf Sekunden ab und fliegt schneller; jeder Feuerball hinterlässt einen Wirbel, der Gegner zur Mitte zieht und versengt.') },
+  eisbrocken:       { ability: A('schneetreiben', 'Schneetreiben', 2, { radius: 4, pulses: 3, every: 1, dmg: 69, slow: 2 }, 'Drei Eisböen im Umkreis von vier Feldern: Jede schadet und bremst alle Gegner zwei Sekunden lang.') },
+  wurzelwichte:     { ability: A('bannerruf', 'Bannerruf', 1, { banner: 5, unit: 'wicht', count: 2, back: 1, delay: 0 }, 'Fällt der letzte Goblin, bleibt fünf Sekunden ihr Banner stehen. In dieser Zeit ruft der Knopf zwei weitere Goblins dorthin.') },
+  panzerhornisse:   { ability: A('stachelsprung', 'Krallensturz', 2, { dmg: 399, towerF: 0.25, back: 3.5, delay: 1.5 }, 'Stürzt auf den nächsten Gegner, wo immer der steht, und schlägt hart zu. Fällt das Ziel oder vergehen 3,5 Sekunden, kehrt er zurück.') },
+  hohlstamm:        { ability: A('zweiterlauf', 'Zweiter Lauf', 1, { len: 3, w: 2.6, dmg: 116, heal: 0.5, delay: 0 }, 'Der Flussräuber rollt im Fass noch einmal drei Felder vor, trifft alle Bodentruppen und heilt die Hälfte seiner Wunden.') },
+  sternschuetzin:   { ability: A('sternentrug', 'Elfentrug', 2, { back: 3.5, unit: 'trugbildnis', shots: 3, dmg: 48, len: 13.5, w: 0.5, delay: 0 }, 'Springt 3,5 Felder zurück, lässt ein Trugbild stehen und schießt drei Pfeile, die alles in ihrer Bahn durchschlagen.') },
+  donnerkaefer:     { ability: A('kieselspringer', 'Skelettspringer', 2, { radius: 6.5, unit: 'sargspringer', dmg: 263, towerF: 0.1, delay: 0 }, 'Ein Skelett springt aus dem Korb auf den nächsten Bodengegner in 6,5 Feldern, schlägt beim Landen ein und kämpft weiter.') },
+  distelritter:     { ability: A('absprung', 'Absprung', 3, { unit: 'sturmkeiler', dmg: 307, radius: 2, delay: 1 }, 'Springt aus dem Sattel und schlägt beim Aufprall ein. Das Tier stürmt allein auf Gebäude los; er kämpft zu Fuß weiter, ohne Anlauf.') },
+  kegler:           { ability: A('standwurf', 'Standwurf', 2, { delay: 2.5, dur: 7.3, atk: 1.9, range: 11.5, dmg: 508, towerF: 0.5, splash: 2, proj: 6 }, 'Stellt sich fest hin und wirft 7,3 Sekunden lang schwere Felsen im hohen Bogen – bis zu 11,5 Felder weit.') },
+  kieselhaufen:     { ability: A('grabmutter', 'Grabhexe', 5, { unit: 'grabmutter', delay: 1 }, 'Aus der Gruft erhebt sich die Grabhexe: ein Koloss, der nur Gebäude angreift.') },
+  wueterich:        { ability: A('baerenzorn', 'Bärenzorn', 3, { dur: 4, atk: 0.2, speed: 2.7, dmg: 167, towerF: 0.25, delay: 0 }, 'Vier Sekunden Raserei: Er schlägt und läuft weit schneller, und nichts kann ihn töten.') },
+  klingentaenzerin: { ability: A('klingenwirbel', 'Axtwirbel', 3, { dur: 3.5, every: 0.25, dmg: 97, radius: 2.5, towerF: 0.5, ward: 0.85, dash: 5.5, delay: 0 }, 'Dreht sich 3,5 Sekunden lang voran: trifft viermal je Sekunde alles um sich und nimmt dabei 15 % weniger Schaden.') },
 };
 export const HERO_FORM_IDS = Object.keys(HERO_FORMS);
 
@@ -40,6 +39,10 @@ const fwd = side => (side === 0 ? -1 : 1);
 const foes = (g, u) => g.ents.filter(e => e.side !== u.side && e.hp > 0 && !e.hidden);
 const near = (g, u, pred) => { let best = null, bd = Infinity; for (const e of foes(g, u)) { if (pred && !pred(e)) continue; const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bd) { bd = d; best = e; } } return best; };
 
+// Riesenwurf: der zäheste Gegner in Reichweite. formBereit sagt schon beim Druck auf den Knopf, ob es ein Ziel gibt – sonst kostet er nichts
+const wurfZiel = (g, h, a) => foes(g, h).filter(e => e.kind === 'unit' && Math.hypot(e.x - h.x, e.y - h.y) - e.r <= a.radius + h.r).reduce((v, e) => (!v || e.hp > v.hp ? e : v), null);
+export const formBereit = (g, h, a) => a.id !== 'felswurf' || !!wurfZiel(g, h, a);
+
 // Knopf gedrückt: die meisten Fähigkeiten wirken nach einem kurzen Ausholen (delay); bis dahin muss der Held leben
 export function formUse(api, g, side, h, a) {
   if (a.delay > 0) { h.castT = a.delay; h.castA = a; } else fire(api, g, h, a);
@@ -55,10 +58,9 @@ function fire(api, g, h, a) {
       break;
     }
     case 'felswurf': {
-      let v = null;
-      for (const e of foes(g, h)) if (e.kind === 'unit' && Math.hypot(e.x - h.x, e.y - h.y) - e.r <= a.radius + h.r && (!v || e.hp > v.hp)) v = e;
-      if (!v) { h.abilityUsed = false; h.abilityCd = 0; g.sides[side].kraft = Math.min(10, g.sides[side].kraft + a.cost); return; } // niemand da: Kraft zurück
-      v.x = clamp(v.x + (v.x < api.W / 2 ? a.far : -a.far), 0.5, api.W - 0.5); v.y = v.air ? v.y : api.offRiver(v.y); v.ox = v.x; v.oy = v.y; v.rt = null; v.targetId = 0; v.inRange = false;
+      const v = wurfZiel(g, h, a);
+      if (!v) { h.abilityUsed = false; h.abilityCd = 0; g.sides[side].kraft = Math.min(10, g.sides[side].kraft + a.cost); return; } // inzwischen niemand mehr da: Kraft zurück
+      if (!v.fest) { v.x = clamp(v.x + (v.x < api.W / 2 ? a.far : -a.far), 0.5, api.W - 0.5); v.y = v.air ? v.y : api.offRiver(v.y); v.ox = v.x; v.oy = v.y; v.rt = null; v.targetId = 0; v.inRange = false; }   // fest: Anführer hebt niemand auf, sie nehmen nur den Schlag
       api.stun(v, a.stun); api.damage(g, v, Math.round(a.dmg * m), side, h);
       ev.hits.push({ x: v.x, y: v.y, air: v.air });
       break;
@@ -127,18 +129,18 @@ function fire(api, g, h, a) {
 
 // Je Takt für jede Figur in Heldenform: Ausholen, laufende Wirkungen, deren Ende
 export function formTick(api, g, u, dt) {
-  if (u.pan != null || u.formId === 'hammerschmied') u.pan = Math.min(66, (u.pan || 0) + dt); // die Uhr des Glutmahls
+  if (u.pan != null || u.formId === 'hammerschmied') u.pan = Math.min(66, (u.pan || 0) + dt); // die Uhr des Henkersmahls (glutmahl)
   if (u.castT > 0) { u.castT -= dt; if (u.castT <= 0) fire(api, g, u, u.castA); }
   if (u.pulseN > 0) { // Schneetreiben
     u.pulseT -= dt;
     if (u.pulseT <= 0) { const a = u.pulseA; u.pulseN--; u.pulseT = a.every; api.areaDamage(g, u.side, u.x, u.y, a.radius, Math.round(a.dmg * api.cardMult(u.lvl)), true, 0.25, a.slow); api.emit(g, { t: 'burst', side: u.side, x: u.x, y: u.y, r: a.radius, frost: true }); }
   }
-  if (u.warp) { // Stachelsprung: zurück, wenn das Ziel fällt oder die Zeit um ist
+  if (u.warp) { // Krallensturz (stachelsprung): zurück, wenn das Ziel fällt oder die Zeit um ist
     u.warp.t -= dt; const t = g.byId.get(u.warp.id);
     if (u.warp.t <= 0 || !t || t.hp <= 0) { u.x = u.warp.x; u.y = u.warp.y; u.ox = u.x; u.oy = u.y; u.warp = null; u.targetId = 0; u.inRange = false; u.rt = null; }
   }
   if (!u.formMode) return;
-  if (u.formMode === 'wirbel') { // Klingenwirbel: trifft in festem Takt alles um sie herum
+  if (u.formMode === 'wirbel') { // Axtwirbel (klingenwirbel): trifft in festem Takt alles um sie herum
     u.spinT -= dt;
     if (u.spinT <= 0) { const a = u.spinA; u.spinT = a.every; api.areaDamage(g, u.side, u.x, u.y, a.radius, Math.round(a.dmg * api.cardMult(u.lvl)), false, a.towerF); u.anim = 0.2; api.emit(g, { t: 'hit', from: u.model, x: u.x, y: u.y, spin: a.radius }); }
   }
@@ -150,7 +152,7 @@ export function formTick(api, g, u, dt) {
   u.formMode = '';
 }
 
-// Einmal je Takt für das ganze Feld: Feuerwirbel des Funkenflugs und die Banner der Wichte
+// Einmal je Takt für das ganze Feld: Feuerwirbel des Flammenflugs und die Banner der Goblins
 export function formWorld(api, g, dt) {
   if (g.whirls && g.whirls.length) {
     for (const w of g.whirls) {
@@ -160,7 +162,7 @@ export function formWorld(api, g, dt) {
         if (e.side === w.side || e.hp <= 0 || e.hidden) continue;
         const dx = w.x - e.x, dy = w.y - e.y, d = Math.hypot(dx, dy);
         if (d > w.r + e.r) continue;
-        if (e.kind === 'unit' && d > 0.15) { const s = Math.min(d, 2.5 * dt * 6 / Math.max(3, e.d.mass || 3)); e.x += dx / d * s; e.y += dy / d * s; } // leichte Figuren zieht es schneller zur Mitte
+        if (e.kind === 'unit' && !e.fest && d > 0.15) { const s = Math.min(d, 2.5 * dt * 6 / Math.max(3, e.d.mass || 3)); e.x += dx / d * s; e.y += dy / d * s; } // leichte Figuren zieht es schneller zur Mitte
         if (hit) api.damage(g, e, Math.round(w.dmg * (e.kind === 'tower' ? w.towerF : 1)), w.side);
       }
     }
@@ -169,12 +171,12 @@ export function formWorld(api, g, dt) {
   if (g.banners && g.banners.length) { for (const b of g.banners) b.t -= dt; g.banners = g.banners.filter(b => b.t > 0 && !b.used); }
 }
 
-// Standwurf: statt der rollenden Kugel fliegt ein schwerer Brocken im hohen Bogen auf die Stelle des Ziels (trifft nur den Boden)
+// Standwurf: statt der rollenden Kugel fliegt ein schwerer Fels im hohen Bogen auf die Stelle des Ziels (trifft nur den Boden)
 export function formShot(api, g, u, t) {
   if (u.formMode !== 'wurf') return false;
   const a = HERO_FORMS.kegler.ability;
   g.projs.push({ x: u.x, y: u.y, ox: u.x, oy: u.y, sx: u.x, sy: u.y, tx: t.x, ty: t.y, targetId: 0, speed: a.proj, dmg: u.dmg, splash: a.splash, slow: 0, stun: 0, root: 0, curse: null, burst: null,
-    side: u.side, hitsAir: false, from: u.model, rune: false, air: true, towerF: a.towerF, srcId: u.id });
+    side: u.side, hitsAir: false, from: u.model, rune: false, air: false, towerF: a.towerF, srcId: u.id });
   api.emit(g, { t: 'shoot', from: u.model, side: u.side, x: u.x, y: u.y });
   return true;
 }
@@ -185,11 +187,11 @@ export function formStrike(api, g, u, t) {
 }
 // Faktor auf den Schaden eines Schlags gegen ein Ziel (Türme nehmen von manchen Fähigkeiten weniger)
 export const formTowerF = u => (u.formMode === 'baer' ? HERO_FORMS.wueterich.ability.towerF : 1);
-// Schaden, den eine Figur in Heldenform nimmt: der Klingenwirbel schützt etwas; im Bärenzorn fällt das Leben nicht unter eins
+// Schaden, den eine Figur in Heldenform nimmt: der Axtwirbel schützt etwas; im Bärenzorn fällt das Leben nicht unter eins
 export function formHurt(e, amount) { return e.formMode === 'wirbel' ? Math.round(amount * e.spinA.ward) : amount; }
 export const formFloor = e => (e.formMode === 'baer' ? 1 : 0);
 
-// Stirbt eine Figur in Heldenform: fällt der letzte Wicht des Trupps, bleibt ihr Banner stehen
+// Stirbt eine Figur in Heldenform: fällt der letzte Goblin des Trupps, bleibt ihr Banner stehen
 export function formDeath(api, g, e) {
   if (e.castT > 0 && e.castA) { const S = g.sides[e.side]; S.kraft = Math.min(10, S.kraft + e.castA.cost); e.castT = 0; } // fällt er beim Ausholen, kommt die Kraft zurück
   if (e.formId !== 'wurzelwichte') return;
@@ -197,7 +199,7 @@ export function formDeath(api, g, e) {
   (g.banners ||= []).push({ side: e.side, x: e.x, y: e.y, t: HERO_FORMS.wurzelwichte.ability.banner, lvl: e.lvl, used: false });
   api.emit(g, { t: 'banner', side: e.side, x: e.x, y: e.y });
 }
-// Bannerruf: zwei Wichte ein Feld hinter dem Banner
+// Bannerruf: zwei Goblins ein Feld hinter dem Banner
 export function bannerUse(api, g, side) {
   const b = (g.banners || []).find(o => o.side === side && o.t > 0 && !o.used), a = HERO_FORMS.wurzelwichte.ability;
   if (!b) return false;

@@ -61,9 +61,14 @@ export function unlock() {
       dest = master;
       loadSprite(ctx);
     }
-    if (ctx.state !== 'running') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
   } catch { /* ohne Ton weiterspielen */ }
 }
+// Zurück aus dem Hintergrund: ein schon freigegebener Ton läuft wieder an (sonst beim nächsten Tippen)
+export function wecken() { if (ctx) unlock(); }
+
+// Für musik.js: derselbe Ausgang samt Hall und Rauschen (null, solange der Ton nicht freigegeben ist)
+export const ausgang = () => (ctx ? { ctx, master, verb, rauschen: noiseBuf } : null);
 
 // ---- Bausteine -----------------------------------------------------------------------------------------------------
 // o: { a: Anstieg in Sekunden, det: zweite, leicht verstimmte Stimme (Faktor), vib: [Hz, Tiefe in Hz] }
@@ -142,8 +147,12 @@ const SOUNDS = {
   hook: () => { tone(700, 200, 0.18, 'sawtooth', 0.1); noise(0.1, 0.15, 1200, 'bandpass', 0.1); },
   pulse: () => { thud(90, 0.35, 0.45); tone(400, 120, 0.25, 'triangle', 0.08); },
   charge: () => { tone(200, 900, 0.6, 'sawtooth', 0.07); whoosh(0.6, 0.06, 800, 3200); },
+  strahl: () => { noise(0.34, 0.16, 700, 'bandpass', 0, 2600, 0.8); tone(96, 78, 0.3, 'sawtooth', 0.05, 0, { a: 0.08 }); },   // Brennstrahl: leises Fauchen, so lange er steht
+  sitzt: () => { noise(0.05, 0.2, 2400, 'bandpass', 0, 900); tone(1250, 420, 0.07, 'triangle', 0.13); thud(170, 0.09, 0.2, 0.01); },                      // die Waffe passt zur Rüstung: ein harter, voller Treffer
+  prallt: () => { bell(620, 0.1, 0.07); bell(930, 0.07, 0.035, 0.005); noise(0.04, 0.09, 1100, 'bandpass'); },                                          // sie passt nicht: dumpfer Abpraller
   shield: () => { bell(1400, 0.14, 0.14); noise(0.08, 0.18, 5000, 'highpass'); },
   fuse: () => { noise(0.4, 0.1, 5000, 'highpass'); },
+  erde: () => { noise(0.34, 0.24, 520, 'lowpass', 0, 130); thud(76, 0.26, 0.3); [0.07, 0.15, 0.24].forEach(d => noise(0.04, 0.07, 1500, 'bandpass', d)); },   // Schollen brechen auf: etwas steigt aus dem Boden
   morph: () => { tone(300, 900, 0.18, 'triangle', 0.14); noise(0.12, 0.12, 2600, 'bandpass'); },
   aura: () => { noise(0.25, 0.05, 2400, 'bandpass'); tone(520, 420, 0.2, 'sine', 0.04); },                       // Funken-, Gift-, Frostfeld
 
@@ -203,10 +212,10 @@ const SOUNDS = {
   sternenschlund: () => { tone(120, 50, 0.8, 'sine', 0.3, 0, { vib: [5, 8] }); tone(600, 150, 0.7, 'triangle', 0.06); },
 };
 // Mindestabstand zwischen zwei gleichen Klängen (Sekunden)
-const GAP = { hit: 0.06, klinge: 0.06, biss: 0.05, wucht: 0.1, shoot: 0.07, bogen: 0.07, magie: 0.07, wurf: 0.08, kanone: 0.1, pfeil_treffer: 0.06, magie_treffer: 0.06, tower: 0.1, heavy: 0.08,
-  heilquell: 1, pop: 0.08, sturz: 0.1, einsturz: 0.15, aura: 0.2, launch: 0.1, deploy: 0.03, deploy_leicht: 0.03, deploy_schwarm: 0.05, voll: 2, rune_bereit: 1.5 };
+const GAP = { sitzt: 0.3, prallt: 0.35, hit: 0.06, klinge: 0.06, biss: 0.05, wucht: 0.1, shoot: 0.07, bogen: 0.07, magie: 0.07, wurf: 0.08, kanone: 0.1, pfeil_treffer: 0.06, magie_treffer: 0.06, tower: 0.1, heavy: 0.08,
+  heilquell: 1, charge: 0.4, strahl: 0.3, pop: 0.08, sturz: 0.1, einsturz: 0.15, aura: 0.2, launch: 0.1, deploy: 0.03, deploy_leicht: 0.03, deploy_schwarm: 0.05, voll: 2, rune_bereit: 1.5, erde: 0.35 };   // erde: Grabende melden sich zehnmal je Sekunde
 // diese schwanken leicht in der Tonhöhe
-const VARIED = new Set(['hit', 'klinge', 'biss', 'wucht', 'shoot', 'bogen', 'magie', 'wurf', 'kanone', 'pfeil_treffer', 'magie_treffer', 'tower', 'heavy', 'deploy', 'deploy_leicht', 'deploy_schwer', 'deploy_schwarm', 'deploy_luft', 'deploy_bau', 'pop', 'sturz', 'scatter']);
+const VARIED = new Set(['sitzt', 'prallt', 'hit', 'klinge', 'biss', 'wucht', 'shoot', 'bogen', 'magie', 'wurf', 'kanone', 'pfeil_treffer', 'magie_treffer', 'tower', 'heavy', 'deploy', 'deploy_leicht', 'deploy_schwer', 'deploy_schwarm', 'deploy_luft', 'deploy_bau', 'pop', 'sturz', 'scatter', 'erde']);
 // Hallanteil je Klang (alles Übrige: ein Hauch)
 const WET = { heavy: 0.2, wucht: 0.3, kanone: 0.3, deploy_schwer: 0.3, rune_auf: 0.45, held_auf: 0.4, rune_bereit: 0.3, sturz: 0.3, einsturz: 0.35, rune_tod: 0.4, held_tod: 0.35, fall: 0.55, krone: 0.4,
   horn: 0.4, wake: 0.3, win: 0.35, lose: 0.35, sternschlag: 0.45, felssturz: 0.5, donnerkeil: 0.55, frostnacht: 0.4, hagelschauer: 0.25, kriegstrommel: 0.3, bodengrollen: 0.4, blitzkette: 0.35, funkenschlag: 0.25,

@@ -6,7 +6,8 @@
 // hat, und das Abwarten spielt er in einer Kopie des Felds mit den echten Regeln durch und nimmt, was am meisten bringt.
 // Die KI liest nie Hand, Nachziehkarte, Stapel oder Kraft des Gegners; ihr Gedächtnis liegt in ai.mem.
 import { CARDS, UNITS, RUNES, TOWER_SPELL_FACTOR } from './cards.js';
-import { W, H, RIVER_TOP, RIVER_BOT, POCKET, MAX_KRAFT, KRAFT_RATE, playCard, clampDeploy, cardCost, rnd, kraftRate, timeLeft, abilities, useAbility, mainTower } from './sim.js';
+import { W, H, RIVER_TOP, RIVER_BOT, POCKET, MAX_KRAFT, KRAFT_RATE, playCard, clampDeploy, cardCost, rnd, kraftRate, timeLeft, abilities, useAbility, gibBefehl, mainTower } from './sim.js';
+import { befehlLohnt, NACHLASS } from './taktik.js';
 import { startThought, advanceThought, bestOf } from './denken.js';
 
 // think: Sekunden zwischen zwei Überlegungen · react: Reaktionszeit auf Neues · minAttack: Kraft für einen Angriff aus der Ruhe
@@ -141,12 +142,13 @@ function memory(g, ai) {
   });
 }
 
-function notePlay(g, m, id, x, y, heroesOut) {
+function notePlay(g, m, id, x, y, heroesOut, nachlass = 0) {
   const F = m.foe, c = CARDS[id];
   let cid = id, cost = c.cost;
   const prev = F.cards.get(id);
   // dieselbe Karte, obwohl sie noch gar nicht wieder auf der Hand sein kann: das war der Widerhall
   if (!c.hero && prev && MIRROR && F.seq - prev.seq < 4 - heroesOut) { cid = MIRROR; cost = c.cost + 1; }
+  if (nachlass) cost = Math.max(1, cost - nachlass);
   const rec = F.cards.get(cid) || { id: cid, n: 0, seq: 0, t: 0 };
   F.seq++;
   rec.n++; rec.seq = F.seq; rec.t = g.time;
@@ -176,18 +178,19 @@ function observe(g, side, ai, live) {
   }
   if (g.nextId !== m.lastId) {
     const E = g.ents;
-    let counts = null, sx = 0, sy = 0, n = 0, hero = '', heroesOut = 0;
+    let counts = null, sx = 0, sy = 0, n = 0, hero = '', heroesOut = 0, eilig = false;   // eilig: sofort kampfbereit, also aus dem Hinterhalt und billiger
     for (let i = E.length - 1; i >= 0 && E[i].id >= m.lastId; i--) {
       const e = E[i];
-      if (e.side === side || e.kind === 'tower' || !(e.deployT > 0.9)) continue; // nur frisch Ausgespieltes (Nachwuchs aus Gebäuden erscheint schneller)
+      if (e.side === side || e.kind === 'tower' || !e.karte || g.lager) continue; // nur Ausgespieltes (Nachwuchs und Gerufene gehören zu keiner Karte; Belagerer spielen keine)
       if (e.cardId) hero = e.cardId;
       (counts || (counts = new Map())).set(e.type, (counts.get(e.type) || 0) + 1);
       sx += e.x; sy += e.y; n++;
+      if (e.deployT < 0.5) eilig = true;
     }
     if (n) {
       for (const e of E) if (e.side !== side && e.cardId) heroesOut++;
       const id = hero || cardOfGroup(counts);
-      if (id) { notePlay(g, m, id, sx / n, sy / n, hero ? heroesOut - 1 : heroesOut); played = true; }
+      if (id) { notePlay(g, m, id, sx / n, sy / n, hero ? heroesOut - 1 : heroesOut, eilig ? NACHLASS : 0); played = true; }
     }
     m.q.push(g.time, g.nextId);
     m.lastId = g.nextId;
@@ -239,10 +242,10 @@ export function aiChoose(g, side, ai) {
   for (const e of g.ents) {
     if (e.hp <= 0) continue;
     if (e.kind === 'tower') {
-      if (e.main) { if (e.side === side) myMain = e; else foeMain = e; }
+      if (e.main) { if (e.side === side) myMain = e; else if (!e.stub) foeMain = e; }
       else (e.side === side ? myTw : foeTw)[e.lane] = e;
     } else if (e.side === side) (e.kind === 'unit' ? mine : myB).push(e);
-    else if (e.id < vis) (e.kind === 'unit' ? foes : foeB).push(e);
+    else if (e.id < vis && !e.imNebel) (e.kind === 'unit' ? foes : foeB).push(e);
   }
   // eigene Zauber, die schon unterwegs sind: ihr Schaden zählt als geschehen
   let pend = null;
@@ -274,6 +277,7 @@ export function aiChoose(g, side, ai) {
   const double = kraftRate(g) > KRAFT_RATE * 1.5;
   const full = S.kraft >= 9.6;
   const fwd = side === 1 ? 1 : -1;
+  const linie = !!g.linie && side === 0;   // Belagerung: das eigene Ufer halten statt stürmen
 
   // --- Zauber: Wert an einem Punkt ---
   const inSpell = (c, x, y, e) => {
@@ -369,7 +373,7 @@ export function aiChoose(g, side, ai) {
   const val = (leak, tw) => leak / (tw.hp < tw.maxHp * 0.45 ? 105 : 140) + (leak >= tw.hp ? (tw.main ? 60 : TL) : leak >= tw.hp * 0.6 ? (tw.main ? 60 : TL) * 0.35 : 0);
   const T = [[], []];
   for (const e of foes) {
-    const lim = HALF + (e.air || e.ford ? 1.5 : 0.5) + (L.smart >= 0.5 ? 0 : 0);
+    const lim = HALF + (linie ? 4 : e.air || e.ford ? 1.5 : 0.5);   // wer das Ufer hält, sieht den Feind schon auf der Brücke kommen
     if (my(e.y) < lim) T[laneOf(e.x)].push(e);
   }
   for (const b of foeB) if (my(b.y) < HALF && (b.d.spawn || b.dmg)) T[laneOf(b.x)].push(b);
@@ -425,6 +429,25 @@ export function aiChoose(g, side, ai) {
     if (d > reach) { const k = reach / d; px = lead.x + (px - lead.x) * k; pm = lm + (pm - lm) * k; }
     return [px, pm];
   };
+
+  // 0b) Geht es um die Furtsteine (Einsätze der Art „steine“), zählt jede Sekunde: Truppen neben den Stein, der ihm nicht gehört oder um den gestritten wird
+  if (g.takt && g.takt.steinziel && danger < 2.2 && rnd(g) < 0.6 + L.smart * 0.4) {
+    const nah = (l, q) => l.reduce((s, e) => (!e.air && !e.clone && Math.hypot(e.x - q.x, e.y - q.y) < 5 ? s + e.hp * 0.4 + entDps(e) * 6 : s), 0);
+    let stein = null, sw = 0, drang = 0;
+    for (const q of g.takt.steine) {
+      const ich = nah(mine, q), er = nah(foes, q), w = (q.seite === side ? 0 : q.seite < 0 ? 1.6 : 2) + (er > ich ? 1 : 0) - (ich > er * 1.3 + 150 ? 2.2 : 0) + rnd(g) * 0.3;
+      if (w > 0.6 && w > sw) { sw = w; stein = q; drang = er; }
+    }
+    if (stein && S.kraft >= (drang ? 3 : 4) + (1 - L.smart) * 1.5) {
+      let pick = null, ps = -Infinity;
+      for (const h of hand) {
+        const I = h.I; if (I.spell || I.building || I.air || I.only || I.siege || I.well || I.u.kamikaze) continue;   // nur wer am Boden steht und sich dem Kampf stellt, hält einen Stein
+        const s = (I.mini || I.brocken ? 1.4 : 0) + (drang ? (I.area ? 1 : 0) + (I.ranged ? 0.6 : 0) : I.swarm ? 0.6 : 0) - h.cost * (drang ? 0.2 : 0.45) + (1 - L.smart) * rnd(g) * 2;
+        if (s > ps) { ps = s; pick = h; }
+      }
+      if (pick) return (ai.note = 'stein'), place(pick.idx, stein.x + (stein.x < W / 2 ? 0.7 : -0.7), pick.I.ranged && !pick.I.mini ? 12.6 : 13.8);
+    }
+  }
 
   // 1) Verteidigen – mit der Karte, die für die wenigste Kraft den meisten Schaden abwendet
   if (danger > 0.45 && rnd(g) < L.defend) {
@@ -538,7 +561,28 @@ export function aiChoose(g, side, ai) {
   const well = hand.find(h => h.I.well);
   if (well && !danger && !allIn && S.kraft >= 7.5 && !myB.some(e => e.d.kraft)) return (ai.note = 'kraftquell'), place(well.idx, 9 + (rnd(g) < 0.5 ? -3.5 : 3.5), 1.4);
 
-  // --- 3) Angriff: Was weiß ich über den Gegner? ---
+  // --- 3a) Linie halten: Statt anzugreifen stellt er in Ruhe auf – Zähes an die Brücke, Schützen dahinter, wo mehr kommt, zuerst ---
+  if (linie) {
+    const last = [0, 0], da = [0, 0], zaeh = [0, 0];
+    for (const e of foes) last[laneOf(e.x)] += (e.hp * 0.4 + entDps(e) * 6) * (e.air ? 0.8 : 1);
+    for (const e of [...mine, ...myB]) { if (!e.dmg) continue; const l = laneOf(e.x); da[l] += e.hp * 0.4 + entDps(e) * 6; if (e.maxHp >= 1100 && !e.building) zaeh[l]++; }
+    const lane = ai.lane = ai.force >= 0 ? ai.force : last[0] - da[0] * 0.8 >= last[1] - da[1] * 0.8 ? 0 : 1;
+    ai.why = 'wo mehr kommt';
+    if (S.kraft < (last[lane] > da[lane] ? 4.5 : last[0] + last[1] > 0 ? 7 : 8.6)) return null;
+    let pick = null, ps = 0;
+    for (const h of hand) {
+      const I = h.I; if (I.spell || I.siege || I.well) continue;
+      let s = 1 + (I.brocken || I.mini ? (zaeh[lane] ? 0.5 : 2.5) : 0) + (I.ranged && !I.building ? (zaeh[lane] ? 2.5 : 0.5) : 0) + (I.area ? 1 : 0) + (I.building ? (myB.some(b => b.dmg && laneOf(b.x) === lane && b.d.life) ? -2 : last[lane] ? 1 : -0.5) : 0) - (I.u.kamikaze ? 1.5 : 0) + (1 - L.smart) * rnd(g) * 2;
+      if (I.airDps && foes.some(e => e.air)) s += 1;
+      if (!pick || s > ps) { ps = s; pick = h; }
+    }
+    if (!pick) return null;
+    const lx = laneX(lane), in_ = lane === 0 ? 1 : -1, I = pick.I;
+    ai.note = 'linie';
+    return place(pick.idx, lx + (I.building ? in_ * 2.3 : (rnd(g) - 0.5) * 2), I.building ? 10.6 : I.ranged ? 11.2 : 13.8);
+  }
+
+  // --- 3b) Angriff: Was weiß ich über den Gegner? ---
   const smart = L.smart;
   let heroesOut = 0;
   for (const e of foes) if (e.cardId) heroesOut++;
@@ -775,7 +819,7 @@ export function aiAbility(g, side, ai) {
 // ---- Vorausdenken (denken.js) -----------------------------------------------------------------------------------
 // Züge, die ohne Abwägen gespielt werden: der Zauber, der einen Turm fällt, der Patzer der schwächeren Stufen, der Kraftquell.
 const AT_ONCE = new Set(['todesstoss', 'patzer', 'kraftquell']);
-const ATTACK = new Set(['aufbauen', 'nachsetzen', 'bestrafen', 'absichern', 'alles-riskieren']);
+const ATTACK = new Set(['linie', 'aufbauen', 'nachsetzen', 'bestrafen', 'absichern', 'alles-riskieren']);
 const samePlay = (a, b) => a.idx === b.idx && Math.hypot(a.x - b.x, a.y - b.y) < 1.3;
 
 // Stellt zusammen, was er abwägt: den ersten Einfall, die übrigen erwogenen Abwehrzüge, die Gegenprobe auf der anderen Bahn
@@ -841,7 +885,8 @@ export function aiUpdate(g, side, ai, dt) {
     return play(g, side, best.act);
   }
   if (ai.t > 0) return false;
-  ai.t = L.think * (0.7 + rnd(g) * 0.6);
+  ai.t = L.think * (0.7 + rnd(g) * 0.6) * (g.takt && g.takt.steinziel ? 0.7 : 1);   // um die Furtsteine wird schneller gestritten
+  if (rnd(g) < 0.3 + L.smart * 0.6 && befehlLohnt(g, side, L.smart)) gibBefehl(g, side);   // der Befehl kostet nichts und hält ihn nicht auf
   if (rnd(g) < 0.4 + L.smart * 0.6) { const id = aiAbility(g, side, ai); if (id && useAbility(g, side, id)) return true; }
   if (!L.ahead) {   // ohne Vorausdenken: der erste Einfall gilt
     const act = aiChoose(g, side, ai);

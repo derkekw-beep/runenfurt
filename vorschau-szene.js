@@ -134,7 +134,7 @@ export function scene(id, opt = {}) {
     }
     at(0.5, () => { if (play(id, where.x, where.y)) stats.played = true; });
     if (ability && (ability.id === 'bannerruf' || ability.id === 'grabmutter')) weak = 0;
-    if (ability && ability.id === 'bannerruf') weak = 3;   // der Ruf geht erst, wenn der letzte Wicht gefallen ist
+    if (ability && ability.id === 'bannerruf') weak = 3;   // der Ruf geht erst, wenn der letzte Goblin gefallen ist
     if (weak) at(weak, weaken);
   }
   if (ability) {   // Fähigkeit eines Helden oder einer Heldenform: auslösen, sobald es geht

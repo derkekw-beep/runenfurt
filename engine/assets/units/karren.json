@@ -1,0 +1,1 @@
+{"name":"karren","size":[1024,168],"ppu":72,"dirs":1,"per":1,"h":1.5,"hold":"idle","stride":1,"anims":{"idle":{"start":0,"n":1,"loop":true}},"bau":{"heil":0,"schaden":1,"truemmer":2,"oben":null,"feuer":[[0.35,-0.2,1.1],[-0.3,0.2,0.9]],"licht":[]},"frames":[[210,2,205,160,-89.4,-73.5],[2,2,205,164,-89.4,-73.5],[418,2,179,149,-89.4,-73.5]]}

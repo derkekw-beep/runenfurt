@@ -1,43 +1,42 @@
 // Kartenvorschau, Teil 2: die Anzeige im Kartenblatt. Die Szene (vorschau-szene.js) läuft mit den echten Spielregeln und wird
 // vom echten Zeichner des Kampfs gezeichnet – ohne zweiten WebGL-Kontext: Der Kampf-Zeichner ist im Menü unbenutzt, er
 // zeichnet den Ausschnitt auf seine (unsichtbare) Fläche, und das Bild wird in eine kleine 2D-Fläche im Blatt kopiert.
-// Bildfolgen der Figuren werden erst hier geladen und beim Schließen wieder freigegeben. Die Vorschau hält an, sobald das
+// Bildfolgen der Figuren werden erst hier geladen (die des letzten Kampfs machen vorher Platz) und beim Schließen wieder freigegeben. Die Vorschau hält an, sobald das
 // Blatt zu ist, die Seite im Hintergrund liegt oder die Vorschau aus dem Bild geschoben wurde.
 //   createPreview({ renderer, restore, arena, calm }) → { mount(id, { lvl }), stop(), state }
 //   restore(): stellt die Größe des Kampf-Zeichners wieder her (layout in main.js)
 import { scene, sceneForms } from './vorschau-szene.js';
 import { DT } from './sim.js';
-import { setTexMode, loadUnit, unitIndex, releaseUnits, loadedUnits } from './engine/sprites.js';
+import { setTexMode, loadUnit, uploadUnit, unitIndex, releaseUnits, loadedUnits } from './engine/sprites.js';
 
-const FORM_LABEL = { '': 'Normal', rune: '◆ Rune', held: '♛ Held' };   // kurz: drei Knöpfe passen auch auf 320 Bildpunkte Breite
+const FORM_LABEL = { '': 'Normal', rune: 'Runenform', held: 'Als Held' };   // kurz: drei Knöpfe passen auch auf 320 Bildpunkte Breite
 
 export function createPreview({ renderer, restore, arena, calm = () => false }) {
   const look = renderer.look || null, gl = look ? look.renderer.domElement : null, labels = typeof document !== 'undefined' ? document.querySelector('#labels') : null;
-  let cur = null;   // die laufende Vorschau: { box, cv, ctx, id, lvl, form, sc, mine, raf, … }
+  let cur = null;   // die laufende Vorschau: { box, cv, ctx, id, lvl, form, sc, raf, … }
 
   function stop() {
     const c = cur; if (!c) return;
     cur = null;
     cancelAnimationFrame(c.raf);
     if (c.io) c.io.disconnect();
+    c.cv.width = c.cv.height = 0;   // gibt die Zeichenfläche gleich frei, statt auf das Aufräumen zu warten
     renderer.reset();
     if (renderer.setPlain) renderer.setPlain(false);
     look.setView(null);
-    const keep = new Set(loadedUnits().filter(n => !c.mine.has(n)));   // nur freigeben, was die Vorschau selbst geladen hat
-    releaseUnits(keep);
+    releaseUnits();   // auch, was noch unterwegs ist
     restore();
   }
 
   // Bildfolgen der Szene laden und auf die Grafikkarte legen; fertig (oder gescheitert) → die Szene läuft los
   async function load(c, sc) {
-    const fresh = new Set(await unitIndex().catch(() => [])), have = new Set(loadedUnits());
-    const px = c.cv.width / (sc.view.x1 - sc.view.x0);
-    setTexMode({ scale: px >= 72 ? 1 : px >= 54 ? 0.75 : 0.5, mask: px >= 72 ? 1 : 0.5, mips: false });
-    const names = sc.units.filter(n => fresh.has(n) && !have.has(n));
-    for (const n of names) c.mine.add(n);
-    const defs = await Promise.all(names.map(n => loadUnit(n).catch(() => null)));
+    const fresh = new Set(await unitIndex().catch(() => []));
+    if (cur !== c || c.sc !== sc) return false;   // schon wieder zu: gar nicht erst laden
+    const px = c.cv.width / (sc.view.x1 - sc.view.x0), scale = px >= 54 ? 0.75 : 0.5;   // volle Größe kostet fast das Doppelte und ist hier nicht zu sehen
+    setTexMode({ scale, mask: 0.5, mips: false }); releaseUnits(new Set(sc.units), scale);
+    const defs = await Promise.all(sc.units.filter(n => fresh.has(n)).map(n => loadUnit(n).catch(() => null)));
     if (cur !== c || c.sc !== sc) return false;
-    for (const d of defs) if (d && !d.up) { d.up = true; for (const t of [d.tex, d.mask]) { look.renderer.initTexture(t); if (t.image && t.image.getContext) t.image.width = t.image.height = 0; } }
+    for (const d of defs) uploadUnit(look.renderer, d);
     return true;
   }
 
@@ -46,6 +45,7 @@ export function createPreview({ renderer, restore, arena, calm = () => false }) 
     c.sc = sc; c.acc = 0; c.last = 0; c.fade = 1; c.ready = false; c.loops = 0;
     renderer.reset();
     if (renderer.setPlain) renderer.setPlain(true);
+    if (renderer.setInset) renderer.setInset(0, 0);   // die Ränder für Anzeige und Hand gelten nur im Kampf; restore() stellt sie wieder her
     look.setView(sc.view);
     const r = c.cv.getBoundingClientRect(), w = Math.max(120, Math.round(r.width)), h = Math.max(80, Math.round(r.height)), dpr = Math.min(2, window.devicePixelRatio || 1);
     c.cv.width = Math.round(w * dpr); c.cv.height = Math.round(h * dpr);
@@ -74,12 +74,12 @@ export function createPreview({ renderer, restore, arena, calm = () => false }) 
       if (n >= 6) c.acc = 0;
     }
     const size = look.size();   // hat inzwischen jemand die Größe des Zeichners geändert (Fenster gedreht)? dann wieder auf den Ausschnitt stellen
-    if (size.width !== c.w || size.height !== c.h) renderer.resize(c.w, c.h, c.dpr, arena());
+    if (size.width !== c.w || size.height !== c.h) { renderer.resize(c.w, c.h, c.dpr, arena()); if (renderer.setInset) renderer.setInset(0, 0); }
     renderer.draw(g, sc.done ? 1 : Math.min(1, c.acc / DT), null, now);
     const x = c.ctx;
     x.globalAlpha = 1; x.drawImage(gl, 0, 0, c.cv.width, c.cv.height);
     if (labels && labels.width) x.drawImage(labels, 0, 0, c.cv.width, c.cv.height);
-    if (c.fade < 1) { x.globalAlpha = 1 - Math.max(0, c.fade); x.fillStyle = '#0b1a22'; x.fillRect(0, 0, c.cv.width, c.cv.height); x.globalAlpha = 1; }
+    if (c.fade < 1) { x.globalAlpha = 1 - Math.max(0, c.fade); x.fillStyle = '#0b0e0f'; x.fillRect(0, 0, c.cv.width, c.cv.height); x.globalAlpha = 1; }
   }
 
   // Baut die Vorschau einer Karte und startet sie. Gibt das Element fürs Kartenblatt zurück (null ohne 3D-Zeichner).
@@ -91,7 +91,7 @@ export function createPreview({ renderer, restore, arena, calm = () => false }) 
     const wait = document.createElement('div'); wait.className = 'vsLoad'; wait.textContent = 'Vorschau lädt …';
     const play = document.createElement('div'); play.className = 'vsPlay'; play.textContent = 'Antippen: Vorschau abspielen';
     box.append(cv, wait, play);
-    const forms = sceneForms(id), c = { box, cv, ctx: cv.getContext('2d'), id, lvl, form: '', mine: new Set(), raf: 0, seen: true, held: false, ready: false };
+    const forms = sceneForms(id), c = { box, cv, ctx: cv.getContext('2d'), id, lvl, form: '', raf: 0, seen: true, held: false, ready: false };
     if (forms.length > 1) {
       const seg = document.createElement('div'); seg.className = 'vsForms';
       for (const f of forms) { const b = document.createElement('button'); b.type = 'button'; b.textContent = FORM_LABEL[f]; b.dataset.form = f; b.className = f ? `f-${f}` : ''; if (!f) b.classList.add('on'); seg.append(b); }
@@ -117,5 +117,5 @@ export function createPreview({ renderer, restore, arena, calm = () => false }) 
     return box;
   }
 
-  return { mount, stop, get state() { return cur ? { id: cur.id, form: cur.form, ready: cur.ready, time: cur.sc ? cur.sc.g.time : 0, loaded: [...cur.mine], held: cur.held, stats: cur.sc ? cur.sc.stats : null } : null; } };
+  return { mount, stop, get state() { return cur ? { id: cur.id, form: cur.form, ready: cur.ready, time: cur.sc ? cur.sc.g.time : 0, loaded: loadedUnits(), held: cur.held, stats: cur.sc ? cur.sc.stats : null } : null; } };
 }

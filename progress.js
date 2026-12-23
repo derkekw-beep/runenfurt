@@ -1,14 +1,15 @@
-// Fortschritt: Trophäen, Arenen, Kartenstufen, Gold, Runensplitter, Sonderdinge (Joker je Seltenheit, Runenscherben,
+// Fortschritt: Trophäen, Arenen, Kartenstufen, Gold, Bernstein, Sonderdinge (Joker je Seltenheit, Runenscherben,
 // Wanderscherben, Stärkungstränke, Furtmarken), Schicksalstruhen, Tagessiege, Runenpfad (Saison), Trophäenweg,
-// Sammlungsstufe, Kartenmeisterschaft, Tagesaufgaben, Laden und Saisonmarkt.
+// Sammlungsstufe, Bewährung, Tagesaufgaben, Laden und Saisonmarkt.
 // Reine Funktionen auf einem Profil-Objekt (kein Browser, keine Uhr – Tag und Uhrzeit werden von außen hereingereicht).
-// Aufbau wie im Genre seit 2025/26 üblich (siehe FORTSCHRITT-VORBILD.md): keine Truhen mit Wartezeit mehr, sondern
+// Aufbau: keine Truhen mit Wartezeit, sondern
 // Schicksalstruhen für die ersten Siege des Tages; jede Krone füllt den Runenpfad der Saison (Kalendermonat);
 // Trophäen öffnen Arenen, Arenen schalten Karten frei, doppelte Karten + Gold heben die Kartenstufe.
 import * as C from './cards.js';
 import { HERO_FORMS, HERO_FORM_IDS } from './helden.js';
 import { CARDS, UNITS, RUNES, CARD_IDS, TOWER_IDS, DEFAULT_TOWER, DEFAULT_DECK, GONE, MAX_HEROES, heroCount, sanitizeDeck } from './cards.js';
-import { survLoad } from './ueberleben.js';   // Bestenliste, Gefahrenstufen und Tagesherausforderung des Überlebens liegen mit in profile.surv
+import { neu as feldNeu, laden as feldLaden } from './feldzug.js';
+import { survLoad, altTag, MEILEN, TAG_ZIEL, erreicht, geholt } from './ueberleben.js';   // Belagerung: Läufe, Bestenliste, Grade und Meilensteine liegen in profile.surv
 
 // ---- Seltenheit --------------------------------------------------------------------------------
 // Jede Karte hat eine Seltenheit (Zuordnung in cards.js). Seltenere Karten brauchen weniger Kopien je Stufe, liegen dafür
@@ -16,7 +17,7 @@ import { survLoad } from './ueberleben.js';   // Bestenliste, Gefahrenstufen und
 export const RARITIES = ['gewoehnlich', 'selten', 'episch', 'legendaer', 'held'];
 export const RARITY_NAME = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär', held: 'Held' };
 export const rarity = id => (C.RARITY && C.RARITY[id]) || (CARDS[id] && CARDS[id].hero ? 'held' : 'gewoehnlich');
-// ---- Kartenstufen wie im Vorbild (Stand November 2026; Tabellen und Quellen: recherche/vorbild/wirtschaft, Wiki „Cards“) ----
+// ---- Kartenstufen ------------------------------------------------------------------------------
 // Stufen 1 bis 16. Eine Karte beginnt je nach Seltenheit auf Stufe 1, 3, 6, 9 oder 11.
 export const MAX_LEVEL = 16;
 export const DEV_MAX = 50;   // nur über das Entwickler-Werkzeug („Kartenstufen einstellen“): Stufen 17 bis 50, mit flacherer Skalierung (sim.cardMult)
@@ -45,7 +46,7 @@ export const runeLevel = id => startLevel(id) + 2;                             /
 // eigene Karte mit Runenform), Wanderscherben passen auf jede Karte: Trophäenweg, alle drei Tagesaufgaben, Bosse, Laden.
 export const RUNE_SHARDS = 6;
 export const SHARD_CHANCE = { sieg: 0.06, eisen: 0.2, riesen: 1, runen: 1, kronen: 0.25, holz: 0.1, frei: 0 }; // Chance je alter Truhe (Runentruhe: zwei Scherben)
-export const WILD_PRICE = 30;       // Runensplitter für eine Wanderscherbe im Laden (eine am Tag)
+export const WILD_PRICE = 30;       // Bernstein für eine Wanderscherbe im Laden (eine am Tag)
 export const WILD_CAP = 6;          // mehr Wanderscherben lassen sich nicht kaufen (geschenkte gehen darüber hinaus)
 export const RUNE_LEVEL_SHARDS = 2; // Scherben, wenn die Karte ihre dritte Stufe erreicht (runeLevel)
 // Joker gibt es je Seltenheit: einer ersetzt eine fehlende Kopie einer Karte dieser Seltenheit. Ist der Vorrat schon voll,
@@ -53,27 +54,26 @@ export const RUNE_LEVEL_SHARDS = 2; // Scherben, wenn die Karte ihre dritte Stuf
 export const JOKER_CAP = { gewoehnlich: 100, selten: 40, episch: 15, legendaer: 4, held: 2 }; // in Arena 1; wächst mit der Arena wie die Beute
 export const jokerCap = (p, rar) => Math.round(JOKER_CAP[rar] * (1 + 0.35 * p.arena));
 export const JOKER_NAME = { gewoehnlich: 'Gewöhnlicher Joker', selten: 'Seltener Joker', episch: 'Epischer Joker', legendaer: 'Legendärer Joker', held: 'Heldenjoker' };
-export const POTION_CAP = 8, POTION_HOURS = 3, POTION_PRICE = 12; // Stärkungstrank: hebt eine Karte drei Stunden lang auf die Stufe des Hauptturms
+export const POTION_CAP = 8, POTION_HOURS = 3, POTION_PRICE = 12; // Stärkungstrank: hebt eine Karte drei Stunden lang auf die Stufe des Bergfrieds
 
 
 export const ARENAS = [
   { name: 'Moosgrund',      at: 0,    unlock: [...DEFAULT_DECK, DEFAULT_TOWER, 'kieseltrio', 'flussraeuber', 'wueterich'] },
-  { name: 'Kieselfurt',     at: 300,  unlock: ['hagelschauer', 'glutling', 'dornwerfer', 'geschuetzturm', 'frostling', 'kieselhaufen', 'wurzelrotte', 'eiswurf'] },
+  { name: 'Graufurt',       at: 300,  unlock: ['hagelschauer', 'glutling', 'dornwerfer', 'geschuetzturm', 'frostling', 'kieselhaufen', 'wurzelrotte', 'eiswurf'] },
   { name: 'Nebelhain',      at: 600,  unlock: ['nebelrochen', 'erdloch', 'funkenschlag', 'nachtfalter', 'flugsamen', 'segelwicht', 'rochenbrut', 'funkling'] },
   { name: 'Eisenklamm',     at: 1000, unlock: ['hammerschmied', 'wurzelgriff', 'klingentaenzerin', 'zuendler', 'schildknappen', 'klingenturm', 'distelritter', 'funkenpfahl', 'stammlaeufer', 'hohlstamm'] },
   { name: 'Sturmhöhe',      at: 1300, unlock: ['torknacker', 'heilquell', 'frostschamane', 'eisbrocken', 'kesselturm', 'tauling', 'zitterlinge', 'muehlenbande', 'wolfszwinger'] },
   { name: 'Glutkessel',     at: 1600, unlock: ['kieselbande', 'steinschleuder', 'glutofen', 'sprengkaefer', 'segensturm', 'pulverwicht', 'raeuberlager', 'knallfrosch', 'bodengrollen'] },
-  { name: 'Sternwarte',     at: 2000, unlock: ['wurzelmutter', 'hornbulle', 'kriegstrommel', 'rollstein', 'blasrohrwicht', 'keilerrotte', 'grenzwache', 'wachkiste', 'splitterjaeger'] },
+  { name: 'Alte Sternwarte', at: 2000, unlock: ['wurzelmutter', 'hornbulle', 'kriegstrommel', 'rollstein', 'blasrohrwicht', 'keilerrotte', 'grenzwache', 'wachkiste', 'splitterjaeger'] },
   { name: 'Runenthron',     at: 2300, unlock: ['erzritter', 'donnerkaefer', 'sumpfdunst', 'panzerhornisse', 'wichtwurf', 'sturmbrueder', 'astriese', 'falterhueterin', 'widerhall'] },
   { name: 'Frostzinnen',    at: 2600, unlock: ['frostnacht', 'feldheilerin', 'wuehler', 'weitschuetzin', 'wegelagerin', 'seilwerfer', 'armbrustwagen', 'maulwurfshuegel'] },
   { name: 'Schattenmoor',   at: 3000, unlock: ['nebelschleicher', 'schattenjaegerin', 'kraehenschwarm', 'wirbelwind', 'wanderbusch', 'fluchweberin', 'wurzelfluch', 'geroellfeld'] },
   { name: 'Donnerschlucht', at: 3400, unlock: ['blitzfaenger', 'gewitterkarren', 'donnerkeil', 'fernschleuder', 'gewitterrochen', 'dornenkoloss', 'kurbelbogen', 'schuetzenbund'] },
-  { name: 'Kristallgrotte', at: 3800, unlock: ['sternschuetzin', 'laternenfisch', 'sonnenspiegel', 'kraftquell', 'sichelwerfer', 'runenhuene', 'trugbild', 'sternenschlund', 'jungfuerst'] },
+  { name: 'Gebeinhallen',   at: 3800, unlock: ['sternschuetzin', 'laternenfisch', 'sonnenspiegel', 'kraftquell', 'sichelwerfer', 'runenhuene', 'trugbild', 'sternenschlund', 'jungfuerst'] },
   { name: 'Aschenfeld',     at: 4200, unlock: ['fasstraeger', 'trommelschlaeger', 'kegler', 'felssturz', 'wurzelkoenig', 'aschenschwinge', 'glutfalke', 'stelzenkessel', 'kraftkloss', 'stollenmeister'] },
-  { name: 'Himmelsbrücke',  at: 4600, unlock: ['panzerbaer', 'basaltriese', 'brockenwerfer', 'windlaeufer', 'rankenreiterin', 'flussmoench'] },
+  { name: 'Hohe Feste',     at: 4600, unlock: ['panzerbaer', 'basaltriese', 'brockenwerfer', 'windlaeufer', 'rankenreiterin', 'flussmoench'] },
 ];
-// Turmstufe (Hauptturm) wie im Vorbild seit Mai 2026: keine Erfahrung mehr, sondern „so viele Karten auf mindestens dieser Stufe“
-// (offizielle Tabelle „New King Tower Upgrade Requirements“). Index = Turmstufe: [Karten, Mindeststufe]. Turmkarten zählen nicht mit;
+// Turmstufe (Bergfried): keine Erfahrung mehr, sondern „so viele Karten auf mindestens dieser Stufe“. Index = Turmstufe: [Karten, Mindeststufe]. Turmkarten zählen nicht mit;
 // die Turmstufe sinkt nie. Steigt sie, gibt es Karten und Gold für eine volle Aufwertung des Wachturms dazu.
 export const KT_NEED = [null, null, [9, 1], [9, 2], [10, 3], [10, 4], [10, 5], [10, 6], [10, 7], [10, 8], [10, 9], [10, 10], [11, 11], [11, 12], [12, 13], [13, 14], [14, 15]];
 const atLeast = (p, lvl) => Object.entries(p.cards).filter(([id, c]) => CARDS[id].type !== 'tower' && c.lvl >= lvl).length;
@@ -85,7 +85,7 @@ export function towerInfo(p) {
   const [need, at] = KT_NEED[lvl + 1];
   return { lvl, max: false, need, at, have: Math.min(need, atLeast(p, at)) };
 }
-// Turmstufe nachziehen und gutschreiben, was das Vorbild dazu schenkt. Gibt null zurück oder { lvl, cards, gold }.
+// Turmstufe nachziehen und gutschreiben, was es dazu gibt. Gibt null zurück oder { lvl, cards, gold }.
 export function syncTower(p) {
   const want = towerCalc(p);
   let got = null;
@@ -101,13 +101,13 @@ export function syncTower(p) {
 export const TROPHY = { leicht: [24, -16], mittel: [30, -22], schwer: [36, -28] };
 export const DECK_SLOTS = 3;
 const MIN = 60000;
-// Alte Truhenarten. Truhen mit Wartezeit gibt es nicht mehr (wie im Vorbild seit 2025); die Arten leben weiter als
+// Alte Truhenarten. Truhen mit Wartezeit gibt es nicht mehr; die Arten leben weiter als
 // Bosstruhe und als Truhen im Truhenlager alter Spielstände. size streckt den Inhalt, cardF/goldF verschieben ihn zu
-// Karten oder Gold, stacks = Zahl der Kartenstapel, bonus = Runensplitter obendrauf.
+// Karten oder Gold, stacks = Zahl der Kartenstapel, bonus = Bernstein obendrauf.
 export const CHESTS = {
   holz:   { name: 'Holztruhe',   size: 1.5 },
   eisen:  { name: 'Eisentruhe',  size: 2.4 },
-  riesen: { name: 'Riesentruhe', size: 5, cardF: 1.4, goldF: 0.6, stacks: 6 },
+  riesen: { name: 'Schwere Truhe', size: 5, cardF: 1.4, goldF: 0.6, stacks: 6 },
   runen:  { name: 'Runentruhe',  size: 5, bonus: 8 },
   sieg:   { name: 'Siegestruhe', size: 1.2 },
   frei:   { name: 'Freie Truhe', size: 0.5 },
@@ -124,11 +124,11 @@ export const BONUS_CROWNS = 5, BONUS_WINS = 3;
 
 // ---- Saison und Runenpfad ----------------------------------------------------------------------------
 // Eine Saison ist ein Kalendermonat nach der Uhr des Geräts. Jede Krone aus einem Kampf füllt den Runenpfad: 90 Stufen
-// mit zwei Spuren. Die Wegspur ist frei, die Runenspur schaltet man je Saison mit Runensplittern frei (die Wegspur
+// mit zwei Spuren. Die Wegspur ist frei, die Runenspur schaltet man je Saison mit Bernstein frei (die Wegspur
 // bringt genau diesen Preis wieder ein). Danach füllen weitere Kronen den Kronenspeicher.
 export const PASS_TIERS = 90, PASS_CROWNS = 10;
-export const PASS_PRICE = 100;   // Runensplitter für die Runenspur einer Saison
-export const PASS_SKIP = 10;     // Runensplitter, um die laufende Stufe sofort abzuschließen
+export const PASS_PRICE = 100;   // Bernstein für die Runenspur einer Saison
+export const PASS_SKIP = 10;     // Bernstein, um die laufende Stufe sofort abzuschließen
 export const BANK_CROWNS = 20;   // Kronenspeicher: je 20 Kronen eine Schicksalstruhe, eine am Tag abholbar
 const MONTHS = ['Eismond', 'Taumond', 'Saatmond', 'Knospenmond', 'Blütenmond', 'Sonnenmond', 'Heumond', 'Erntemond', 'Nebelmond', 'Laubmond', 'Sturmmond', 'Julmond'];
 export const seasonId = day => String(day || '').slice(0, 7);
@@ -138,7 +138,7 @@ export const seasonLeft = day => { const [y, m, d] = String(day).split('-').map(
 
 const num = (v, def) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : def);
 const newStats = () => ({ crowns: 0, three: 0, streak: 0, bestStreak: 0, cards: 0, spells: 0, abilities: 0, played: {} });
-const newSet = () => ({ volume: 0.8, quality: 'hoch', fps: false, lefty: false, shake: true });
+const newSet = () => ({ volume: 0.8, musik: 0.5, quality: 'hoch', fps: false, lefty: false, shake: true, blut: true });
 const newJokers = () => ({ gewoehnlich: 0, selten: 0, episch: 0, legendaer: 0, held: 0 });
 const newSeason = (id = '') => ({ id, crowns: 0, free: [], rune: [], open: false, bank: 0, bankDay: '', marks: 0, spent: 0, market: {} });
 
@@ -148,9 +148,9 @@ export function newProfile() {
   const decks = Array.from({ length: DECK_SLOTS }, () => [...DEFAULT_DECK]);
   return {
     v: 2, trophies: 0, best: 0, arena: 0, gold: 0, gems: 0, xp: 0, cards, decks, slot: 0, deck: decks[0], level: 'leicht', sound: true,
-    wins: 0, losses: 0, draws: 0, seenHelp: false, name: 'Runenwächter', set: newSet(), stats: newStats(), log: [],
+    wins: 0, losses: 0, draws: 0, seenHelp: false, neues: false, name: 'Runenwächter', set: newSet(), stats: newStats(), log: [],
     runes: {}, wild: 0, road: [], day: '', quests: [], shop: { bought: [], gift: false }, wish: '', bosses: [], modeDay: '', towerSel: DEFAULT_TOWER,
-    jk: newJokers(), potions: 0, boosts: {}, stash: [], dayWins: 0, modeWins: 0, season: newSeason(), coll: [], mast: {}, note: null, gone: null, eco: 2, kt: 2, slots: 1, heroCoins: 0, forms: {}, surv: { best: 0, got: [], runs: 0 }, sim: { spent: 0, n: 0, once: [] }, names: Array.from({ length: DECK_SLOTS }, (_, i) => `Deck ${i + 1}`),
+    jk: newJokers(), potions: 0, boosts: {}, stash: [], dayWins: 0, modeWins: 0, season: newSeason(), coll: [], mast: {}, note: null, gone: null, eco: 2, kt: 2, slots: 1, heroCoins: 0, forms: {}, surv: survLoad(), feld: feldNeu(), sim: { spent: 0, n: 0, once: [] }, names: Array.from({ length: DECK_SLOTS }, (_, i) => `Deck ${i + 1}`),
   };
 }
 
@@ -171,17 +171,18 @@ export function splitJokers(p, n) {
 
 // Gespeichertes Profil prüfen und fehlende Felder ergänzen (nie abstürzen, wenn der Speicher beschädigt ist).
 export function loadProfile(raw) {
-  const p = newProfile();
+  const p = newProfile();   // p.feld: Feldzug und gewählter Feldherr (feldzug.js)
   let d = null, refundShards = 0;
   try { d = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { d = null; }
   if (!d || typeof d !== 'object') return p;
   p.trophies = num(d.trophies, 0); p.best = Math.max(num(d.best, 0), p.trophies); p.gold = num(d.gold, 0); p.gems = num(d.gems, 0);
   const old = num(d.eco, 1) < 2;   // Spielstand von vor der Umstellung (Stufen 1–9 für alle Seltenheiten, Erfahrung statt Turmstufe)
   const oldLvl = xp => { let l = 1, r = xp; for (const n of [20, 50, 100, 200, 400, 800, 1600, 3200]) { if (r < n) break; r -= n; l++; } return l; };
+  p.feld = feldLaden(d.feld);
   p.wins = num(d.wins, 0); p.losses = num(d.losses, 0); p.draws = num(d.draws, 0);
   p.arena = Math.min(ARENAS.length - 1, Math.max(num(d.arena, 0), arenaIndex(p.best)));
   if (TROPHY[d.level]) p.level = d.level;
-  p.sound = d.sound !== false; p.seenHelp = !!d.seenHelp;
+  p.sound = d.sound !== false; p.seenHelp = !!d.seenHelp; p.neues = d.neues != null ? !!d.neues : p.seenHelp && !d.feld;   // Stand aus der Zeit vor Feldzug und Feldherren: main.js sagt einmal, was neu ist
   if (typeof d.name === 'string' && d.name.trim()) p.name = d.name.trim().slice(0, 16);
   for (const id of unlockedIds(p)) {
     const c = d.cards && d.cards[id];
@@ -189,7 +190,7 @@ export function loadProfile(raw) {
     // alt: jede Aufwertung bleibt eine Aufwertung – die Stufe verschiebt sich um die Startstufe der Seltenheit (selten +2, episch +5, legendär +8, Held +10)
     p.cards[id] = { lvl: Math.min(d.ktDev === true ? DEV_MAX : MAX_LEVEL, Math.max(s0, old ? raw + s0 - 1 : raw)), n: num(c && c.n, 0) };
   }
-  // Karten ohne Vorbild gibt es nicht mehr (GONE): Das Gold ihrer Aufwertungen kommt zurück, dazu je übrige Karte ein kleiner Betrag.
+  // Manche Karten gibt es nicht mehr (GONE): Das Gold ihrer Aufwertungen kommt zurück, dazu je übrige Karte ein kleiner Betrag.
   // Geschieht genau einmal – danach stehen sie nicht mehr im Spielstand. p.gone merkt es für den Hinweis im Menü.
   if (d.gone && typeof d.gone === 'object' && Array.isArray(d.gone.ids)) p.gone = { ids: d.gone.ids.filter(id => GONE[id]), gold: num(d.gone.gold, 0), shards: num(d.gone.shards, 0) };
   for (const id of Object.keys(GONE)) {
@@ -212,12 +213,13 @@ export function loadProfile(raw) {
   p.deck = p.decks[p.slot];
   const s = d.set || {};
   if (Number.isFinite(s.volume)) p.set.volume = Math.min(1, Math.max(0, s.volume));
+  if (Number.isFinite(s.musik)) p.set.musik = Math.min(1, Math.max(0, s.musik));
   if (QUALITIES.includes(s.quality)) p.set.quality = s.quality;
-  p.set.fps = !!s.fps; p.set.lefty = !!s.lefty; p.set.shake = s.shake !== false;
+  p.set.fps = !!s.fps; p.set.lefty = !!s.lefty; p.set.shake = s.shake !== false; p.set.blut = s.blut !== false;
   const st = d.stats || {};
   for (const k of ['crowns', 'three', 'streak', 'bestStreak', 'cards', 'spells', 'abilities']) p.stats[k] = num(st[k], 0);
   if (st.played && typeof st.played === 'object') for (const id of CARD_IDS) if (num(st.played[id], 0)) p.stats.played[id] = num(st.played[id], 0);
-  if (Array.isArray(d.log)) p.log = d.log.filter(e => e && typeof e === 'object').slice(0, 12).map(e => ({ w: e.w === 0 || e.w === 1 ? e.w : 'draw', c: [num(e.c && e.c[0], 0), num(e.c && e.c[1], 0)], d: Number.isFinite(e.d) ? Math.round(e.d) : 0, lv: TROPHY[e.lv] ? e.lv : 'mittel', foe: typeof e.foe === 'string' ? e.foe.slice(0, 16) : '', t: num(e.t, 0) }));
+  if (Array.isArray(d.log)) p.log = d.log.filter(e => e && typeof e === 'object').slice(0, 12).map(e => ({ w: e.w === 0 || e.w === 1 ? e.w : 'draw', c: [num(e.c && e.c[0], 0), num(e.c && e.c[1], 0)], d: Number.isFinite(e.d) ? Math.round(e.d) : 0, lv: TROPHY[e.lv] ? e.lv : '', foe: typeof e.foe === 'string' ? e.foe.slice(0, 32) : '', t: num(e.t, 0) }));
   // Joker je Seltenheit; ein alter Spielstand mit einem einzigen Joker-Vorrat bekommt ihn gleichwertig aufgeteilt
   if (d.jk && typeof d.jk === 'object') for (const r of RARITIES) p.jk[r] = num(d.jk[r], 0);
   else if (num(d.jokers, 0)) p.jk = splitJokers(p, num(d.jokers, 0));
@@ -256,8 +258,9 @@ export function loadProfile(raw) {
   if (Array.isArray(d.road)) p.road = [...new Set(d.road.filter(a => ROAD.some(r => r.at === a)))];
   if (Array.isArray(d.names)) p.names = p.names.map((n, i) => (typeof d.names[i] === 'string' && d.names[i].trim() ? d.names[i].trim().slice(0, 14) : n));
   if (d.sim && typeof d.sim === 'object') p.sim = { spent: Math.max(0, Math.round(num(d.sim.spent, 0))), n: num(d.sim.n, 0), once: Array.isArray(d.sim.once) ? d.sim.once.filter(x => STORE.some(o => o.id === x && o.once)) : [] };
-  if (d.modi && typeof d.modi === 'object') p.modi = JSON.parse(JSON.stringify(d.modi));   // Serien und Rangliste (modi.js prüft den Inhalt beim ersten Zugriff)
-  if (d.surv && typeof d.surv === 'object') p.surv = { ...(d.surv.top || d.surv.daily || d.surv.danger || d.surv.dgot ? survLoad(d.surv) : {}), best: Math.max(0, Math.floor(num(d.surv.best, 0))), got: Array.isArray(d.surv.got) ? [...new Set(d.surv.got.filter(a => SURV.some(m => m.at === a)))] : [], runs: num(d.surv.runs, 0) };
+  if (d.modi && typeof d.modi === 'object') { p.modi = JSON.parse(JSON.stringify(d.modi)); delete p.modi.ok; }   // Serien und Rangliste: ohne ok prüft modi.js den Inhalt beim ersten Zugriff
+  p.surv = survLoad(d.surv);
+  if (altTag(d.surv) && p.stash.length < 40) p.stash.push({ k: 'eisen', a: p.arena });   // verdiente Tagesbelohnung aus der früheren Fassung des Überlebens; nach dem Speichern steht sie nicht mehr im Stand
   if (typeof d.day === 'string') p.day = d.day.slice(0, 10);
   if (Array.isArray(d.quests)) p.quests = d.quests.filter(q => q && QUESTS[q.id]).slice(0, 3).map(q => ({ id: q.id, need: Math.max(1, num(q.need, 1)), have: num(q.have, 0), claimed: !!q.claimed }));
   if (d.shop && typeof d.shop === 'object') p.shop = { bought: Array.isArray(d.shop.bought) ? d.shop.bought.filter(i => Number.isInteger(i) && i >= 0 && i < 8) : [], gift: !!d.shop.gift, ...(d.shop.wild ? { wild: true } : {}) };
@@ -273,8 +276,8 @@ export function loadProfile(raw) {
 }
 
 // Alles freischalten (Knopf im Reiter „Mehr“, zum Ausprobieren): letzte Arena, jede Karte und jede Turmkarte auf der Höchststufe,
-// alle Runenformen erweckt, alle Heldenformen freigeschaltet, alle Gefahrenstufen des Überlebens offen, dazu reichlich Gold,
-// Runensplitter und Heldenmünzen. Lässt sich nicht zurücknehmen. Gibt die Zahl der Karten zurück, die jetzt auf Höchststufe stehen.
+// alle Runenformen erweckt, alle Heldenformen freigeschaltet, alle Feldherren und Belagerungsgrade offen, dazu reichlich Gold,
+// Bernstein und Heldenmünzen. Lässt sich nicht zurücknehmen. Gibt die Zahl der Karten zurück, die jetzt auf Höchststufe stehen.
 // Entwickler-Werkzeug: alle Karten und Türme, die der Spieler hat, auf eine Stufe setzen (zum Ausprobieren, in beide Richtungen)
 export function setAllLevels(p, lvl) {
   const L = Math.max(1, Math.min(DEV_MAX, lvl | 0));
@@ -290,7 +293,7 @@ export function unlockAll(p) {
   for (const id of HERO_FORM_IDS) if (p.cards[id]) p.forms[id] = 1;
   p.kt = MAX_LEVEL;
   p.gold = Math.max(p.gold, 1000000); p.gems = Math.max(p.gems, 10000); p.heroCoins = Math.max(p.heroCoins || 0, 1000);
-  p.surv = { ...p.surv, danger: 5 };
+  p.surv = { ...p.surv, grad: 10 }; p.feld.alle = true;
   return Object.keys(p.cards).length;
 }
 
@@ -354,10 +357,10 @@ export const runeInfo = (p, id) => (RUNES[id] ? { have: Math.min(RUNE_SHARDS, (p
 export const runeOpen = p => Object.keys(RUNES).filter(id => p.cards[id] && !hasRune(p, id));
 
 // ---- Deck-Plätze -----------------------------------------------------------------------------
-// Wie beim Vorbild sind die ersten drei Plätze eines Decks besonders: Platz 1 ist der Runenplatz – nur dort spielt eine Karte ihre
+// Die ersten drei Plätze eines Decks sind besonders: Platz 1 ist der Runenplatz – nur dort spielt eine Karte ihre
 // Runenform –, Platz 2 der Heldenplatz – nur dort darf ein Held stehen –, Platz 3 der freie Platz für eins von beidem.
-// Ein Deck hat damit höchstens zwei Runenformen und höchstens zwei Helden. Die Plätze öffnen sich mit den Arenen: beim Vorbild
-// in Arena 3, 5 und 10 von gut doppelt so vielen; bei uns in Arena 1, 2 (dort kommt der erste Held) und 5. arena zählt ab 0.
+// Ein Deck hat damit höchstens zwei Runenformen und höchstens zwei Helden. Die Plätze öffnen sich mit den Arenen:
+// in Arena 1, 2 (dort kommt der erste Held) und 5. arena zählt ab 0.
 export const SPECIAL_SLOTS = [
   { kind: 'rune', name: 'Runenplatz', arena: 0 },
   { kind: 'hero', name: 'Heldenplatz', arena: 1 },
@@ -394,7 +397,7 @@ export function slotOrder(deck, arena, { pool = CARD_IDS, runes = null, forms = 
   return out;
 }
 // ---- Heldenformen ------------------------------------------------------------------------------
-// Manche gewöhnlichen Karten haben wie beim Vorbild eine Heldenform (app/helden.js): freigeschaltet für 200 Heldenmünzen,
+// Manche gewöhnlichen Karten haben eine Heldenform (helden.js): freigeschaltet für 200 Heldenmünzen,
 // spielt sie nur auf dem Heldenplatz und dem freien Platz – dann kommt die Karte als Held mit einer Fähigkeit aufs Feld.
 // Hat eine Karte auf dem freien Platz beides, gilt die Heldenform.
 export const HERO_FORM_PRICE = 200;
@@ -432,7 +435,7 @@ export function rollShards(p, n, rnd) {
   return out;
 }
 
-// Stärkungstrank: hebt eine Karte (keine Turmkarte) für drei Stunden auf die Stufe des Hauptturms. now = Uhrzeit in Millisekunden.
+// Stärkungstrank: hebt eine Karte (keine Turmkarte) für drei Stunden auf die Stufe des Bergfrieds. now = Uhrzeit in Millisekunden.
 export const boosted = (p, id, now) => !!(now > 0 && p.boosts[id] > now && p.boosts[id] - now <= POTION_HOURS * 60 * MIN);
 export const boostLevel = (p, id, now) => (p.cards[id] ? (boosted(p, id, now) ? Math.max(p.cards[id].lvl, Math.min(MAX_LEVEL, towerLevel(p))) : p.cards[id].lvl) : 0);
 export function usePotion(p, id, now) {
@@ -447,7 +450,7 @@ export function addPotions(p, n) {
   return gold ? (add ? { potions: add, gold } : { gold }) : { potions: add };
 }
 
-// Stufen für createGame: eigene Karten (mit Stärkungstrank, wenn die Uhrzeit mitkommt), Hauptturm (Turmstufe aus den Kartenstufen),
+// Stufen für createGame: eigene Karten (mit Stärkungstrank, wenn die Uhrzeit mitkommt), Bergfried (Turmstufe aus den Kartenstufen),
 // Art und Stufe der Außentürme, Runenformen
 export const playerLevels = (p, now = 0) => ({
   cards: Object.fromEntries(Object.entries(p.cards).map(([id, c]) => [id, now ? boostLevel(p, id, now) : c.lvl])),
@@ -527,7 +530,7 @@ function grantChest(p, chest) {
 // Zwei Beuten zusammenzählen (für „Alles abholen“ und die Übersicht nach mehreren Belohnungen)
 export function mergeLoot(a, b) {
   if (!b) return a;
-  for (const k of ['gold', 'gems', 'wild', 'potions', 'marks']) if (b[k]) a[k] = (a[k] || 0) + b[k];
+  for (const k of ['gold', 'gems', 'wild', 'potions', 'marks', 'hero']) if (b[k]) a[k] = (a[k] || 0) + b[k];
   for (const [r, n] of Object.entries(b.jk || {})) { a.jk = a.jk || {}; a.jk[r] = (a.jk[r] || 0) + n; }
   for (const key of ['cards', 'shards']) for (const s of b[key] || []) { a[key] = a[key] || []; const x = a[key].find(y => y.id === s.id); if (x) x.n += s.n; else a[key].push({ id: s.id, n: s.n }); }
   return a;
@@ -565,7 +568,6 @@ export function openStash(p, i, rnd = Math.random) {
 // ---- Schicksalstruhen ----------------------------------------------------------------------------
 // Eine Schicksalstruhe hat ein bis fünf Funken. Beim Öffnen fallen die Schicksalswürfe (vier, ab vier Funken einer):
 // jeder kann die Truhe um einen Funken heben. Am Ende steht genau eine Belohnung, je mehr Funken, desto wertvoller.
-// Wahrscheinlichkeiten und Aufbau der Beutetabellen folgen dem Vorbild (ohne dessen Schmuckstücke: deren Anteil ist Gold).
 export const LUCKY_ODDS = { 1: [31.64, 43.04, 20.25, 4.06, 1.01], 2: [0, 33.36, 45.59, 19.71, 1.34], 3: [0, 0, 40.96, 56.97, 2.07], 4: [0, 0, 0, 96, 4], 5: [0, 0, 0, 0, 100] };
 export const luckySpins = start => (start >= 4 ? 1 : 4);
 export const LUCKY_LOOT = {
@@ -575,7 +577,7 @@ export const LUCKY_LOOT = {
   4: [['c:gewoehnlich', 16.5], ['c:selten', 15.3], ['c:episch', 15.4], ['c:legendaer', 9.1], ['c:held', 2.7], ['j:gewoehnlich', 8], ['j:selten', 7.5], ['j:episch', 7], ['j:legendaer', 6.5], ['j:held', 6.5], ['wild', 5.5]],
   5: [['c:gewoehnlich', 16], ['c:selten', 14.9], ['c:episch', 15], ['c:legendaer', 8.9], ['c:held', 2.7], ['j:gewoehnlich', 9], ['j:selten', 8], ['j:episch', 6.5], ['j:legendaer', 5.5], ['j:held', 4], ['rune', 9.5]],
 };
-// Mengen je Truhenstufe 1–16 (Vorbild: „Magic Lucky Chest“, Wiki-Vorlagen MLC1 bis MLC5). c = Karten, j = Joker, wild = Wanderscherben,
+// Mengen je Truhenstufe 1–16. c = Karten, j = Joker, wild = Wanderscherben,
 // rune = Scherben einer ganzen Runenform. 0 = gibt es auf dieser Truhenstufe nicht.
 const row = s => s.split(' ').map(Number);
 export const LUCKY_AMOUNT = {
@@ -599,7 +601,7 @@ export const LUCKY_AMOUNT = {
 };
 export const WISH_SHARE = 0.4;                        // so oft geht ein Kartenstapel an die Wunschkarte
 const RAR_F = { gewoehnlich: 1.4, selten: 1.2, episch: 1.1, legendaer: 1.2, held: 1.2 }; // Gewicht je Seltenheit: gleicht aus, dass gewöhnliche Karten die meisten Kopien brauchen
-// Truhen und Prämien wachsen mit der Arena wie im Vorbild: dort hat die Truhe 16 Stufen mit 100 % bis 2 200 % Beute.
+// Truhen und Prämien wachsen mit der Arena: Die Truhe hat 16 Stufen mit 100 % bis 2 200 % Beute.
 // Unsere 14 Arenen liegen auf den Truhenstufen 1–12, 14 und 16.
 export const CHEST_LEVEL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16];
 const LOOT_PCT = [0, 100, 150, 200, 250, 300, 400, 500, 650, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200];
@@ -679,11 +681,12 @@ export const crateGold = (arena, big) => Math.round((80 * arenaF(arena) * (big ?
 // gems (n, dazu wild), lucky (s Funken), runebox, jk (r Seltenheit, n; grow = wächst mit der Arena), wild, potion,
 // rune (n Scherben für Karte id).
 export const jokerCount = (r, arena) => (r.grow ? Math.max(1, Math.round(r.n * arenaF(arena))) : r.n);
+export const goldCount = (r, arena) => (r.crate ? crateGold(arena, r.crate > 1) : r.grow ? Math.round((r.n * arenaF(arena)) / 5) * 5 : r.n);   // grow: wächst mit der Arena
 export function grantReward(p, r, rnd = Math.random, arena = p.arena) {
-  if (r.t === 'gold') { const n = r.crate ? crateGold(arena, r.crate > 1) : r.grow ? Math.round((r.n * arenaF(arena)) / 5) * 5 : r.n; p.gold += n; return { gold: n, cards: [] }; }   // grow: wächst mit der Arena
+  if (r.t === 'gold') { const n = goldCount(r, arena); p.gold += n; return { gold: n, cards: [] }; }
   if (r.t === 'gems') { p.gems += r.n; if (r.wild) p.wild += r.wild; return r.wild ? { gems: r.n, wild: r.wild, cards: [] } : { gems: r.n, cards: [] }; }
   if (r.t === 'lucky') return luckyOpen(p, r.s, rnd, arena);
-  if (r.t === 'runebox') return runeBoxOpen(p, rnd);
+  if (r.t === 'runebox') { const loot = runeBoxOpen(p, rnd); if (r.wild) { p.wild += r.wild; loot.wild = (loot.wild || 0) + r.wild; } return loot; }
   if (r.t === 'jk') return { cards: [], ...addJokers(p, r.r, jokerCount(r, arena), rnd) };
   if (r.t === 'wild') { p.wild += r.n; return { wild: r.n, cards: [] }; }
   if (r.t === 'hero') { p.heroCoins += r.n; return { hero: r.n, cards: [] }; } // Heldenmünzen
@@ -754,7 +757,7 @@ export function buyPass(p) {
   p.gems -= PASS_PRICE; p.season.open = true;
   return true;
 }
-// Laufende Stufe abschließen: ein Runensplitter je fehlende Krone
+// Laufende Stufe abschließen: ein Stück Bernstein je fehlende Krone
 export const skipCost = p => { const i = passInfo(p); return i.done ? 0 : (PASS_CROWNS - i.into) * (PASS_SKIP / PASS_CROWNS); };
 export function skipTier(p) {
   const cost = skipCost(p);
@@ -768,11 +771,21 @@ export function claimBank(p, rnd = Math.random) {
   p.season.bank -= BANK_CROWNS; p.season.bankDay = p.day;
   return luckyOpen(p, 1, rnd);
 }
+// Die Uhr des Geräts kann falsch gehen (Flug nach Westen, verstellt, leerer Akku). Bis zu zwei Tage zurück gilt der begonnene Tag weiter,
+// damit nichts verfällt und nichts doppelt kommt; ebenso bei einem Datum, das vor dem Spiel liegt. uhr = 'JJJJ-MM-TT' vom Gerät
+const SPIEL_AB = '2026-11-01';
+export const tagVon = (p, uhr) => (p.day > uhr && (uhr < SPIEL_AB || Date.parse(p.day) - Date.parse(uhr) <= 2 * 864e5) ? p.day : uhr);
+const monat = id => Number(id.slice(0, 4)) * 12 + Number(id.slice(5, 7));
 // Neue Saison? Verdiente, aber nicht abgeholte Belohnungen der alten werden gutgeschrieben, übrige Furtmarken zu Gold.
 export function ensureSeason(p, day) {
   const id = seasonId(day), s = p.season;
   if (!id || s.id === id) return false;
   if (!s.id) { s.id = id; return true; } // erster Start: angefangene Kronen bleiben
+  if (id < s.id) { // Uhr zurückgestellt: Die Saison läuft weiter. Lag sie weit in der Zukunft, heißt sie wieder nach dem heutigen Monat
+    if (monat(s.id) - monat(id) < 2) return false;
+    if (p.modi && p.modi.rank && p.modi.rank.season === s.id) p.modi.rank.season = id;
+    s.id = id; return true;
+  }
   const rnd = seeded(hashStr('e' + s.id + p.gold)), sum = { cards: [] };
   let n = 0;
   for (const c of passOpen(p)) { mergeLoot(sum, claimPass(p, c.track, c.tier, rnd)); n++; }
@@ -820,20 +833,31 @@ export function winPrize(p, rnd = Math.random) {
 export const PRIZE_UNITS = 4, PRIZE_GOLD = 100;
 
 // Spielergebnis verbuchen. winner: 0 = Spieler, 1 = Computer, 'draw'. Gibt zurück, was sich geändert hat.
-// Zusätzliche Angaben (alle freiwillig): foeCrowns, foe, when, played {Karte: Anzahl}, spells, abilities, training.
+// Zusätzliche Angaben (alle freiwillig): foeCrowns, foe, when, played {Karte: Anzahl}, spells, abilities, training, ki (gespielte Stufe des Gegners).
 export function applyResult(p, res, rnd = Math.random) {
   const { winner, level, crowns = 0 } = res;
   // out.lucky = Schicksalstruhe (einer der ersten vier Siege des Tages), out.prize = Siegprämie, out.chest = Bosstruhe,
   // out.crowns = Kronen für den Runenpfad (mit Bonuskronen), out.tiers = dadurch abgeschlossene Stufen, out.marks = Furtmarken
   const out = { delta: 0, chest: null, lucky: null, prize: null, crowns: 0, bonusCrowns: 0, tiers: 0, marks: 0, arenaUp: null, newCards: [], gems: 0, bonus: 0, bossFirst: false };
   if (res.training) return out; // Übungskampf: zählt nicht
-  if (res.mode === 'ansturm' && res.wave != null) out.surv = survRun(p, res.wave);   // Überleben: erreichte Welle und Bestleistung
-  const ranked = !res.mode && res.boss == null; // nur der normale Kampf zählt für Trophäen
+  // Statistik und Tagesaufgaben zählen in jedem Kampf, auch im Feldzug und in der Belagerung
   const st = p.stats;
   for (const [id, n] of Object.entries(res.played || {})) if (CARDS[id]) { st.played[id] = (st.played[id] || 0) + n; st.cards += n; }
   st.spells += res.spells || 0; st.abilities += res.abilities || 0; st.crowns += crowns;
   questProgress(p, 'kaempfe', 1); questProgress(p, 'kronen', crowns); questProgress(p, 'zauber', res.spells || 0);
   questProgress(p, 'karten', Object.values(res.played || {}).reduce((s, n) => s + n, 0)); questProgress(p, 'helden', res.abilities || 0);
+  // Eintrag unter „Letzte Kämpfe“. res.ki: die Stufe, auf der der Gegner wirklich gespielt hat (Bosse und Serien bringen ihre eigene mit; '' = keine)
+  const merken = () => {
+    const lv = res.ki ?? level;
+    p.log.unshift({ w: winner === 0 || winner === 1 ? winner : 'draw', c: [crowns, num(res.foeCrowns, 0)], d: out.delta, lv: TROPHY[lv] ? lv : '', foe: typeof res.foe === 'string' ? res.foe.slice(0, 32) : '', t: num(res.when, 0) });
+    p.log.length = Math.min(p.log.length, 12);
+  };
+  if (res.feld || res.nacht) { // Feldzug und einzelne Nächte der Belagerung: Kronen zählen für den Runenpfad, der Rest steht in feldzug.js und ueberleben.js
+    out.crowns = crowns; out.tiers = passAdd(p, crowns); if (winner === 0) questProgress(p, 'siege', 1);
+    if (res.feld) merken();
+    return out;
+  }
+  const ranked = !res.mode && res.boss == null; // nur der normale Kampf zählt für Trophäen
   const before = p.trophies;
   const dayWin = () => { // Tagessiege: Bonuskronen, Schicksalstruhe, Siegprämie
     p.dayWins++;
@@ -844,8 +868,7 @@ export function applyResult(p, res, rnd = Math.random) {
   const finish = () => { // jede Krone zählt für den Runenpfad – auch bei einer Niederlage
     out.crowns = crowns + out.bonusCrowns; out.tiers = passAdd(p, out.crowns);
     p.season.marks += out.marks;
-    p.log.unshift({ w: winner === 0 || winner === 1 ? winner : 'draw', c: [crowns, num(res.foeCrowns, 0)], d: out.delta, lv: TROPHY[level] ? level : 'mittel', foe: typeof res.foe === 'string' ? res.foe.slice(0, 16) : '', t: num(res.when, 0) });
-    p.log.length = Math.min(p.log.length, 12);
+    merken();
     return out;
   };
   if (!ranked) {
@@ -889,8 +912,8 @@ export function applyResult(p, res, rnd = Math.random) {
 }
 
 // ---- Trophäenweg: alle 100 Trophäen eine Belohnung, abzuholen sobald die Bestmarke reicht -----------
-// Sechs Arten im Wechsel: Gold, Kartenwahl (eine von zwei Karten der Arena), Schicksalstruhe, Runensplitter oder Heldenmünzen, Joker,
-// und als sechstes abwechselnd Runensplitter mit Wanderscherbe oder eine Runenkiste.
+// Sechs Arten im Wechsel: Gold, Kartenwahl (eine von zwei Karten der Arena), Schicksalstruhe, Bernstein oder Heldenmünzen, Joker,
+// und als sechstes abwechselnd Bernstein mit Wanderscherbe oder eine Runenkiste.
 export const ROAD = Array.from({ length: 50 }, (_, i) => {
   const at = (i + 1) * 100, a = arenaIndex(at), k = i % 6;
   if (k === 0) return { at, t: 'gold', n: Math.round((80 * arenaF(a)) / 5) * 5 };
@@ -925,9 +948,8 @@ export function claimRoad(p, at, rnd = Math.random, pick = 0) {
 // ---- Sammlungsstufe ------------------------------------------------------------------------------
 // Jede Kartenstufe zählt eins, jede erweckte Runenform fünf. Alle zehn Stufen gibt es eine Belohnung.
 export const COLL_STEP = 10, COLL_FIRST = 20;
-// Sammlungsstufe wie im Vorbild (seit Mai 2026 der Ersatz für die Erfahrung): jede Kartenstufe zählt eins – eine neue Karte bringt
-// gleich ihre Startstufe mit –, jede erweckte Runenform und jede Heldenform fünf. Alle zehn Stufen eine Belohnung nach der Tabelle
-// des Vorbilds (Wiki „Collection Level“, dort bis 990 belegt; darüber setzt sich das Muster fort).
+// Sammlungsstufe: jede Kartenstufe zählt eins – eine neue Karte bringt
+// gleich ihre Startstufe mit –, jede erweckte Runenform und jede Heldenform fünf. Alle zehn Stufen gibt es eine Belohnung.
 export const COLL_MAX = (CARD_IDS.length + TOWER_IDS.length) * MAX_LEVEL + 5 * Object.keys(RUNES).length + 5 * HERO_FORM_IDS.length;
 export const collLevel = p => Object.values(p.cards).reduce((s, c) => s + c.lvl, 0) + 5 * Object.keys(RUNES).filter(id => hasRune(p, id)).length + 5 * HERO_FORM_IDS.filter(id => hasForm(p, id)).length;
 const COLL_TABLE = { 20: ['g', 50], 30: ['g', 50], 40: ['g', 50], 50: ['l', 4], 60: ['j', 'gewoehnlich', 20], 70: ['g', 30], 80: ['j', 'gewoehnlich', 20], 90: ['g', 30], 100: ['l', 5], 110: ['j', 'gewoehnlich', 20], 120: ['g', 40], 130: ['j', 'gewoehnlich', 20], 140: ['g', 40], 150: ['l', 5], 160: ['g', 40], 170: ['j', 'gewoehnlich', 20], 180: ['g', 50], 190: ['r'], 200: ['l', 5], 210: ['j', 'gewoehnlich', 20], 220: ['g', 50], 230: ['j', 'gewoehnlich', 20], 240: ['g', 60], 250: ['l', 5], 260: ['g', 60], 270: ['j', 'gewoehnlich', 20], 280: ['g', 60], 290: ['j', 'gewoehnlich', 20], 300: ['l', 5], 310: ['j', 'gewoehnlich', 20], 320: ['j', 'selten', 10], 330: ['j', 'gewoehnlich', 20], 340: ['g', 70], 350: ['l', 5], 360: ['j', 'gewoehnlich', 20], 370: ['r'], 380: ['j', 'gewoehnlich', 20], 390: ['g', 80], 400: ['l', 5], 410: ['j', 'selten', 20], 420: ['j', 'gewoehnlich', 60], 430: ['g', 90], 440: ['j', 'selten', 20], 450: ['l', 5], 460: ['g', 90], 470: ['j', 'selten', 20], 480: ['j', 'gewoehnlich', 60], 490: ['g', 90], 500: ['l', 5], 510: ['j', 'gewoehnlich', 60], 520: ['j', 'episch', 1], 530: ['g', 100], 540: ['j', 'gewoehnlich', 60], 550: ['r'], 560: ['j', 'gewoehnlich', 60], 570: ['g', 100], 580: ['j', 'selten', 20], 590: ['j', 'gewoehnlich', 60], 600: ['l', 5], 610: ['j', 'gewoehnlich', 250], 620: ['g', 100], 630: ['j', 'selten', 60], 640: ['j', 'episch', 6], 650: ['l', 5], 660: ['g', 125], 670: ['j', 'gewoehnlich', 250], 680: ['j', 'selten', 60], 690: ['g', 125], 700: ['l', 5], 710: ['j', 'episch', 6], 720: ['j', 'gewoehnlich', 250], 730: ['r'], 740: ['g', 125], 750: ['l', 5], 760: ['j', 'selten', 60], 770: ['j', 'gewoehnlich', 250], 780: ['g', 125], 790: ['j', 'episch', 6], 800: ['l', 5], 810: ['j', 'selten', 60], 820: ['j', 'gewoehnlich', 250], 830: ['g', 125], 840: ['j', 'gewoehnlich', 250], 850: ['g', 150], 860: ['j', 'selten', 60], 870: ['j', 'episch', 6], 880: ['g', 150], 890: ['j', 'gewoehnlich', 250], 900: ['l', 5], 910: ['r'], 920: ['j', 'episch', 6], 930: ['g', 150], 940: ['j', 'selten', 60], 950: ['g', 150], 960: ['j', 'episch', 6], 970: ['j', 'gewoehnlich', 250], 980: ['g', 150], 990: ['l', 5] };
@@ -947,9 +969,9 @@ export function claimColl(p, lvl, rnd = Math.random) {
   return grantReward(p, collReward(lvl), rnd);
 }
 
-// ---- Kartenmeisterschaft -------------------------------------------------------------------------
+// ---- Bewährung -------------------------------------------------------------------------
 // Wer eine Karte oft ausspielt, meistert sie: drei Schritte je Karte, jeder bringt Gold.
-export const MASTERY = [{ need: 15, gold: 4000 }, { need: 40, gold: 6000 }, { need: 100, gold: 15000 }];   // Gold des Vorbilds; gilt in der letzten Arena, davor anteilig (masteryGold)
+export const MASTERY = [{ need: 15, gold: 2000 }, { need: 40, gold: 4000 }, { need: 100, gold: 15000 }];   // gilt in der letzten Arena, davor anteilig (masteryGold)
 export const masteryGold = (p, step) => Math.max(50, Math.round((MASTERY[step].gold * arenaF(p.arena)) / arenaF(ARENAS.length - 1) / 10) * 10);
 export function masteryInfo(p, id) {
   const played = p.stats.played[id] || 0, step = p.mast[id] || 0, next = MASTERY[step] ? { need: MASTERY[step].need, gold: masteryGold(p, step) } : null;
@@ -971,7 +993,7 @@ export const QUESTS = {
   zauber:    { need: 6,  gold: 40, gems: 0, text: n => `Wirke ${n} Zauber` },
   karten:    { need: 40, gold: 40, gems: 2, text: n => `Spiele ${n} Karten aus` },
   helden:    { need: 3,  gold: 30, gems: 4, text: n => `Setze ${n}-mal eine Heldenfähigkeit ein`, needs: p => Object.keys(p.cards).some(id => CARDS[id].hero) },
-  aufwerten: { need: 1,  gold: 30, gems: 2, text: () => 'Werte eine Karte auf' },
+  aufwerten: { need: 1,  gold: 30, gems: 2, text: () => 'Werte eine Karte auf', needs: p => Object.values(p.cards).some(c => c.lvl < MAX_LEVEL) },
 };
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 const seeded = seed => { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
@@ -980,6 +1002,11 @@ const seeded = seed => { let s = seed >>> 0 || 1; return () => ((s = (s * 166452
 export function ensureDay(p, day) {
   const season = ensureSeason(p, day);
   if (p.day === day && p.quests.length) return season;
+  if (day < p.day && p.quests.length) { // Uhr stand weit vor: zurück auf heute, ohne Geschenk, Aufgaben und Tagessiege neu zu vergeben
+    const vor = p.day; p.day = day;
+    if (p.questBonus === vor) p.questBonus = day; if (p.modeDay === vor) p.modeDay = day; if (p.season.bankDay === vor) p.season.bankDay = day;
+    return true;
+  }
   p.day = day; p.dayWins = 0; p.modeWins = 0;
   const r = seeded(hashStr('q' + day));
   const ids = Object.keys(QUESTS).filter(id => !QUESTS[id].needs || QUESTS[id].needs(p));
@@ -992,13 +1019,14 @@ export function questProgress(p, id, n) {
   if (!n) return;
   for (const q of p.quests) if (q.id === id && !q.claimed) q.have = Math.min(q.need, q.have + n);
 }
+export const questGold = (p, id) => Math.round((QUESTS[id].gold * arenaF(p.arena)) / 5) * 5;   // wächst mit der Arena
 export const questsOpen = p => p.quests.filter(q => !q.claimed && q.have >= q.need).length;
 // Alle drei erledigt: eine Schicksalstruhe mit zwei Funken und Furtmarken (lucky = ihre Beute)
 export function claimQuest(p, i, rnd = Math.random) {
   const q = p.quests[i];
   if (!q || q.claimed || q.have < q.need) return null;
   q.claimed = true;
-  const d = { ...QUESTS[q.id], gold: Math.round((QUESTS[q.id].gold * arenaF(p.arena)) / 5) * 5 };   // Gold wächst mit der Arena
+  const d = { ...QUESTS[q.id], gold: questGold(p, q.id) };
   p.gold += d.gold; p.gems += d.gems;
   if (p.quests.length >= 3 && p.quests.every(x => x.claimed) && p.questBonus !== p.day) {
     p.questBonus = p.day; p.season.marks += MARKS.quests;
@@ -1007,21 +1035,21 @@ export function claimQuest(p, i, rnd = Math.random) {
   return { gold: d.gold, gems: d.gems };
 }
 
-// ---- Laden: täglich wechselnde Kartenangebote, ein Geschenk, Schicksalstruhen und Sonderdinge gegen Runensplitter ----
+// ---- Laden: täglich wechselnde Kartenangebote, ein Geschenk, Schicksalstruhen und Sonderdinge gegen Bernstein ----
 // ---- Schatzkammer: Kauf-Simulation. Es fließt kein Geld – die Preise sind erfunden, der „Kauf“ schreibt nur gut und zählt mit,
 // wie viel man im echten Spiel ausgegeben hätte (profile.sim.spent in Cent). Eingeführt am 2026-11-11.
 export const STORE = [
-  { id: 's80', name: 'Handvoll Runensplitter', cents: 99, give: [{ t: 'gems', n: 80 }] },
-  { id: 's500', name: 'Beutel Runensplitter', cents: 499, give: [{ t: 'gems', n: 500 }] },
-  { id: 's1200', name: 'Kiste Runensplitter', cents: 999, give: [{ t: 'gems', n: 1200 }], tag: 'beliebt' },
-  { id: 's2500', name: 'Fass Runensplitter', cents: 1999, give: [{ t: 'gems', n: 2500 }] },
-  { id: 's6500', name: 'Wagen Runensplitter', cents: 4999, give: [{ t: 'gems', n: 6500 }] },
-  { id: 's14000', name: 'Hort Runensplitter', cents: 9999, give: [{ t: 'gems', n: 14000 }], tag: 'bester Wert' },
-  { id: 'start', name: 'Starterpaket', cents: 299, give: [{ t: 'gems', n: 200 }, { t: 'gold', n: 1500, grow: true }, { t: 'lucky', s: 3 }], once: true, tag: 'einmalig', pack: true },
+  { id: 's80', name: 'Handvoll Bernstein', cents: 99, give: [{ t: 'gems', n: 80 }] },
+  { id: 's500', name: 'Beutel Bernstein', cents: 499, give: [{ t: 'gems', n: 500 }] },
+  { id: 's1200', name: 'Kiste Bernstein', cents: 999, give: [{ t: 'gems', n: 1200 }], tag: 'beliebt' },
+  { id: 's2500', name: 'Fass Bernstein', cents: 1999, give: [{ t: 'gems', n: 2500 }] },
+  { id: 's6500', name: 'Wagen Bernstein', cents: 4999, give: [{ t: 'gems', n: 6500 }] },
+  { id: 's14000', name: 'Hort Bernstein', cents: 9999, give: [{ t: 'gems', n: 14000 }], tag: 'bester Wert' },
+  { id: 'start', name: 'Erstausrüstung', cents: 299, give: [{ t: 'gems', n: 200 }, { t: 'gold', n: 1500, grow: true }, { t: 'lucky', s: 3 }], once: true, tag: 'einmalig', pack: true },
   { id: 'rune', name: 'Runenpaket', cents: 799, give: [{ t: 'gems', n: 300, wild: 2 }, { t: 'runebox' }, { t: 'runebox' }], pack: true },
   { id: 'held', name: 'Heldenpaket', cents: 999, give: [{ t: 'gems', n: 300 }, { t: 'hero', n: 200 }, { t: 'lucky', s: 4 }], pack: true },
 ];
-// Kartenpakete gegen Runensplitter: Joker einer Seltenheit (passen auf jede Karte dieser Seltenheit), Gold oder alles zusammen
+// Kartenpakete gegen Bernstein: Joker einer Seltenheit (passen auf jede Karte dieser Seltenheit), Gold oder alles zusammen
 export const PACKS = [
   { id: 'p1', name: 'Kartenpaket', gems: 40, give: [{ t: 'jk', r: 'gewoehnlich', n: 120 }] },
   { id: 'p2', name: 'Seltenes Paket', gems: 80, give: [{ t: 'jk', r: 'selten', n: 40 }] },
@@ -1030,7 +1058,7 @@ export const PACKS = [
   { id: 'p5', name: 'Großes Paket', gems: 400, give: [{ t: 'gold', n: 2000, grow: true }, { t: 'jk', r: 'legendaer', n: 2 }, { t: 'lucky', s: 5 }] },
 ];
 export const euro = cents => `${(cents / 100).toFixed(2).replace('.', ',')} €`;
-// Mehrere Belohnungen gutschreiben: einfache Dinge (Gold, Splitter, Joker, Münzen, Scherben) zusammengezählt in sum, Truhen einzeln in boxes
+// Mehrere Belohnungen gutschreiben: einfache Dinge (Gold, Bernstein, Joker, Münzen, Scherben) zusammengezählt in sum, Truhen einzeln in boxes
 function giveAll(p, list, rnd) {
   const sum = { cards: [] }, boxes = [];
   for (const r of list) {
@@ -1057,18 +1085,20 @@ export function buyPack(p, id, rnd = Math.random) {
 
 export const SHOP_BOXES = [{ t: 'lucky', s: 2, gems: 8 }, { t: 'lucky', s: 3, gems: 18 }, { t: 'lucky', s: 4, gems: 40 }, { t: 'runebox', gems: 45 }];
 export const GOLD_PACK = { gems: 20, gold: 250 };
+export const packGold = p => goldCount({ n: GOLD_PACK.gold, grow: true }, p.arena);
+// Vier Kartenstapel am Tag gegen Gold. Stapel und Preis wachsen mit der Arena: Hier wird Gold, das zum Aufwerten nicht reicht, zu Kopien, die sonst fehlen.
 export function shopOffers(p) {
   const r = seeded(hashStr('s' + p.day + p.arena));
   const pool = unlockedIds(p).filter(id => p.cards[id]);
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  const sizes = [5, 10, 20, 40];
+  const sizes = [5, 10, 20, 40].map(n => n * arenaF(p.arena));
   return pool.slice(0, 4).map((id, i) => {
     const n = Math.max(1, Math.round(sizes[i] / COPY_VALUE[rarity(id)])), full = p.cards[id].lvl >= MAX_LEVEL; // gleicher Preis, kleinerer Stapel
-    return { i, id, n, gold: sizes[i] * (4 + CARDS[id].cost), sold: p.shop.bought.includes(i) || full };
+    return { i, id, n, gold: Math.round((sizes[i] * (4 + CARDS[id].cost)) / 5) * 5, sold: p.shop.bought.includes(i) || full };
   });
 }
-export const giftGold = p => 40 + p.arena * 10;
-// Tagesgeschenk: Gold, ein paar Runensplitter und eine Schicksalstruhe mit einem Funken (lucky = ihre Beute)
+export const giftGold = p => goldCount({ n: 40, grow: true }, p.arena);
+// Tagesgeschenk: Gold, etwas Bernstein und eine Schicksalstruhe mit einem Funken (lucky = ihre Beute)
 export const GIFT_GEMS = 3;
 export function claimGift(p, rnd = Math.random) {
   if (p.shop.gift) return null;
@@ -1099,57 +1129,42 @@ export function buyPotion(p) {
 }
 export function buyGold(p) {
   if (p.gems < GOLD_PACK.gems) return null;
-  p.gems -= GOLD_PACK.gems; p.gold += GOLD_PACK.gold;
-  return { gold: GOLD_PACK.gold };
+  const gold = packGold(p); p.gems -= GOLD_PACK.gems; p.gold += gold;
+  return { gold };
 }
 
-// ---- Spielmodi (Herausforderungen ohne Trophäen) -------------------------------------------------
-// Siege zählen wie jeder Sieg für die Tagessiege; dazu gibt es Furtmarken, im Modus des Tages beim ersten Sieg auch Runensplitter.
+// ---- Spielmodi (ohne Trophäen) -------------------------------------------------
+// Siege zählen wie jeder Sieg für die Tagessiege; dazu gibt es Furtmarken, im Modus des Tages beim ersten Sieg auch Bernstein.
 export const MODES = {
-  wahl:     { name: 'Kartenwahl',       text: 'Vier Mal zwei Karten: eine behältst du, die andere bekommt der Gegner. Alle 123 Karten, gleiche Stufe für beide.' },
+  wahl:     { name: 'Kartenwahl',       text: 'Viermal zwei Karten: Eine behältst du, die andere bekommt der Gegner. Gleiche Stufe für beide, ganz gleich, was du besitzt.' },
   dreifach: { name: 'Dreifache Kraft',  text: 'Die Kraft fließt von Anfang an dreimal so schnell. Teure Karten, volles Feld.' },
   tod:      { name: 'Plötzlicher Tod',  text: 'Der erste zerstörte Turm entscheidet das Spiel sofort.' },
   spiegel:  { name: 'Spiegelkampf',     text: 'Der Gegner spielt genau dein Deck – auf gleicher Stufe.' },
-  ansturm:  { name: 'Überleben',        text: 'Wellen ohne Ende: alle zehn eine Stufe stärker, jede fünfte mit Anführer. Schluss ist, wenn dein Hauptturm fällt. Ab Welle 10 zählt der Lauf als Sieg; Meilensteine bringen einmalige Belohnungen.' },
+  ansturm:  { name: 'Belagerung',       text: 'Zwölf Nächte überleben. Was fällt, bleibt gefallen: Mauern, Vorräte und Getreue gehen mit in die nächste Nacht. Wer Nacht 4 übersteht, hat den Sieg des Tages; Meilensteine bringen einmalige Belohnungen.' },
 };
 export const MODE_IDS = Object.keys(MODES);
-export const MODE_BONUS = 5; // Runensplitter für den ersten Sieg des Tages im Modus des Tages
+export const MODE_BONUS = 5; // Bernstein für den ersten Sieg des Tages im Modus des Tages
 export const modeOfDay = day => MODE_IDS[hashStr('m' + day) % MODE_IDS.length];
 export const modeBonusOpen = p => p.modeDay !== p.day;
 
-// ---- Überleben (Modus „ansturm“): die erreichte Welle zählt. Meilensteine bringen einmalige Belohnungen. ---------
-export const SURV_GOAL = 10;   // ab dieser Welle zählt ein Lauf als Sieg (Tagessieg, Furtmarken, Modus des Tages)
-export const SURV = [
-  { at: 5, t: 'gold', n: 150 }, { at: 10, t: 'lucky', s: 2 }, { at: 15, t: 'gems', n: 10 }, { at: 20, t: 'jk', r: 'selten', n: 6, grow: true },
-  { at: 25, t: 'hero', n: 20 }, { at: 30, t: 'runebox' }, { at: 35, t: 'lucky', s: 3 }, { at: 40, t: 'gems', n: 15, wild: 1 },
-  { at: 50, t: 'hero', n: 40 }, { at: 60, t: 'lucky', s: 5 },
-];   // der Computer als Spieler kommt mit dem Startdeck auf Welle 13 bis 20
-export const survOpen = p => SURV.filter(m => p.surv.best >= m.at && !p.surv.got.includes(m.at));
-export function claimSurv(p, at, rnd = Math.random) {
-  const m = SURV.find(x => x.at === at);
-  if (!m || p.surv.best < at || p.surv.got.includes(at)) return null;
-  p.surv.got.push(at);
+// ---- Überleben (Modus „ansturm“, ueberleben.js): Meilensteine nach Nächten und Graden bringen einmalige Belohnungen ---------
+export const SURV_GOAL = TAG_ZIEL;   // so viele überstandene Nächte zählen einmal je Lauf als Sieg (Tagessieg, Furtmarken, Modus des Tages)
+export const survOpen = p => MEILEN.filter(m => erreicht(p, m) && !geholt(p, m)).map(m => m.id);
+export function claimSurv(p, id, rnd = Math.random) {
+  const m = MEILEN.find(x => x.id === id);
+  if (!m || geholt(p, m) || !erreicht(p, m)) return null;
+  p.surv.hol.push(id);
   return grantReward(p, m, rnd);
-}
-// Einen Lauf verbuchen: Bestleistung und Zahl der Läufe. Gibt zurück, was neu erreicht wurde.
-export function survRun(p, wave) {
-  const before = p.surv.best;
-  p.surv.runs++; p.surv.best = Math.max(before, Math.floor(wave) || 0);
-  return { wave, best: p.surv.best, record: p.surv.best > before, fresh: SURV.filter(m => m.at > before && m.at <= p.surv.best).map(m => m.at) };
 }
 
 // Sonderregeln eines Modus für createGame
 export function modeRules(p, mode) {
   if (mode === 'dreifach') return { kraftFixed: 3 };
   if (mode === 'tod') return { sudden: true };
-  if (mode === 'ansturm') {
-    const pool = unlockedIds(p).filter(id => CARDS[id].type === 'troop' && !CARDS[id].hero && !CARDS[id].anywhere);
-    return { waves: { pool, lvl: opponentLevels(p, 'mittel').lvl, endless: true, goal: SURV_GOAL, floor: startLevel } };   // auch in den Wellen steht keine Karte unter der Startstufe ihrer Seltenheit
-  }
   return {};
 }
 // Gleiche Stufen für beide Seiten (Kartenwahl, Spiegelkampf)
-// Gleiche Stufe für beide Seiten: die Turnierstufe des Vorbilds – in Ereignissen und Herausforderungen stehen alle Karten und Türme auf Stufe 11
+// Gleiche Stufe für beide Seiten: In Ereignissen und Serien stehen alle Karten und Türme auf Stufe 11
 export const TOURN_LEVEL = 11;
 export const evenLevels = (p, towerType = DEFAULT_TOWER) => { const l = opponentLevels(p, 'mittel'); return { cards: Object.fromEntries(CARD_IDS.map(id => [id, TOURN_LEVEL])), tower: TOURN_LEVEL, outer: TOURN_LEVEL, lvl: TOURN_LEVEL, runes: l.runes, forms: l.forms, towerType }; };
 
@@ -1177,20 +1192,20 @@ export function draftDecks(pairs, picks, rnd) {
 
 // ---- Bosskämpfe: ein Wächter je Arena, mit festem Deck und einer Verstärkung --------------------
 export const BOSSES = [
-  { name: 'Borkenhüterin Ylva',   deck: ['wurzelwichte', 'waldlaeufer', 'steinhueter', 'bolzenschuetzin', 'eisenwaechter', 'sturmkraehen', 'funkenweberin', 'sternschlag'], text: 'Aus ihrem Hauptturm kriecht alle 16 Sekunden ein Wurzelwicht.', rules: { passive: { unit: 'wicht', count: 1, every: 16 } } },
-  { name: 'Flussvogt Garrun',     deck: ['eisenwaechter', 'frostling', 'dornwerfer', 'glutling', 'hagelschauer', 'steinhueter', 'waldlaeufer', 'kieselhaufen'], text: 'Flussbefestigung: Seine Türme sind 30 % zäher.', rules: { towerHp: 1.3 } },
-  { name: 'Nebelmutter Sefa',     deck: ['nebelrochen', 'nachtfalter', 'sturmkraehen', 'bolzenschuetzin', 'funkenschlag', 'erdloch', 'wurzelwichte', 'funkenweberin'], text: 'Alle 22 Sekunden steigt ein Nachtfalter von ihrem Hauptturm auf.', rules: { passive: { unit: 'nachtfalter', count: 1, every: 22 } } },
-  { name: 'Schmiedemeister Dunmar', tower: 'geschuetzturm', adj: 1, deck: ['hammerschmied', 'eisenwaechter', 'schildknappen', 'zuendler', 'klingentaenzerin', 'funkenpfahl', 'wurzelgriff', 'sternschlag'], text: 'Seine Türme sind gepanzert: 30 % mehr Leben. Seine Karten sind eine Stufe höher.', rules: { towerHp: 1.3 } },
+  { name: 'Grenzherrin Ylva',     deck: ['wurzelwichte', 'waldlaeufer', 'steinhueter', 'bolzenschuetzin', 'eisenwaechter', 'sturmkraehen', 'funkenweberin', 'sternschlag'], text: 'Alle 16 Sekunden kriecht ein Goblin unter ihrem Bergfried hervor.', rules: { passive: { unit: 'wicht', count: 1, every: 16 } } },
+  { name: 'Flussvogt Garrun',     deck: ['eisenwaechter', 'frostling', 'dornwerfer', 'glutling', 'hagelschauer', 'steinhueter', 'waldlaeufer', 'kieselhaufen'], text: 'Uferbefestigung: Seine Türme sind 30 % zäher.', rules: { towerHp: 1.3 } },
+  { name: 'Totenfrau Sefa',       deck: ['nebelrochen', 'nachtfalter', 'sturmkraehen', 'bolzenschuetzin', 'funkenschlag', 'erdloch', 'wurzelwichte', 'funkenweberin'], text: 'Alle 22 Sekunden löst sich eine Fledermaus von ihrem Bergfried.', rules: { passive: { unit: 'nachtfalter', count: 1, every: 22 } } },
+  { name: 'Grubenherr Dunmar', tower: 'geschuetzturm', adj: 1, deck: ['hammerschmied', 'eisenwaechter', 'schildknappen', 'zuendler', 'klingentaenzerin', 'funkenpfahl', 'wurzelgriff', 'sternschlag'], text: 'Eisenbeschlagene Türme: 30 % mehr Leben. Seine Karten sind eine Stufe höher.', rules: { towerHp: 1.3 } },
   { name: 'Windruferin Astrid',   tower: 'klingenturm', adj: 1, deck: ['frostschamane', 'torknacker', 'sturmkraehen', 'nebelrochen', 'heilquell', 'eisbrocken', 'kesselturm', 'hagelschauer'], text: 'Rückenwind: Ihre Truppen laufen 10 % schneller und sind eine Stufe höher.', rules: { speed: 1.1 } },
-  { name: 'Glutfürst Varek',      deck: ['glutling', 'glutofen', 'sprengkaefer', 'kieselbande', 'knallfrosch', 'steinschleuder', 'sternschlag', 'hammerschmied'], text: 'Alle acht Sekunden hüpft ein Glutling aus seinem Hauptturm.', rules: { passive: { unit: 'glutling', count: 1, every: 8 } } },
-  { name: 'Sterndeuter Oswin',    deck: ['wurzelmutter', 'blasrohrwicht', 'hornbulle', 'kriegstrommel', 'rollstein', 'sternschlag', 'funkenweberin', 'bolzenschuetzin'], text: 'Sternenwind: Seine Truppen laufen ein Zehntel schneller.', rules: { speed: 1.1 } },
-  { name: 'Runenkönigin Thalea',  tower: 'segensturm', adj: -2, deck: ['wurzelmutter', 'waldlaeufer', 'steinhueter', 'eisenwaechter', 'funkenweberin', 'hammerschmied', 'steinschleuder', 'sumpfdunst'], text: 'Runenmacht: Jede ihrer Karten erscheint immer in Runenform – dafür zwei Stufen niedriger.', rules: { runeAlways: true } },
-  { name: 'Frostwächter Eskil',   adj: 1, deck: ['frostnacht', 'frostschamane', 'eisbrocken', 'feldheilerin', 'wuehler', 'weitschuetzin', 'hagelschauer', 'steinhueter'], text: 'Alle 34 Sekunden löst sich ein Eisbrocken von seinem Hauptturm. Seine Karten sind eine Stufe höher.', rules: { passive: { unit: 'eisbrocken', count: 1, every: 34 } } },
-  { name: 'Moorhexe Ombra',       adj: -1, deck: ['nebelschleicher', 'schattenjaegerin', 'kraehenschwarm', 'wirbelwind', 'sumpfdunst', 'nachtfalter', 'wurzelgriff', 'erdloch'], text: 'Alle 35 Sekunden schleicht ein unsichtbarer Nebelschleicher los. Ihre Karten sind dafür eine Stufe niedriger.', rules: { passive: { unit: 'nebelschleicher', count: 1, every: 35 } } },
-  { name: 'Donnerbaron Rurik',    tower: 'geschuetzturm', deck: ['blitzfaenger', 'gewitterkarren', 'donnerkeil', 'fernschleuder', 'funkenschlag', 'eisenwaechter', 'bolzenschuetzin', 'gewitterrochen'], text: 'Aufgeladen: 10 % mehr Kraft.', rules: { kraft: 1.1 } },
-  { name: 'Kristallseher Jorin',  deck: ['sternschuetzin', 'laternenfisch', 'sonnenspiegel', 'kraftquell', 'heilquell', 'schildknappen', 'klingentaenzerin', 'sternschlag'], text: 'Kristallpanzer: Seine Türme sind um ein Fünftel zäher.', rules: { towerHp: 1.2 } },
-  { name: 'Aschenkönig Mogrim',   tower: 'klingenturm', deck: ['fasstraeger', 'trommelschlaeger', 'kegler', 'felssturz', 'wurzelkoenig', 'glutling', 'sprengkaefer', 'glutofen'], text: 'Alle neun Sekunden springt ein Glutling aus seinem Hauptturm.', rules: { passive: { unit: 'glutling', count: 1, every: 9 } } },
-  { name: 'Himmelsfürstin Liora', tower: 'segensturm', deck: ['panzerbaer', 'basaltriese', 'brockenwerfer', 'windlaeufer', 'donnerkeil', 'panzerhornisse', 'feldheilerin', 'frostnacht'], text: 'Herrin der Brücke: ein Fünftel mehr Kraft und um ein Viertel zähere Türme.', rules: { kraft: 1.2, towerHp: 1.25 } },
+  { name: 'Glutfürst Varek',      deck: ['glutling', 'glutofen', 'sprengkaefer', 'kieselbande', 'knallfrosch', 'steinschleuder', 'sternschlag', 'hammerschmied'], text: 'Alle acht Sekunden springt ein Flammenschädel aus seinem Bergfried.', rules: { passive: { unit: 'glutling', count: 1, every: 8 } } },
+  { name: 'Sterndeuter Oswin',    deck: ['wurzelmutter', 'blasrohrwicht', 'hornbulle', 'kriegstrommel', 'rollstein', 'sternschlag', 'funkenweberin', 'bolzenschuetzin'], text: 'Er kennt die günstige Stunde: Seine Truppen laufen 10 % schneller.', rules: { speed: 1.1 } },
+  { name: 'Thronräuberin Thalea',  tower: 'segensturm', adj: -2, deck: ['wurzelmutter', 'waldlaeufer', 'steinhueter', 'eisenwaechter', 'funkenweberin', 'hammerschmied', 'steinschleuder', 'sumpfdunst'], text: 'Macht der Steine: Jede ihrer Karten erscheint in Runenform – dafür zwei Stufen niedriger.', rules: { runeAlways: true } },
+  { name: 'Frostwächter Eskil',   adj: 1, deck: ['frostnacht', 'frostschamane', 'eisbrocken', 'feldheilerin', 'wuehler', 'weitschuetzin', 'hagelschauer', 'steinhueter'], text: 'Alle 34 Sekunden schickt sein Bergfried einen Firnwächter. Seine Karten sind eine Stufe höher.', rules: { passive: { unit: 'eisbrocken', count: 1, every: 34 } } },
+  { name: 'Galgenfrau Ombra',     adj: -1, deck: ['nebelschleicher', 'schattenjaegerin', 'kraehenschwarm', 'wirbelwind', 'sumpfdunst', 'nachtfalter', 'wurzelgriff', 'erdloch'], text: 'Alle 35 Sekunden bricht ungesehen ein Schnitter auf. Ihre Karten sind dafür eine Stufe niedriger.', rules: { passive: { unit: 'nebelschleicher', count: 1, every: 35 } } },
+  { name: 'Schluchtherr Rurik',   tower: 'geschuetzturm', deck: ['blitzfaenger', 'gewitterkarren', 'donnerkeil', 'fernschleuder', 'funkenschlag', 'eisenwaechter', 'bolzenschuetzin', 'gewitterrochen'], text: 'Er zehrt vom Gewitter: 10 % mehr Kraft.', rules: { kraft: 1.1 } },
+  { name: 'Gruftherr Jorin',      deck: ['sternschuetzin', 'laternenfisch', 'sonnenspiegel', 'kraftquell', 'heilquell', 'schildknappen', 'klingentaenzerin', 'sternschlag'], text: 'Mauern aus Gebein: Seine Türme sind 20 % zäher.', rules: { towerHp: 1.2 } },
+  { name: 'Aschenkönig Mogrim',   tower: 'klingenturm', deck: ['fasstraeger', 'trommelschlaeger', 'kegler', 'felssturz', 'wurzelkoenig', 'glutling', 'sprengkaefer', 'glutofen'], text: 'Alle neun Sekunden springt ein Flammenschädel aus seinem Bergfried.', rules: { passive: { unit: 'glutling', count: 1, every: 9 } } },
+  { name: 'Burgherrin Liora',     tower: 'segensturm', deck: ['panzerbaer', 'basaltriese', 'brockenwerfer', 'windlaeufer', 'donnerkeil', 'panzerhornisse', 'feldheilerin', 'frostnacht'], text: 'Herrin der Hohen Feste: 20 % mehr Kraft und 25 % zähere Türme.', rules: { kraft: 1.2, towerHp: 1.25 } },
 ];
 export const BOSS_REWARD = { gems: 20, jk: { gewoehnlich: 6, selten: 2 }, size: 3, wild: 2 };
 export const bossOpen = (p, i) => i <= p.arena && !!BOSSES[i];

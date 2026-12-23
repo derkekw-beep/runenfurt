@@ -1,0 +1,1 @@
+{"name":"palisade","size":[1024,140],"ppu":72,"dirs":1,"per":1,"h":1.5,"hold":"idle","stride":1,"anims":{"idle":{"start":0,"n":1,"loop":true}},"bau":{"heil":0,"schaden":1,"truemmer":2,"oben":null,"feuer":[[0.4,0.15,0.5],[-0.6,0.1,0.7]],"licht":[]},"frames":[[2,2,250,136,-107.4,-45.5],[255,2,250,136,-107.4,-45.5],[508,2,196,98,-97.4,-45.5]]}

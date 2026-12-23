@@ -39,20 +39,20 @@ function copy(o, memo) {
   if (Array.isArray(o)) { const a = new Array(o.length); memo.set(o, a); for (let i = 0; i < o.length; i++) a[i] = copy(o[i], memo); return a; }
   if (o instanceof Map) { const m = new Map(); memo.set(o, m); for (const [k, v] of o) m.set(k, copy(v, memo)); return m; }
   if (o instanceof Set) { const s = new Set(); memo.set(o, s); for (const v of o) s.add(copy(v, memo)); return s; }
-  const c = {};
+  const c = { ...o };   // als Ganzes übernommen: Feld für Feld gefüllt, hielte V8 die Figuren als langsame Wörterbücher, und die Kopie rechnete doppelt so lang
   memo.set(o, c);
-  for (const k in o) c[k] = copy(o[k], memo);
+  for (const k in c) { const v = c[k]; if (v && typeof v === 'object') c[k] = copy(v, memo); }
   return c;
 }
 
 // Was die KI vom Gegner nie liest – in der Kopie stehen dafür leere Werte
 const SECRET = { hand: () => [null, null, null, null], next: () => null, queue: () => [], kraft: () => 0, last: () => '', away: () => [], cycle: () => ({}), spent: () => 0 };
-const SKIP = { events: 1, dead: 1, occ: 1, sides: 1, waves: 1 };   // Ereignisse und Zwischenspeicher braucht die Kopie nicht; Wellen: siehe unten
-const NO_WAVES = () => {};
+const SKIP = { regie: 1, events: 1, dead: 1, occ: 1, sides: 1 };   // Ereignisse und Zwischenspeicher braucht die Kopie nicht. Ohne Regie kommt in der Kopie auch kein neuer Gegner nach
 export function cloneGame(g, side) {
   const memo = new Map(), c = {};
   memo.set(g, c);
   for (const k in g) if (!SKIP[k]) c[k] = copy(g[k], memo);
+  if (c.wetter === 'nebel' && c.ents.some(e => e.imNebel && e.side !== side)) { c.ents = c.ents.filter(e => !e.imNebel || e.side === side); c.byId = new Map(c.ents.map(e => [e.id, e])); }   // was im Nebel steht, kennt er nicht
   c.events = []; c.dead = [];
   c.sides = [];
   for (let s = 0; s < g.sides.length; s++) {
@@ -62,8 +62,6 @@ export function cloneGame(g, side) {
     for (const k in S) B[k] = SECRET[k] ? SECRET[k]() : copy(S[k], memo);
     c.sides.push(B);
   }
-  // Wellen (Überleben): In der Kopie kommen keine neuen Gegner nach – der Ablauf ruht, der Lauf selbst (Wellenzahl, Ziel) bleibt lesbar
-  c.waves = g.waves ? { ...g.waves, u: null, director: NO_WAVES } : null;
   return c;
 }
 
@@ -91,7 +89,7 @@ function unitVal(type, d) {
   return v;
 }
 
-export const TUNE = { press: 0 };   // Stellgrößen der Bewertung (tools/ki_messen.mjs kann sie zur Probe ändern: denk.press=0)
+export const TUNE = { press: 0, stein: 0.8, steinziel: 5 };   // Stellgrößen der Bewertung · steinziel: Wert eines Furtsteins in Einsätzen, die über die Steine entschieden werden
 // Stand aus Sicht von side. byHp: der nächste Turm entscheidet (Verlängerung, Plötzliches Ende) – ein Turm ist dann alles wert.
 export function evalGame(g, side, byHp, own = 1) {
   if (g.over) return g.winner === side ? 400 : g.winner === 'draw' ? 0 : -400;
@@ -106,7 +104,7 @@ export function evalGame(g, side, byHp, own = 1) {
       continue;
     }
     if (e.kind === 'unit') {
-      let w = unitVal(e.type, e.d) * Math.pow((Math.max(0, e.hp) + (e.shield || 0)) / (e.maxHp + (e.maxShield || 0)), 0.8);
+      let w = (e.wert || unitVal(e.type, e.d)) * Math.pow((Math.max(0, e.hp) + (e.shield || 0)) / (e.maxHp + (e.maxShield || 0)), 0.8);
       if (e.clone) w *= 0.25;
       // wer schon in der gegnerischen Hälfte steht, ist mehr wert: er muss beantwortet werden
       const deep = mine ? my(e.y) > H / 2 + 1 : my(e.y) < H / 2 - 1;
@@ -118,13 +116,15 @@ export function evalGame(g, side, byHp, own = 1) {
         if (t && t.kind === 'tower' && t.side !== e.side && t.hp > 0) v += sg * Math.min(5, e.hp / 160) * ((e.dmg || 0) / (e.atk || 1)) * (e.d.towerDmg || 1) / 140 * (mine ? TUNE.press * 0.5 : TUNE.press);
       }
     } else {
-      const c = CARDS[e.type] || CARDS[e.d.model] || null, cost = c ? c.cost : 3;
+      if (e.flach) continue;
+      const c = CARDS[e.type] || CARDS[e.d.model] || null, cost = e.wert || (c ? c.cost : 3);   // wert: in Kraft, was Getreue, Karren, Lagerbauten und Belagerer zählen (ueberleben-nacht.js)
       const life = e.d.life ? Math.max(0, Math.min(1, (e.life ?? e.d.life) / e.d.life)) : 1;
       v += sg * cost * Math.min(e.hp / e.maxHp, life) * 0.8;
     }
   }
   // drei Türme je Seite: ein gefallener fehlt in der Summe oben (sein Bonus und sein Leben) – das ist der Verlust
   v += Math.min(MAX_KRAFT, g.sides[side].kraft);
+  if (g.takt) { const z = g.takt.steinziel, w = z ? TUNE.steinziel : TUNE.stein; for (const q of g.takt.steine) v += (q.seite === side ? w : q.seite === 1 - side ? -w : 0) + (z ? q.stand * (side === 0 ? 2 : -2) : 0); }   // ein gehaltener Furtstein bringt gut 0,4 Kraft in zehn Sekunden; zählt er Punkte, ist auch der halbe Weg dorthin etwas wert
   return v;
 }
 

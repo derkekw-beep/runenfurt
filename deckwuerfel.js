@@ -1,5 +1,5 @@
-// Deck-Würfel: schlägt auf Knopfdruck ein Deck vor, das sich bewährt hat – eine der Deck-Vorlagen (metadecks.js: die besten Decks der
-// höchsten Arena im Vorbild, mit Siegquote), übersetzt in die Karten, die der Spieler besitzt. Fehlt eine Karte der Vorlage, tritt die ähnlichste eigene an ihre Stelle (gleiche Art, gleiche
+// Deck-Würfel: schlägt auf Knopfdruck ein Deck vor, das sich bewährt hat – eine der Deck-Vorlagen (metadecks.js),
+// übersetzt in die Karten, die der Spieler besitzt. Fehlt eine Karte der Vorlage, tritt die ähnlichste eigene an ihre Stelle (gleiche Art, gleiche
 // Aufgaben, ähnliche Kosten); am Ende wird geprüft, dass das Deck ein Mittel gegen Türme, einen Zauber und etwas gegen Flieger hat
 // und nicht zu teuer ist. Die Reihenfolge passt zu den besonderen Deck-Plätzen (Runenplatz, Heldenplatz).
 //   rollDeck(profile, rnd, { avoid })  →  { deck, name, base, full, swaps: [[fehlt, ersatz], …] }
@@ -13,7 +13,7 @@ const ownedCards = p => Object.keys(p.cards).filter(id => CARDS[id] && CARDS[id]
 const has = (id, role) => cardInfo(id).roles.includes(role);
 const isSpell = id => CARDS[id].type === 'spell';
 const antiAir = id => has(id, 'luftabwehr') || (isSpell(id) && cardInfo(id).kind === 'dmg');
-// Mittel gegen Türme: Truppen und Bauten, die auf Türme gehen – und Zauber, die Truppen am Turm absetzen (Wichtwurf, Geröllfeld)
+// Mittel gegen Türme: Truppen und Bauten, die auf Türme gehen – und Zauber, die Truppen am Turm absetzen (Goblinwurf, Totenacker)
 export const isWin = id => has(id, 'sieg') || (isSpell(id) && cardInfo(id).kind === 'summon');
 
 // Wie gut ersetzt b die Karte a?

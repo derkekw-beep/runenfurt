@@ -1,0 +1,1 @@
+{"name":"lazarett","size":[1024,160],"ppu":72,"dirs":1,"per":1,"h":1.5,"hold":"idle","stride":1,"anims":{"idle":{"start":0,"n":1,"loop":true}},"bau":{"heil":0,"schaden":1,"truemmer":2,"oben":null,"feuer":[[0.5,0.2,1.0],[-0.3,0.3,1.1]],"licht":[]},"frames":[[2,2,226,155,-93.4,-72.5],[231,2,226,155,-93.4,-72.5],[460,2,195,142,-93.4,-72.5]]}
