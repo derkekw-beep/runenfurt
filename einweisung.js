@@ -46,7 +46,7 @@ export function createEinweisung(ctx) {
     feld(b) {
       b.classList.add('perg');
       b.innerHTML = svg(plan() + wort(180, 112, 'Feind', ROT, 20, 'middle') + wort(180, 200, 'Deine Seite', BLAU, 20, 'middle')
-        + `<path class="route" pathLength="1" d="M90 206C88 190 91 165 90 150S91 118 90 101" fill="none" stroke="${BLAU}" stroke-width="3" stroke-linecap="round"/><path class="spitze" d="M83 108L90 95L97 108Z" fill="${BLAU}"/><path class="zug" pathLength="1" d="M262 262C222 262 150 240 104 216" fill="none" stroke="${ROT}" stroke-width="2.6" stroke-linecap="round"/><path class="spitze a" d="M113 212L99 213L108 225Z" fill="${ROT}"/>` + mann(90, 206, BLAU, 'los'), 'meet');   // ganz zeigen: Fluss und Ufer laufen über den Rand des Plans hinaus
+        + `<path class="route" pathLength="1" d="M90 206C88 190 91 165 90 150S91 118 90 101" fill="none" stroke="${BLAU}" stroke-width="3" stroke-linecap="round"/><path class="spitze" d="M83 108L90 95L97 108Z" fill="${BLAU}"/><path class="zug" pathLength="1" d="M262 262C222 262 150 240 104 216" fill="none" stroke="${TINTE}" stroke-width="2.6" stroke-linecap="round"/><path class="spitze a" d="M113 212L99 213L108 225Z" fill="${TINTE}"/>` + mann(90, 206, BLAU, 'los'), 'meet');   // ganz zeigen: Fluss und Ufer laufen über den Rand des Plans hinaus
       const k = ctx.cardEl(CARDS.eisenwaechter ? 'eisenwaechter' : ctx.profile().deck[0], { tag: 'div', rune: null }); k.classList.add('hand'); const zieh = k.cloneNode(true); zieh.classList.replace('hand', 'zieh'); b.append(k, zieh);
     },
     kraft(b) {
@@ -60,7 +60,7 @@ export function createEinweisung(ctx) {
     steine(b) {
       b.classList.add('perg');
       b.innerHTML = svg(`<g transform="translate(66 -106) scale(1.72)">${plan(false)}${baum(-22, 104)}${baum(-10, 99)}${huegel(20, 96)}${huegel(150, 208)}</g><circle class="kreis blau" cx="178" cy="152" r="98"/><g transform="translate(-24 -82) scale(1.55)">${stein(98, 154, 'mein')}</g>`
-        + `<g transform="translate(-10 -80) scale(1.5)">${mann(166, 101, ROT)}</g><g transform="translate(-10 -80) scale(1.5)">${mann(150, 172, BLAU, 'an')}</g><g class="plus">${wort(16, 262, `+${Math.round(STEIN_KRAFT * 100)} % Kraft`, BLAU, 34)}</g>`);
+        + `<g transform="translate(-10 -80) scale(1.5)">${mann(166, 101, ROT)}</g><g transform="translate(-10 -80) scale(1.5)">${mann(150, 172, BLAU, 'an')}</g><g class="plus">${wort(18, 272, `+${Math.round(STEIN_KRAFT * 100)} % Kraft`, BLAU, 26)}</g>`);
     },
     waffen(b) {
       b.classList.add('perg');

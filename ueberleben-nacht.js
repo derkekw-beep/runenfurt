@@ -125,7 +125,7 @@ export const BELAGERER = {
   letzter:  { name: 'Der Letzte Belagerer', titel: 'Der Letzte Belagerer', unit: 'b_letzter', voelker: [], regel: 'Trägt das Tor des Rammers, dann den Panzer des Jarls, dann steht für ihn auf, wer fällt.', rat: 'Alles, was du gelernt hast. In dieser Reihenfolge.' },
 };
 export const belagererFuer = volk => Object.keys(BELAGERER).filter(b => BELAGERER[b].voelker.includes(volk));
-export const BOSS_LEBEN = { 4: 2, 8: 3.3, 12: 4, 13: 4.6 };   // Faktor auf das Leben aus cards.js je Nacht
+export const BOSS_LEBEN = { 4: 2, 8: 3, 12: 4, 13: 4.6 };   // Faktor auf das Leben aus cards.js je Nacht
 export const bossLeben = nacht => BOSS_LEBEN[nacht] || 4 * Math.pow(1.12, nacht - 12);
 
 // ---- Zusatzziele: eines je Nacht, bringt Vorräte -----------------------------------------------------------------------------------------------------------------
@@ -257,7 +257,7 @@ export function regie(N) {
       const s = Z.schlaege[i]; s.t -= dt; if (s.t > 0) continue; Z.schlaege.splice(i, 1);
       for (const [x, y] of s.orte) {
         if (s.art === 'erheben') { stelle(api, g, 'schildknappe', x, api.offRiver(y), 0.4, { ausTod: true }); api.emit(g, { t: 'rise', x, y }); continue; }
-        api.emit(g, { t: 'schlag', art: s.art, x, y, r: s.r, side: 1 }); api.areaDamage(g, 1, x, y, s.r, s.dmg, s.art === 'feuer', s.turm ?? 0.35);
+        api.emit(g, { t: 'schlag', art: s.art, x, y, r: s.r, side: 1 }); api.areaDamage(g, 1, x, y, s.r, s.dmg, s.art === 'feuer' || s.art === 'beben', s.turm ?? 0.35);
         for (const o of g.ents) if (o.side === 0 && o.kind === 'unit' && !o.air && o.hp > 0 && Math.hypot(o.x - x, o.y - y) <= s.r + o.r) { if (s.halt) { api.stun(o, s.halt); if (s.eis) o.iceT = o.standhaft ? 0 : s.halt; } }
       }
     }

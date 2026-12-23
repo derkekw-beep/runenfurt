@@ -65,8 +65,8 @@ def bau():
     handschuh(fig, eis, .10, .010)
     fig.teil('gurt', fig.guertel(.612, .050, .014, ab=.044), leder)
     trage(fig, 'huefte', [('schnalle', kugel((.030, .014, .030), 12, 8), zier)], vorn(fig, .612, .062), f)
-    kreis = ring(.040, .007, 22, 7).gedreht('x', 90) + kasten(.090, .010, .010, .003) + kasten(.010, .010, .13, .003).verschoben(0, 0,
-        -.012)
+    flamme = [(0, -.70), (.30, -.56), (.44, -.28), (.40, .02), (.24, .30), (.20, .52), (.06, .36), (.02, 1.05), (-.18, .56), (-.34, .22), (-.46, -.08), (-.40, -.40), (-.24, -.62)]
+    kreis = ring(.044, .007, 22, 7).gedreht('x', 90) + umriss([(x * .036, z * .036) for x, z in flamme], .012, .002)   # Orden der Flamme
     p, a = auf_rumpf(fig.teile[[t.name for t in fig.teile].index('kuerass')].netz, 0, fig.z(.765))
     trage(fig, 'brust', [('zeichen', kreis, zier)], p[0] + a[0] * .010 * f, f)
     # Gebinde, Schleier, Nimbus

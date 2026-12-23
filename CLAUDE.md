@@ -31,7 +31,7 @@ Feste Maße: Feld 18 × 32, Fluss y 15–17, Brücken x 3,5 und 14,5, eigene Sei
 
 ## Regeln beim Arbeiten
 - **Regeln bleiben rein:** `sim.js`, `taktik.js`, `feldzug.js`, `ueberleben*.js` (ohne `-ui`) kennen weder Bildschirm noch Uhr noch `Math.random`. Veränderliches gehört in `g`, damit `denken.js` es mitkopiert; Regie-Objekte (`g.regie`) laufen in der Kopie nicht mit.
-- Farbe nur mit Bedeutung: Messing = handeln, Siegelrot = Feind und Gefahr, Violett = Runen, Moosgrün = Aufwertung, Blau = eigene Seite.
+- Farbe nur mit Bedeutung: Bernstein = Währung (intern `gems`), Messing = handeln, Siegelrot = Feind und Gefahr, Violett = Runen, Moosgrün = Aufwertung, Blau = eigene Seite.
 - Ein Ereignis aus der Sim (`g.events`) braucht Bild (`engine/registry.js`/`rezepte.js`), Klang (`main.js` `soundOf`) und, wenn es wichtig ist, ein Wort (`banner`).
 - three.js: keine Lichter, keine Schattenkarten, kein Lambert – alles Licht steckt in den gerenderten Bildern.
 
@@ -43,14 +43,26 @@ Blender als Python-Modul: `pip install bpy scipy pillow openexr`. Danach im Ordn
 - `python texturen.py` holt die Bodentexturen (Poly Haven, CC0; nicht im Repo)
 
 ## Ausliefern
-1. `python werkstatt/auslieferung.py neu` – erhöht die Version, schreibt die Dateilisten in `sw.js` und meldet fehlende Bilder. Ohne diesen Schritt bekommt die App auf dem Handy die Änderung nicht.
+1. `python werkstatt/auslieferung.py neu` – erhöht die Version, schreibt die Dateilisten in `sw.js` und meldet fehlende Bilder. Ohne diesen Schritt bekommt die App auf dem Handy die Änderung nicht. Immer als Allerletztes: `sw.js` prüft jede Datei gegen ihr Kürzel, eine spätere Änderung lässt das Update auf dem Handy scheitern.
 2. Prüfen (unten), dann nach `main`.
 
 ## Prüfen
-- `node --check <datei>` für jede geänderte Datei
+- `node --input-type=module --check < datei.js` für jede geänderte Datei (`node --check` übersieht doppelte Namen in Modulen)
 - `node werkstatt/pruefen/kampf.mjs 6` Computer gegen Computer · `node werkstatt/pruefen/feldzug.mjs 1-1,2-5 schwer`
 - `NODE_PATH=$(npm root -g) node werkstatt/pruefen/bild.mjs ziel.png "__runenfurt.show('cards')"` Bildschirmfoto in Handygröße (Webserver auf 8123 nötig)
 - Adresszusätze: `?auto=schwer` Computer spielt für mich, `speed=8`, `seed=5`, `safe=47,34` iPhone-Ränder; in der Konsole `__runenfurt`
 
 ## Stand und offene Punkte
-STAND
+Stand v23 (23.12.2026): komplette Überarbeitung. Alle Figuren, Gebäude, 123 Karten, 14 Schauplätze und Feldherren neu gerechnet; Waffe gegen Rüstung, Dienstgrade, Furtsteine, Feldherren mit Befehl; Belagerung mit zwölf Nächten; Feldzug neu abgestimmt; Oberfläche neu.
+
+Gemessen (Computer als Spieler): Belagerung Grad 0 rund 50 % mit klugem und 3 % mit zufälligem Lager, Grad 5 12 %, Grad 10 0 %. Feldzug mit „mittel“: Kapitel I 90, II 71, III 58, IV rund 50, Finale rund 48 %.
+
+Als Nächstes, sobald der Auftraggeber das Spiel angespielt hat:
+- **Eigenes Aussehen für Runenformen und Heldenformen** (im Gespräch: Evolutionen und Heros). Regeln sind fertig, gezeigt wird noch die Grundfigur mit violettem bzw. goldenem Schimmer. Gedacht als `werkstatt/figuren/<einheit>_r.py` / `_h.py` (58 Figuren) und `werkstatt/karten/<karte>_r.py` / `_h.py` (61 Karten); danach `model` in `cards.js`, Heldenform in `engine/`, Bildwahl in `main.js`.
+
+Offen:
+- Nichts davon lief bisher auf einem echten iPhone: Bildrate, Grafikspeicher (Stufe „Hoch“ in späten Belagerungsnächten; Stellschraube `FIGUREN_MB` in `engine/zeichner.js`), Klang und Musik nur gemessen, nicht gehört.
+- Steine-Einsätze (1-2, 2-4, 4-3) lassen sich gewinnen, indem man stur Truppen neben beide Steine stellt.
+- Belagerung Grad 5: Nacht 8 bleibt etwas härter als Nacht 9. Stellschrauben: `heer()` und `bossHeer` in `ueberleben.js`.
+- Gold ist in den ersten zwei Wochen selten knapp.
+- Entscheidung des Auftraggebers: Schatzkammer mit gespielten Europreisen behalten? Sie verschenkt unbegrenzt Währung.

@@ -42,10 +42,10 @@ def fensterrose(ort, r=.20):
     return [(summe(st).verschoben(*ort), eckstein()), (keile.verschoben(*ort), eckstein()), (zylinder((0, .0, 0), (0, .02, 0), r).verschoben(*ort), S.glut('#a8521a', '#e0a050', 1.1, 7.))]
 
 
-def radkreuz(ort, r=.17):
-    """Ordenszeichen: Kreuz im Reif, die Arme ragen darüber hinaus."""
-    arm = umriss([(-.030, 0), (.030, 0), (.048, r * 1.75), (-.048, r * 1.75)], .045, .008)
-    n = summe([ring(r, .026, 28, 7).gedreht('x', 90)] + [arm.gedreht('y', w) for w in (0, 90, 180, 270)] + [kasten(.06, .05, .34, .010).verschoben(0, 0, -r * 1.2)])
+def flammenreif(ort, r=.17):
+    """Ordenszeichen: aufrechte Flamme im eisernen Reif."""
+    form = [(0, -.66), (.26, -.56), (.40, -.30), (.38, -.02), (.24, .24), (.20, .48), (.06, .34), (.02, .92), (-.16, .52), (-.30, .22), (-.42, -.06), (-.38, -.36), (-.22, -.58)]
+    n = summe([ring(r, .026, 28, 7).gedreht('x', 90), umriss([(x * r, z * r) for x, z in form], .045, .006), kasten(.06, .05, .20, .010).verschoben(0, 0, -r * 1.45)])
     return n.verschoben(*ort), S.schwarzstahl(farbe='#5a5148', dunkel='#2a2520', rost=.6)
 
 
@@ -69,7 +69,7 @@ def glockengiebel(kaputt=False):
         if kaputt and g > 0: d = d.verschoben(.60, 0, 0)
         d = d if g < 0 else d.gespiegelt()
         T.append((d.gedreht('y', w * g).verschoben(0, y, H + 2.24), S.fels('#5c5c5a', '#383836', .34, .9, .15, '#4b5230')))
-    if not kaputt: T.append(radkreuz((0, y, H + 2.60), .15))
+    if not kaputt: T.append(flammenreif((0, y, H + 2.60), .15))
     # Glocke mit Schlagring, Klöppel, Joch
     r = .30
     pr = [(r * 1.0, 0), (r * 1.02, .02), (r * .92, .06), (r * .74, .16), (r * .64, .30), (r * .58, .38), (r * .42, .45), (r * .14, .48), (0, .48)]
@@ -128,7 +128,7 @@ def truemmer():
     r = .30
     glocke = drehteil([(r * 1.0, 0), (r * 1.02, .02), (r * .92, .06), (r * .74, .16), (r * .64, .30), (r * .58, .38), (r * .42, .45), (r * .14, .48), (0, .48)], 34, deckel=False).verdickt(.024) + summe([ring(q, .010, 34, 5).verschoben(0, 0, z) for q, z in ((r * .93, .065), (r * .67, .27))])
     T.append((glocke.gedreht('x', 62).gedreht('z', 28).verschoben(.12, -.22, .60), S.bronze(farbe='#86643a', dunkel='#3a2b18', rost=.35)))
-    T += [(n.gedreht('x', 70).gedreht('z', -25).verschoben(-.55, -.55, .52), s) for n, s in [radkreuz((0, 0, 0), .16)]]
+    T += [(n.gedreht('x', 70).gedreht('z', -25).verschoben(-.55, -.55, .52), s) for n, s in [flammenreif((0, 0, 0), .16)]]
     T += liegt(wappentuch((0, 0, 0), .50, .75, risse=.45, saat=5), (.62, -.45, .62), -34, 66)
     return geschwaerzt(T + [flamme((-.35, .35, .50), 1.05, 3)], [(-.3, .3, .5), (.5, .3, .4)], .42)
 
@@ -150,7 +150,7 @@ def ordensfrau():
     kapuze(fig, team, 1.24, .10, .05)
     fig.teil('schleier', fig.umhang(.84, .46, .34, .56, .06, 5, .024, zipfel=.03), team, schwung=wehen(.03))
     handschuh(fig, S.leder('#4a3322'), .35, .010)
-    trage(fig, 'brust', [('zeichen', radkreuz((0, 0, 0), .045)[0], S.bronze())], (0, -.200 * f, fig.z(.735)), 1.)
+    trage(fig, 'brust', [('zeichen', flammenreif((0, 0, 0), .045)[0], S.bronze())], (0, -.200 * f, fig.z(.735)), 1.)
     haut_unter_kleidung_weg(fig)
     armbrust_an(fig, 1.42)
     ruhe = Haltung().rumpf(3, dreh=10).kopf(2, dreh=-12).bein('L', vor=10, seit=8, knie=10).bein('R', vor=-8, seit=8, knie=8, ein=-20)

@@ -69,8 +69,9 @@ export function createModiUi(ctx) {
     const a = el('section', 'papier dayMode', `${zeichen(top)}<div><p>Modus des Tages, noch ${ctx.untilMidnight()}</p><h4>${E.name}</h4></div><p class="regel">${E.text}</p>${offen ? `<p class="lohn"><span class="ico gem"></span><b>${P.MODE_BONUS} Bernstein</b> und eine Runenscherbe für den ersten Sieg heute</p>` : '<p class="lohn">Den Tageslohn hast du schon.</p>'}`);
     const los = taste('btn primary', 'Antreten', () => { sfx('click'); go({ mode: top }); }); los.dataset.mode = top;
     a.append(los); body.append(a);
-    const n = ctx.survOpen(), list = el('div', 'zeilen');
-    list.append(modeRow('ansturm', M.EVENTS.ansturm.name, M.EVENTS.ansturm.text, { cls: ' survRow', note: n ? `<em class="ok">${n === 1 ? 'Eine Belohnung liegt' : `${n} Belohnungen liegen`} bereit</em>` : p.surv.lauf ? `<em>${vorbei(p.surv.lauf) ? 'Dein Lauf ist zu Ende, die Abrechnung steht aus' : `Dein Lauf wartet vor Nacht ${p.surv.lauf.nacht}`}</em>` : p.surv.nacht ? `<em>Du hast ${p.surv.nacht} ${p.surv.nacht === 1 ? 'Nacht' : 'Nächte'} überstanden</em>` : '' }, () => ctx.surv()));
+    const n = ctx.survOpen(), L = p.surv.lauf, list = el('div', 'zeilen');
+    const stand = L ? (vorbei(L) ? 'Dein Lauf ist zu Ende, die Abrechnung steht aus' : `Dein Lauf wartet vor Nacht ${L.nacht}`) : p.surv.nacht && !n ? `Du hast ${p.surv.nacht} ${p.surv.nacht === 1 ? 'Nacht' : 'Nächte'} überstanden` : '';
+    list.append(modeRow('ansturm', M.EVENTS.ansturm.name, M.EVENTS.ansturm.text, { cls: ' survRow', note: (stand ? `<em>${stand}</em>` : '') + (n ? `<em class="ok">${n === 1 ? 'Eine Belohnung liegt' : `${n} Belohnungen liegen`} bereit</em>` : '') }, () => ctx.surv()));
     list.append(modeRow('uebung', 'Übungskampf', 'Ein gewöhnlicher Kampf, der nicht zählt. Zum Ausprobieren neuer Decks.', {}, () => ctx.askHelp(() => ctx.start({ training: true }))));
     body.append(el('div', 'sub', '<b>Immer offen</b>'), list);
     const heute = el('div', 'zeilen');
@@ -125,7 +126,7 @@ export function createModiUi(ctx) {
   // Preis eines Wochenereignisses, das beim Wochenwechsel noch offen war; true, wenn das Blatt aufgeht
   function altePreise() {
     const got = M.altClaim(ctx.profile(), ctx.today(), P.grantReward);
-    if (got) preis(got, 'Das Wochenereignis ist um', 'Du hattest noch einen offenen Lauf. Sein Preis gehört dir.', () => ctx.home());
+    if (got) preis(got, 'Das Wochenereignis ist um', 'Du hattest noch einen offenen Lauf. Sein Preis gehört dir.', () => { ctx.closeSheet(); ctx.setDismiss(null); ctx.render(); });   // man bleibt in dem Reiter, in dem die Nachricht kam
     return !!got;
   }
   function preis(got, titel, satz, weiter) {
@@ -156,7 +157,7 @@ export function createModiUi(ctx) {
     const r = M.rankInfo(p);
     if (!r.open) {
       const a = P.ARENAS[M.RANK_ARENA];
-      body.append(el('section', 'zuTafel', `${ctx.gemaelde(M.RANK_ARENA)}<span class="ico lock"></span><h4>Noch verschlossen</h4><p>Die Ligen öffnen sich, sobald du ${a.name} erreichst. Dir fehlen noch ${fmt(Math.max(0, a.at - p.best))} Trophäen.</p><p>Danach steigst du durch sieben Ligen: Ein Sieg bringt dich eine Stufe hinauf, eine Niederlage eine hinab.</p>`));
+      body.append(el('section', 'zuTafel', `${ctx.gemaelde(M.RANK_ARENA)}<span class="ico lock"></span><h4>Noch verschlossen</h4><p>Die Ligen öffnen sich, sobald du die ${a.name} erreichst. Dir fehlen noch ${fmt(Math.max(0, a.at - p.best))} Trophäen.</p><p>Danach steigst du durch sieben Ligen: Ein Sieg bringt dich eine Stufe hinauf, eine Niederlage eine hinab.</p>`));
       return;
     }
     const box = el('section', 'papier liga');

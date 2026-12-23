@@ -46,6 +46,9 @@ export function createFx(look) {
   for (const a of [iPos, iSR, iCol]) a.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('iPos', iPos); geo.setAttribute('iSR', iSR); geo.setAttribute('iCol', iCol);
   geo.instanceCount = 0;
+  // Nur hochladen, was gezeichnet wird: Der ganze Vorrat wären je Bild 80 KB, auch ohne ein einziges Teilchen
+  const hoch = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
+  const DREIER = ['x', 'v', 'c0', 'c1'], EINER = ['age', 'life', 's0', 's1', 'rot', 'vr', 'fest', 'al', 'add', 'cell', 'g', 'drag', 'fade', 'floor'];
   const pMat = new THREE.ShaderMaterial({
     uniforms: { map: { value: particleAtlas() } },
     vertexShader: `attribute vec3 iPos; attribute vec4 iSR; attribute vec4 iCol; varying vec2 vUv; varying vec4 vCol; varying float vAdd;
@@ -81,7 +84,7 @@ export function createFx(look) {
       P.age[i] += dt;
       if (P.age[i] >= P.life[i]) {   // letztes Teilchen an diese Stelle holen
         const j = --P.n;
-        if (i !== j) { for (const k of ['x', 'v', 'c0', 'c1']) P[k].copyWithin(i * 3, j * 3, j * 3 + 3); for (const k of ['age', 'life', 's0', 's1', 'rot', 'vr', 'fest', 'al', 'add', 'cell', 'g', 'drag', 'fade', 'floor']) P[k][i] = P[k][j]; }
+        if (i !== j) { for (const k of DREIER) P[k].copyWithin(i * 3, j * 3, j * 3 + 3); for (const k of EINER) P[k][i] = P[k][j]; }
         continue;
       }
       const d = Math.exp(-P.drag[i] * dt);
@@ -96,7 +99,7 @@ export function createFx(look) {
       iCol.array[i * 4] = P.c0[i * 3] + (P.c1[i * 3] - P.c0[i * 3]) * t; iCol.array[i * 4 + 1] = P.c0[i * 3 + 1] + (P.c1[i * 3 + 1] - P.c0[i * 3 + 1]) * t; iCol.array[i * 4 + 2] = P.c0[i * 3 + 2] + (P.c1[i * 3 + 2] - P.c0[i * 3 + 2]) * t; iCol.array[i * 4 + 3] = a;
       i++;
     }
-    geo.instanceCount = P.n; iPos.needsUpdate = iSR.needsUpdate = iCol.needsUpdate = true;
+    geo.instanceCount = P.n; if (P.n) { hoch(iPos, P.n); hoch(iSR, P.n); hoch(iCol, P.n); }
   }
 
   // ---- Bildfolgen (assets/fx/fx.webp, Lage und Raster in fx.json; gebaut mit werkstatt/effekte.py) ----
@@ -184,8 +187,7 @@ export function createFx(look) {
         n++;
       }
       L.g.instanceCount = n;
-      if (n || L.had) for (const k in at) at[k].needsUpdate = true;
-      L.had = n > 0;
+      if (n) for (const k in at) hoch(at[k], n);
     }
   }
 

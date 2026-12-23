@@ -61,9 +61,12 @@ export const mauerMax = (L, wo) => (wo === 'berg' ? BERG_MAX : wehrMax(L));
 export const MAUERN = { berg: 'Bergfried', links: 'Linker Wehrturm', rechts: 'Rechter Wehrturm' }, MAUER_IDS = Object.keys(MAUERN);
 // Stärke des Feindes in Nacht n (Summe der Kartenkosten aller Wellen) · Vorräte, die eine gewöhnliche Nacht bringt
 export const MASS = { heer: 1, boss: 1 };   // Stellgrößen der Abstimmung (Messskripte ändern sie zur Probe)
-export const heer = n => MASS.heer * (20 + 25 * n - 0.3 * n * n) * (n > NAECHTE ? Math.pow(1.07, n - NAECHTE) : 1);
+export const heer = n => MASS.heer * (20 + 25 * n - 0.18 * n * n) * (n > NAECHTE ? Math.pow(1.07, n - NAECHTE) : 1);
 // Dienstgrad der Feinde je Abschnitt: Wer ihn trägt, zählt gut ein Sechstel mehr, dafür kommen weniger
 export const feindRang = n => (n < 5 ? 0 : n < 9 ? 1 : n < 13 ? 2 : 3);
+// So viel vom Heer einer Nacht kommt mit dem Belagerer. In der achten am wenigsten: Dort treffen Dienstgrad, dritter Verband und Belagerer zum ersten Mal zusammen,
+// und niemand kann ihr auf einem anderen Weg ausweichen. Mit vollem Heer war sie auf Grad 5 eine Wand
+const bossHeer = n => (n < 5 ? 0.66 : n < 9 ? 0.51 : 0.72), NACHZUG = 0.25;   // NACHZUG: die vierte Welle ab Grad 4, dazu
 const sold = n => Math.round(15 + 2.2 * n);
 const w = (L, thema, n = L.nacht) => wuerfel(hash(`${L.keim}|${n}|${thema}`));
 
@@ -86,7 +89,7 @@ function verbaende(r, volk, welle, n, anzahl, ohne = []) {
   return l;
 }
 function erzeugeWeg(L, n, k, art, A) {
-  const r = w(L, `weg${k}`, n), boss = art === 'belagerer', S = heer(n) / Math.pow(1.17, feindRang(n)) * (boss ? 0.66 : art === 'kriegsherr' ? 0.84 : art === 'gegenstoss' ? 0.7 : art === 'fluechtlinge' ? 1.15 : 1), ab = abschnittVon(n);
+  const r = w(L, `weg${k}`, n), boss = art === 'belagerer', S = heer(n) / Math.pow(1.17, feindRang(n)) * (boss ? bossHeer(n) : art === 'kriegsherr' ? 0.84 : art === 'gegenstoss' ? 0.7 : art === 'fluechtlinge' ? 1.15 : 1), ab = abschnittVon(n);
   const weg = { n, art, volk: A.volk, omen: r(), wetter: wahl(r, WETTER_IDS), w: [], ziel: null };
   if (art === 'ruhe') return weg;
   const mischt = welle => (r() < [0, 0.25, 0.4, 0.5][Math.min(3, ab)] && welle !== 'v' ? A.neben : A.volk), seite = r() < 0.5 ? 0 : 1;
@@ -95,8 +98,9 @@ function erzeugeWeg(L, n, k, art, A) {
   const v1 = v('v', n >= 5 ? 2 : 1), v2 = v('h', n >= 6 ? 3 : 2), v3 = v('s', n >= 8 ? 3 : 2, v2), br = i => (i > 1 ? 2 : (i + seite) % 2);
   weg.w.push(teile(v1, S * 0.23, br), teile(v2, S * 0.36, br), teile(v3, S * 0.41, br));
   for (let i = 0, k = n < 3 ? 0 : n < 6 ? (r() < 0.6 ? 1 : 0) : n < 10 ? 1 : 2; i < k; i++) weg.w[i ? 1 : 2].push(['x1', i ? 1 - seite : seite, 40]);
-  if (boss && L.grad >= 4) weg.w.push(teile(v('h', 2, v3), S * 0.36, i => 1 - i));
-  if (boss) { weg.boss = A.belagerer; weg.eig = L.grad >= 1 ? [wahl(r, EIGEN_IDS.filter(e => !['tarnung', 'hetzer', 'rufer', 'schildherr', 'erdstoss'].includes(e) && !(A.belagerer === 'geschuetz' && ['rasend', 'dornen', 'gift', 'eishauch'].includes(e)) && !(A.belagerer === 'jarl' && e === 'eishauch')))] : []; }
+  if (boss && L.grad >= 4) weg.w.push(teile(v('h', 2, v3), S * NACHZUG, i => 1 - i));
+  // ohne Leichenfresser: Vier Prozent von einem Belagererleben je Gefallenem sind mehr, als eine Linie anrichtet
+  if (boss) { weg.boss = A.belagerer; weg.eig = L.grad >= 1 ? [wahl(r, EIGEN_IDS.filter(e => !['tarnung', 'hetzer', 'rufer', 'schildherr', 'erdstoss', 'leichen'].includes(e) && !(A.belagerer === 'geschuetz' && ['rasend', 'dornen', 'gift', 'eishauch'].includes(e)) && !(A.belagerer === 'jarl' && e === 'eishauch')))] : []; }
   if (art === 'kriegsherr') { /* derselbe Name kommt frühestens nach acht Nächten wieder */ const eig = [], V = VOELKER[A.volk]; while (eig.length < (L.grad >= 1 ? 3 : 2)) { const e = wahl(r, EIGEN_IDS); if (!eig.includes(e)) eig.push(e); } r(); r(); const [name, unit] = V.herren[(hash(`${L.keim}|${A.volk}|herr`) + n) % V.herren.length]; weg.herr = { name, unit, eig, br: seite }; }
   const z = Object.keys(ZIELE).filter(id => id !== 'bau' && id !== 'getreue' && id !== 'zauber' && ZIELE[id].geht({ bauten: [], getreue: [], deck: [] }, weg)), offen = [...z, 'bau', 'getreue', 'zauber'];
   weg.ziele = [wahl(r, offen), wahl(r, offen), wahl(r, z)];   // das erste, das zum Lager passt, gilt (zielVon)

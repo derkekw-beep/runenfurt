@@ -20,7 +20,7 @@ const HINWEIS = {
   getreue: 'Getreue stehen jede Nacht von Anfang an auf dem Feld und kosten keine Kraft. Fallen sie, sind sie tot.',
   deck: 'Kartenstufen aus der Sammlung zählen hier nicht. Ein kleines Deck bringt dir jede Karte schneller zurück.',
   beute: 'Eines der Stücke gehört dir und bleibt bis zum Ende der Belagerung.',
-  wahl: 'Wer sich in der Nacht hervortut, bietet sich als Getreuer an: Er bleibt am Leben, solange du ihn am Leben hältst.',
+  wahl: 'Wer sich in der Nacht hervortut, bietet sich als Getreuer an. Er steht dir jede Nacht bei, bis er fällt.',
   relikt: 'Relikte ändern die Regeln. Jedes hat eine Kehrseite.',
   linie: 'Deine Truppen halten das Ufer. Über den Fluss gehen sie nur beim Gegenstoß.',
 };
@@ -257,10 +257,10 @@ export function createSurvUi(ctx) {
   const NICHTS = 99;   // griff: alles liegen lassen, niemanden nehmen
   function beute(L, S) {
     if (!S.beute) return geh(S.kandidaten ? 'wahl' : 'wege');
-    const erste = L.nacht === 1 && !L.pfad.length; dazu(el('h2', 'blFrage', erste ? 'Was nimmst du mit?' : 'Die Beute'), hinweis('beute'));
+    const erste = L.nacht === 1 && !L.pfad.length, voll = L.deck.length >= U.DECK_MAX; dazu(el('h2', 'blFrage', erste ? 'Was nimmst du mit?' : 'Die Beute'), hinweis('beute'));
     S.beute.forEach((b, i) => {
       const bild = b.t === 'relikt' || b.t === 'vorrat' ? `<span class="blBildnis blDing">${ico(b.t)}</span>` : b.t === 'getreu' ? bildnis(b.typ, 'hoch') : bildnis('', 'hoch', b.id);
-      dazu(zurWahl(i, `${bild}<span><small>${b.art}</small><b>${esc(b.name)}</b><span>${b.text}</span>${b.kehrseite ? `<span class="blKehr">${b.kehrseite}</span>` : ''}</span>`, b.t === 'kraft' || b.p ? `r${b.rar}` : ''));
+      dazu(zurWahl(i, `${bild}<span><small>${b.art}</small><b>${esc(b.name)}</b><span>${voll && b.t === 'karte' ? `${b.p ? `${b.text} ` : ''}Das Deck ist voll, eine andere Karte muss weichen.` : b.text}</span>${b.kehrseite ? `<span class="blKehr">${b.kehrseite}</span>` : ''}</span>`, b.t === 'kraft' || b.p ? `r${b.rar}` : ''));
     });
     dazu(zurWahl(NICHTS, `<span class="blBildnis blDing">${ico('vorrat')}</span><span><b>Liegen lassen</b><span>Dafür ${U.LIEGEN} Vorräte.</span></span>`, 'still'));
     if (S.deck.length) dazu(sub('Dein Deck'), (() => { const r = el('div', 'hdCards blReihe zehn'); for (const c of S.deck) r.append(karteMitKraft(c, 'span')); return r; })());
@@ -274,7 +274,7 @@ export function createSurvUi(ctx) {
   function tausch(L, i) {
     const S = U.lagerStand(L), neu = L.beute[i].id, d = el('div', 'blTausch'), g = el('div', 'grid blDeck'); d.append(ctx.kopf('Wer geht?', zuBlatt), el('p', '', `Das Deck ist voll. Für ${CARDS[neu].name} muss eine Karte weichen, mit allem, was sie gelernt hat.`));
     const taste0 = tauschTaste('Wähl eine Karte', id => nimm(() => U.nimmBeute(L, i, id)));
-    for (const c of S.deck) { const e = karteMitKraft(c), geht = heroCount([...L.deck.filter(k => k !== c.id), neu]) <= MAX_HEROES; if (!geht) e.classList.add('zu'); e.addEventListener('click', () => { if (!geht) return sfx('error'); taste0.waehl(g, e, c.id, `${CARDS[c.id].name} geht`); }); g.append(e); } d.append(g, taste0.reihe); blatt(d);
+    for (const c of S.deck) { const e = karteMitKraft(c), geht = heroCount([...L.deck.filter(k => k !== c.id), neu]) <= MAX_HEROES; if (!geht) e.classList.add('zu'); e.addEventListener('click', () => { if (!geht) return sfx('error'); taste0.waehl(g, e, c.id, `${CARDS[c.id].name} fortschicken`); }); g.append(e); } d.append(g, taste0.reihe); blatt(d);
   }
   // Wer weicht, kommt nicht wieder: erst antippen, dann mit der Taste darunter bestätigen
   function tauschTaste(leer, tun) {
@@ -330,7 +330,7 @@ export function createSurvUi(ctx) {
     seite.classList.toggle('sieg', sieg);
     dazu(el('div', 'blPunkte', `<b>${fmt(S.punkte)}</b><span>${buch && buch.rekordPunkte ? 'Punkte, dein bestes Ergebnis' : buch && buch.platz ? `Punkte, Platz ${buch.platz} deiner Läufe` : 'Punkte'}</span>`));
     if (buch && buch.rekordNacht && !sieg) dazu(el('p', 'blGut', 'Weiter bist du noch nie gekommen.')); nachricht(buch);
-    dazu(el('dl', 'blBilanz', [['Feinde besiegt', s.besiegt], ['Eigene Verluste', s.eigene], ['Kriegsherren', s.herren], ['Belagerer', s.belagerer], ['Zusatzziele', s.ziele], ['Wehrtürme verloren', s.tuerme]].map(([a, v]) => `<div><dt>${a}</dt><dd>${fmt(v)}</dd></div>`).join('')));
+    dazu(el('dl', 'blBilanz', [['Feinde besiegt', s.besiegt], ['Eigene Verluste', s.eigene], ['Kriegsherren', s.herren], ['Belagerer', s.belagerer], ['Zusatzziele', s.ziele], ['Türme verloren', s.tuerme]].map(([a, v]) => `<div><dt>${a}</dt><dd>${fmt(v)}</dd></div>`).join('')));
     dazu(sub('Gefallenentafel'), S.gefallene.length ? el('ul', 'blTafel', S.gefallene.map(gefallen).join('')) : el('p', 'blFrei', 'Kein Getreuer ist gefallen.'));
     if (S.getreue.length) dazu(sub(sieg ? 'Wer den Morgen sah' : 'Wer noch stand'), el('ul', 'blTafel hell', S.getreue.map(t => `<li>${bildnis(t.typ)}<span><b>${esc(t.name)}</b><small>${dienst(t)}</small></span></li>`).join('')));
     if (sieg && L.ende === 'sieg' && !L.tag && !L.endlos) { dazu(el('p', 'small dim blNeben', 'Du kannst weiter ausharren. Die Nächte werden schwerer, gezählt wird nur noch für die Bestenliste.')); fuss.append(taste('btn blNebenTaste', 'Weiter ausharren', () => { if (!U.ausharren(L)) return; bericht = null; ctx.save(); sfx('horn'); sheet(); })); }

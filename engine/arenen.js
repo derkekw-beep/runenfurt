@@ -8,9 +8,11 @@ export const WETTER = {
   frost: { ton: [0.94, 1.0, 1.10], eis: 1, zug: 0, schatten: [0.52, 0.60, 0.72], staub: st('schnee', 130, '#ffffff', 0.07, 0.85) },
   nebel: { ton: [0.86, 0.92, 0.94], dunst: 0.72, schatten: [0.56, 0.60, 0.64], staub: st('irrlicht', 20, '#b8c8c0', 0.12, 0.22) },
   regen: { ton: [0.70, 0.76, 0.84], zug: 1.0, dunst: 0.12, staub: st('regen', 150, '#b4c4d6', 0.05, 0.42) },
-  blutmond: { ton: [1.02, 0.60, 0.56], schatten: [0.46, 0.26, 0.28], staub: st('glut', 34, '#c8301c', 0.06, 0.6, 1.6) },
-  sturm: { ton: [0.60, 0.67, 0.80], zug: 1.2, dunst: 0.16, sturm: true, schatten: [0.36, 0.40, 0.50], staub: st('regen', 210, '#b4c4da', 0.05, 0.5) },
+  blutmond: { finster: true, ton: [1.02, 0.60, 0.56], schatten: [0.46, 0.26, 0.28], staub: st('glut', 34, '#c8301c', 0.06, 0.6, 1.6) },
+  sturm: { finster: true, ton: [0.60, 0.67, 0.80], zug: 1.2, dunst: 0.16, sturm: true, schatten: [0.36, 0.40, 0.50], staub: st('regen', 210, '#b4c4da', 0.05, 0.5) },
 };
+// Die Nächte der Belagerung: der Boden wird dunkler als die Figuren, damit man sie auch ohne Tageslicht gut sieht. halb: für Wetter, das schon finster ist
+export const NACHT = { boden: [0.46, 0.55, 0.78], figuren: [0.80, 0.87, 1.02], halb: [0.70, 0.78, 0.92], halbF: [0.92, 0.95, 1.0] };
 export const ARENEN = [
   { figuren: '#f4f2e6', rand: '#0b0d08', staub: st('staub', 26, '#d8d2a0', 0.05, 0.35) },                                             // Moosgrund
   { figuren: '#f4f1ea', rand: '#0e0e0c', schaum: '#b8c0b8', staub: st('asche', 26, '#8a8478', 0.06, 0.4) },                             // Graufurt

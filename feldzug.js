@@ -58,7 +58,7 @@ export const EINSAETZE = [
     ziele: [['zeit', 130], ['beide', 60]], lohn: { t: 'jk', r: 'selten', n: 10 } },
   { id: '2-4', kap: 1, ort: 8, stufe: 5, art: 'steine', punkte: 80, name: 'Zwei Steine, ein Winter', gegner: 'Hallgrim Eisbart', ki: 'mittel', feldherr: 'grimma',
     text: 'Um die Furtsteine schmilzt der Schnee. Hallgrims Leute lagern ihre Verwundeten darum, und die Verwundeten stehen wieder auf. Nimm ihm die Steine, oder du kämpfst jeden Mann zweimal.',
-    deck: 'sturmbrueder frostschamane eisbrocken sichelwerfer hornbulle eiswurf wueterich trommelschlaeger', rules: { kraft: [null, 0.95] },
+    deck: 'sturmbrueder frostschamane eisbrocken sichelwerfer hornbulle eiswurf wueterich trommelschlaeger', rules: { kraft: [null, 1.05] },
     ziele: [['beide', 25], ['zeit', 90]], lohn: { t: 'gold', n: 350, grow: true } },
   { id: '2-5', kap: 1, ort: 4, stufe: 6, art: 'boss', name: 'Das Tier aus dem Norden', gegner: 'Der Gehörnte', ki: 'mittel', frei: 'grimma',
     text: 'Es zog den Zug nicht an, es trieb ihn. Hallgrims Clan ist tot, nur seine Tochter steht noch, mit einem gebrochenen Arm und einer Axt. Sie will nicht gerettet werden. Sie will mit.',
@@ -98,7 +98,7 @@ export const EINSAETZE = [
     ziele: [['turm'], ['mauer', 60]], lohn: { t: 'lucky', s: 3 } },
   { id: '4-3', kap: 3, ort: 10, stufe: 11, art: 'steine', punkte: 90, name: 'Die Meißel des Ordens', gegner: 'Baumeister Hadrian', ki: 'schwer', feldherr: 'borin', banner: 'des Ordens der Flamme',
     text: 'Hadrian soll die Furtsteine sprengen. Er zögert, denn er versteht genug von Steinen, um sich zu fürchten. Nutz sein Zögern.',
-    deck: 'steinhueter kegler wuehler stollenmeister blitzfaenger funkenpfahl eisenwaechter bodengrollen', rules: { kraft: [null, 1.23] },
+    deck: 'steinhueter kegler wuehler stollenmeister blitzfaenger funkenpfahl eisenwaechter bodengrollen', rules: { kraft: [null, 1.1] },
     ziele: [['beide', 22], ['zeit', 100]], lohn: { t: 'jk', r: 'episch', n: 10 } },
   { id: '4-4', kap: 3, ort: 13, stufe: 11, art: 'sturm', dauer: 175, name: 'Sturm auf die Hohe Feste', gegner: 'Burgvogt Reinmar', ki: 'schwer', feldherr: 'konrad', banner: 'des Ordens der Flamme',
     text: 'Reinmar war dein Waffenbruder. Er glaubt Malachar, weil er etwas glauben muss. Er wird das Tor nicht öffnen. Er wird auch nicht schlecht über dich reden, wenn du fällst.',
@@ -111,9 +111,9 @@ export const EINSAETZE = [
     ziele: [['mauer', 30], ['zeit', 90]], lohn: { t: 'lucky', s: 4 } },
   // ---- V ----
   { id: '5-1', kap: 4, ort: 7, stufe: 13, art: 'boss', name: 'Der Wächter der Runenfurt', gegner: 'Der Wächter', ki: 'schwer',
-    text: 'Die Steine rufen keine Toten. Sie rufen Hilfe. Zwei Heere, ein Winter und ein Drache haben an der Furt gezerrt, und jetzt steht auf, was unter ihr geschlafen hat. Es unterscheidet nicht zwischen den Seiten. Zeig ihm, dass jemand die Furt halten kann.',
-    boss: { unit: 'basaltriese', leben: 30500, schaden: 1.05, x: 9, y: 8, kunst: 'beben', alle: 9, ruf: ['steinling', 3], steine: true },
-    deck: 'runenhuene steinhueter kegler blitzfaenger funkling donnerkeil felssturz eisenwaechter', rules: { kraft: [null, 0.7] },
+    text: 'Die Steine rufen keine Toten. Sie rufen Hilfe. Zwei Heere, ein Winter und ein Drache haben an der Furt gezerrt, und jetzt steht auf, was unter ihr geschlafen hat. Es unterscheidet nicht zwischen den Seiten. Holt es aus, reißt die Erde auf und wirft Felsen: Was im Kreis steht oder darüber fliegt, trifft es. Zeig ihm, dass jemand die Furt halten kann.',
+    boss: { unit: 'basaltriese', leben: 26100, schaden: 1.05, x: 9, y: 8, kunst: 'beben', alle: 9, ruf: ['steinling', 3], steine: true },
+    deck: 'runenhuene steinhueter kegler blitzfaenger funkling donnerkeil felssturz eisenwaechter', rules: { kraft: [null, 0.58] },
     ziele: [['zeit', 100], ['mauer', 45]], lohn: { t: 'lucky', s: 5 } },
 ];
 for (const m of EINSAETZE) if (typeof m.deck === 'string') m.deck = m.deck.split(' ');
@@ -195,7 +195,7 @@ export function regie(m, lvl) {
     if (Z.schlag) {
       const s = Z.schlag; s.t -= dt; if (s.t > 0) return; Z.schlag = null;
       if (s.art === 'erheben') { for (const [x, y] of s.orte) { api.spawn(g, 'kiesel', 1, x, api.offRiver(y), { deployT: 0.4, ausTod: true }, lvl); api.emit(g, { t: 'rise', x, y }); } return; }
-      for (const [x, y] of s.orte) { api.emit(g, { t: 'schlag', art: s.art, x, y, r: s.r, side: 1 }); api.areaDamage(g, 1, x, y, s.r, s.dmg, s.art === 'feuer', 0.4);
+      for (const [x, y] of s.orte) { api.emit(g, { t: 'schlag', art: s.art, x, y, r: s.r, side: 1 }); api.areaDamage(g, 1, x, y, s.r, s.dmg, s.art === 'feuer' || s.art === 'beben', 0.4);   // das Beben wirft Felsen, die auch Flieger treffen
         if (s.art !== 'feuer') for (const o of g.ents) if (o.side === 0 && o.kind === 'unit' && !o.air && o.hp > 0 && Math.hypot(o.x - x, o.y - y) <= s.r + o.r) api.stun(o, s.art === 'beben' ? 1 : 0.7); }
       return;
     }

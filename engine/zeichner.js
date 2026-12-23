@@ -142,9 +142,11 @@ export function createRenderer(canvas, overlay) {
   // Runensteine an der Furt (sim.js: g.steine) – siehe steine.js
   const steine = createSteine({ look, fx, sprites });
 
+  const tuerme = [];   // eigene Türme der Belagerung (Fackelschein in look.js)
+  const eigeneTuerme = g => { tuerme.length = 0; for (const e of g.ents) if (e.kind === 'tower' && e.side === 0 && e.hp > 0) tuerme.push(e); return tuerme; };
   function draw(g, a, ui, now) {
     const steht = !!(ui && ui.paused);   // Pause: Effekte stehen mit den Regeln still, sonst liefen Giftwolken und Warnkreise ab, die danach noch wirken
-    const roh = Math.min(0.1, last ? (now - last) / 1000 : 0), dt = steht ? 0 : actors.zeit(roh), time = now / 1000; last = now; lastG = g; look.setWetter(g.wetter);
+    const roh = Math.min(0.1, last ? (now - last) / 1000 : 0), dt = steht ? 0 : actors.zeit(roh), time = now / 1000; last = now; lastG = g; look.setWetter(g.wetter, !!g.lager); if (g.lager) look.setFeuer(eigeneTuerme(g));
     for (const e of g.ents) {
       if (e.stub) continue;
       if (e.imNebel) { if (insts.has(e.id)) weg(e.id, false); continue; }   // Nebel: ungesehen, bis jemand nah genug ist
@@ -158,7 +160,7 @@ export function createRenderer(canvas, overlay) {
       zeichen(e, i, dt, time); if (steht) continue;   // was je Bild Teilchen wirft, wartet das Ende der Pause ab
       status(e, i, time); if (e.d.ramp && !e.d.rampMelee) strahl(e, i, g, time);
     }
-    if (insts.size) for (const id of [...insts.keys()]) if (!g.byId.has(id)) weg(id, true);
+    for (const id of insts.keys()) if (!g.byId.has(id)) weg(id, true);
     sprites.stepDead(dt); bauten.step(dt);
     seen.clear();
     for (const p of g.projs) { seen.add(p); let o = projs.get(p); if (!o) { o = geschosse.make(p, g.byId.get(p.srcId)); projs.set(p, o); } geschosse.update(p, o, a); }

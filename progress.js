@@ -1136,7 +1136,7 @@ export function buyGold(p) {
 // ---- Spielmodi (ohne Trophäen) -------------------------------------------------
 // Siege zählen wie jeder Sieg für die Tagessiege; dazu gibt es Furtmarken, im Modus des Tages beim ersten Sieg auch Bernstein.
 export const MODES = {
-  wahl:     { name: 'Kartenwahl',       text: 'Vier Mal zwei Karten: Eine behältst du, die andere bekommt der Gegner. Gleiche Stufe für beide, ganz gleich, was du besitzt.' },
+  wahl:     { name: 'Kartenwahl',       text: 'Viermal zwei Karten: Eine behältst du, die andere bekommt der Gegner. Gleiche Stufe für beide, ganz gleich, was du besitzt.' },
   dreifach: { name: 'Dreifache Kraft',  text: 'Die Kraft fließt von Anfang an dreimal so schnell. Teure Karten, volles Feld.' },
   tod:      { name: 'Plötzlicher Tod',  text: 'Der erste zerstörte Turm entscheidet das Spiel sofort.' },
   spiegel:  { name: 'Spiegelkampf',     text: 'Der Gegner spielt genau dein Deck – auf gleicher Stufe.' },

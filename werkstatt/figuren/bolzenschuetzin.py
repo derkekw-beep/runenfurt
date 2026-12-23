@@ -38,7 +38,7 @@ def armbrust_an(fig, k=1.2, spann=.80, holz=None, stahl=None):
 
 
 def pavese(b=.62, h=1.02):
-    """Setzschild mit Mittelgrat: Außenseite -y, Mitte im Ursprung, bemalt in Teamfarbe mit abgeblättertem hellem Balkenkreuz."""
+    """Setzschild mit Mittelgrat: Außenseite -y, Mitte im Ursprung, bemalt in Teamfarbe mit abgeblättertem hellem Kreuz."""
     woelb = lambda x: .30 * x * x - .075 * np.exp(-(x / .075) ** 2)
     xs, zs = np.linspace(-b / 2, b / 2, 27), np.linspace(-h / 2, h / 2, 11)
     rund = lambda x, z: z + (.035 * (1 - (2 * x / b) ** 2) * np.sign(z) if abs(abs(z) - h / 2) < 1e-6 else 0)

@@ -290,7 +290,7 @@ function simpleSheet(title, body, center = true) {
 }
 
 const canUpgradeAny = () => Object.keys(profile.cards).some(id => P.upgradeInfo(profile, id).can);
-const untilMidnight = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const min = Math.max(1, Math.ceil((m - n) / 60000)); return `${Math.floor(min / 60)} Std. ${min % 60} Min.`; };
+const untilMidnight = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const min = Math.max(1, Math.ceil((m - n) / 60000)); return min < 60 ? `${min} Min.` : `${Math.floor(min / 60)} Std. ${min % 60} Min.`; };
 
 // Was der Bergfried für die nächste Stufe braucht (so viele Karten auf mindestens dieser Stufe)
 const towerNext = () => { const t = P.towerInfo(profile); return t.max ? 'höchste Stufe erreicht' : `Stufe ${t.lvl + 1}: ${t.have} von ${t.need} Karten auf Stufe ${t.at} oder höher`; };
@@ -1594,10 +1594,12 @@ function showLevelTool() {
 }
 
 // Klangprobe: jeder Klang als Knopf – so lässt sich sagen, welcher nicht gefällt (der Name steht auf dem Knopf)
+// Sichtbare Namen in der Klangprobe; was hier fehlt, heißt wie seine Kennung
+const KLANGNAMEN = { click: 'Taste', tab: 'Reiter', error: 'Geht nicht', kasse: 'Kasse', buy: 'Kauf', chest: 'Truhe', coin: 'Münze', flip: 'Karte wenden', upgrade: 'Aufwertung', deploy: 'Aufstellen', deploy_leicht: 'Leichte Truppe', deploy_schwer: 'Schwere Truppe', deploy_schwarm: 'Schwarm', deploy_luft: 'Flieger', deploy_bau: 'Gebäude', hit: 'Treffer', heavy: 'Schwerer Hieb', shoot: 'Schuss', tower: 'Turmschuss', scatter: 'Schrot', hook: 'Haken', pulse: 'Welle', charge: 'Ansturm', shield: 'Schild', fuse: 'Lunte', morph: 'Verwandlung', pop: 'Zerplatzen', launch: 'Abschuss', cast: 'Zauber', ability: 'Fähigkeit', bless: 'Segen', wake: 'Erwachen', horn: 'Horn', tick: 'Uhr', tick_hoch: 'Uhr, letzte Sekunden', win: 'Sieg', lose: 'Niederlage', draw: 'Unentschieden', sitzt: 'Hieb sitzt', prallt: 'Hieb prallt ab', geroellfeld: 'Geröllfeld', pfeil_treffer: 'Pfeiltreffer', magie_treffer: 'Magietreffer', voll: 'Kraft voll', rune_tod: 'Runenform fällt', held_tod: 'Held fällt', rune_auf: 'Runenform tritt an', held_auf: 'Held tritt an' };
 function showSoundTest() {
   const d = el('div', '', `<p>${samplesReady() ? 'Tippe einen Klang an. Manche haben mehrere Fassungen, dann lohnt es sich, öfter zu tippen.' : 'Die Aufnahmen laden noch. Bis dahin hörst du die erzeugten Töne.'}</p>`);
   const box = el('div', 'tasten breit');
-  for (const n of SOUND_NAMES) { const b = el('button', '', n.replace(/_/g, ' ')); b.addEventListener('click', () => { unlock(); sfx(n); }); box.append(b); }
+  for (const n of SOUND_NAMES) { const b = el('button', '', KLANGNAMEN[n] || n[0].toUpperCase() + n.slice(1).replace(/_/g, ' ')); b.addEventListener('click', () => { unlock(); sfx(n); }); box.append(b); }
   d.append(box);
   simpleSheet('Klangprobe', d, false);
 }
@@ -2237,7 +2239,7 @@ function finishBattle() {
   const beste = g.takt && g.takt.beste[0]; let feldRes = null;
   if (beste && beste.n >= 2) {
     const kid = karteVon(beste.typ), name = UNIT_NAMES[beste.typ] ? UNIT_NAMES[beste.typ][0] : kid ? CARDS[kid].name : 'Eine Truppe';
-    leib.append(el('div', `tapfer${kid ? '' : ' ohne'}`, `${kid ? `<img src="${artUrl(kid)}" alt="">` : ''}<small>Tapferste Truppe</small><b>${name}</b><span>${beste.rang ? `<i class="rangz r${beste.rang}"></i>${RANG.name[beste.rang]}, ` : ''}${beste.n} Gegner bezwungen</span>`));
+    leib.append(el('div', `tapfer${kid ? '' : ' ohne'}`, `${kid ? `<img src="${artUrl(kid)}" alt=""${/^(glut|frost|funk)ling$/.test(kid) ? ' style="object-position:50% 60%"' : ''}>` : ''}<small>Tapferste Truppe</small><b>${name}</b><span>${beste.rang ? `<i class="rangz r${beste.rang}"></i>${RANG.name[beste.rang]}, ` : ''}${beste.n} Gegner bezwungen</span>`));
   }
   // Was der Kampf verändert hat
   const posten = [];   // Beute: [Symbol, Name, Zusatz, Wert]
